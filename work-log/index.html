@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<title>Work Log · City View Tennis Club</title>
+		<link rel="icon" href="./logo.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<img src="./logo.png" alt="City View Tennis Club" class="app-logo" width="48" height="48">
+			<div>
+				<h1>Work Log</h1>
+				<p class="app-subtitle">City View Tennis Club</p>
+			</div>
+		</header>
+
+		<main class="app-main">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">Sign in to log your work and volunteer hours.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Use the name your coordinator will recognize.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+
+				<section class="card">
+					<h2>New work log</h2>
+					<form id="work-log-form" class="stack" novalidate>
+						<div class="field">
+							<label for="work-date">Date</label>
+							<input id="work-date" type="date" required>
+							<p class="hint">Today or up to 14 days ago.</p>
+						</div>
+						<div class="time-row">
+							<div class="field">
+								<label for="start-time">Start</label>
+								<input id="start-time" type="time" step="300" required>
+							</div>
+							<div class="field">
+								<label for="end-time">End</label>
+								<input id="end-time" type="time" step="300" required>
+							</div>
+						</div>
+						<div class="duration" aria-live="polite">
+							<span class="duration-label">Total</span>
+							<span id="work-minutes" class="duration-value">–</span>
+						</div>
+						<p class="hint">Times round to the nearest 5 minutes.</p>
+						<div class="field">
+							<label for="work-description">What did you do?</label>
+							<textarea id="work-description" rows="3" maxlength="2000" required></textarea>
+						</div>
+						<div class="field">
+							<label for="supervisor">Supervisor <span class="muted">(optional)</span></label>
+							<input id="supervisor" maxlength="100" autocomplete="off">
+						</div>
+						<label class="checkbox">
+							<input id="pre-scheduled" type="checkbox">
+							<span>This shift was pre-scheduled</span>
+						</label>
+						<div class="field">
+							<span class="label">Photos or files <span class="muted">(up to 3, 5 MB each)</span></span>
+							<div class="attach-buttons">
+								<label class="button button-secondary">
+									Take photo
+									<input id="camera-input" type="file" accept="image/*" capture="environment" class="visually-hidden">
+								</label>
+								<label class="button button-secondary">
+									Choose files
+									<input id="attachments" type="file" multiple class="visually-hidden">
+								</label>
+							</div>
+							<ul id="attachment-list" class="attachment-list"></ul>
+						</div>
+						<button type="submit" class="button button-primary button-block">Submit work log</button>
+						<p id="work-log-message" class="message" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+
+				<section class="card">
+					<h2>My logs</h2>
+					<p class="muted small">Unpaid logs, plus your 4 most recent logs from the last 28 days.</p>
+					<div id="recent-logs" class="log-list"></div>
+					<p id="recent-logs-message" class="message" role="status" aria-live="polite"></p>
+				</section>
+
+				<details class="troubleshooting">
+					<summary>Troubleshooting</summary>
+					<p class="muted small">Check access to the configured spreadsheet and Drive folder.</p>
+					<button id="check-connection-button" type="button" class="button button-ghost">Check connection</button>
+					<p id="connection-message" class="message" role="status" aria-live="polite"></p>
+				</details>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
+import test from 'node:test';
+
+const source = readFileSync(new URL('./Code.gs', import.meta.url), 'utf8');
+const id = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
+const user = { localId: 'user-1', displayName: 'Player', email: 'player@example.test' };
+
+function setup() {
+	let now = new Date('2027-01-03T17:00:00Z').getTime();
+	class Clock extends Date {
+		constructor(...args) { super(...(args.length ? args : [now])); }
+		static now() { return now; }
+	}
+	const sheets = [];
+	const files = [];
+	function cell(value) {
+		return typeof value === 'string' && value.startsWith("'") ? value.slice(1) : value;
+	}
+	class Sheet {
+		constructor(name) { this.name = name; this.rows = []; this.rules = []; }
+		getName() { return this.name; }
+		getDataRange() { return { getValues: () => this.rows }; }
+		getConditionalFormatRules() { return this.rules; }
+		setConditionalFormatRules(rules) { this.rules = rules; }
+		getRange(row, column, rowCount, columnCount) {
+			if (typeof row === 'string') return { getA1Notation: () => row };
+			const setValues = (values) => {
+				while (this.rows.length < row) this.rows.push([]);
+				values[0].forEach((value, i) => { this.rows[row - 1][column - 1 + i] = cell(value); });
+			};
+			return {
+				setValues,
+				setValue: (value) => setValues([[value]]),
+				getValues: () => [this.rows[row - 1]?.slice(column - 1, column - 1 + columnCount) ?? []],
+			};
+		}
+		appendRow(values) { this.rows.push(values.map(cell)); }
+	}
+	const spreadsheet = {
+		getSheets: () => sheets,
+		getSheetByName: (name) => sheets.find((sheet) => sheet.name === name),
+		insertSheet: (name) => { const sheet = new Sheet(name); sheets.push(sheet); return sheet; },
+	};
+	const context = createContext({
+		Date: Clock,
+		console: { error() {} },
+		Utilities: {
+			formatDate(date, timeZone, format) {
+				if (format === 'HH:mm') {
+					return new Intl.DateTimeFormat('en-GB', {
+						timeZone: 'America/Toronto', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+					}).format(date);
+				}
+				return new Intl.DateTimeFormat('en-CA', {
+					timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+				}).format(date);
+			},
+			base64Decode: (data) => [...Buffer.from(data, 'base64')],
+			newBlob: (bytes, type, name) => ({ bytes, type, name }),
+		},
+		LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+		SpreadsheetApp: {
+			flush() {},
+			BooleanCriteria: { CUSTOM_FORMULA: 'formula' },
+			newConditionalFormatRule() {
+				let formula, background, ranges;
+				return {
+					whenFormulaSatisfied(value) { formula = value; return this; },
+					setBackground(value) { background = value; return this; },
+					setRanges(value) { ranges = value; return this; },
+					build: () => ({
+						getBooleanCondition: () => ({
+							getCriteriaType: () => 'formula',
+							getCriteriaValues: () => [formula],
+							getBackground: () => background,
+						}),
+						getRanges: () => ranges,
+					}),
+				};
+			},
+		},
+		DriveApp: {
+			getFolderById: () => ({
+				createFile: (blob) => {
+					const file = { id: String(files.length + 1), blob, trashed: false };
+					files.push(file);
+					return { getId: () => file.id };
+				},
+			}),
+			getFileById: (fileId) => ({ setTrashed: (value) => { files.find((file) => file.id === fileId).trashed = value; } }),
+		},
+	});
+	runInContext(source, context);
+	function log(number, overrides = {}) {
+		return context.validateLog_({
+			id: id(number), workDate: '2027-01-03', startTime: '09:15', endTime: '10:45',
+			description: 'Clean courts', supervisor: 'Coach', preScheduled: false, ...overrides,
+		});
+	}
+	function create(number, overrides = {}, actor = user, attachments = []) {
+		return context.createLog_(spreadsheet, 'folder', actor, log(number, overrides), attachments);
+	}
+	return {
+		context, spreadsheet, files, sheets, log, create,
+		setTime: (value) => { now = new Date(value).getTime(); },
+	};
+}
+
+test('validates same-day work and calculates minutes server-side', () => {
+	const app = setup();
+	assert.equal(app.log(1).minutes, 90);
+	assert.throws(() => app.log(2, { endTime: '09:15' }), /End time/);
+	assert.throws(() => app.log(2, { workDate: '2027-02-29' }), /valid work date/);
+	assert.throws(() => app.log(2, { description: '   ' }), /Description/);
+});
+
+test('new logs must start and end on five-minute boundaries', () => {
+	const app = setup();
+	assert.equal(app.log(1, { startTime: '09:55', endTime: '10:00' }).minutes, 5);
+	assert.throws(() => app.log(2, { startTime: '09:16' }), /five-minute increments/);
+	assert.throws(() => app.log(3, { endTime: '10:44' }), /five-minute increments/);
+});
+
+test('allows today and up to 14 days back, but no future dates or times', () => {
+	const app = setup();
+	assert.equal(app.log(1, { workDate: '2026-12-20' }).workDate, '2026-12-20');
+	assert.throws(() => app.log(2, { workDate: '2026-12-19' }), /last 14 days/);
+	assert.throws(() => app.log(3, { workDate: '2027-01-04' }), /future/);
+	assert.equal(app.log(4, { startTime: '11:00', endTime: '12:00' }).minutes, 60);
+	assert.throws(() => app.log(5, { startTime: '11:00', endTime: '12:05' }), /future/);
+	assert.equal(app.log(6, { workDate: '2027-01-02', startTime: '22:00', endTime: '23:55' }).minutes, 115);
+});
+
+test('creates yearly tabs and keeps deletion and visibility restricted to the owner', () => {
+	const app = setup();
+	const attachment = app.context.validateAttachments_([{ name: 'photo.jpg', type: 'image/jpeg', data: 'YWJj' }]);
+	const log = app.create(1, { workDate: '2026-12-31', description: '=1+1' }, user, attachment);
+	assert.equal(app.sheets[0].name, '2026');
+	assert.equal(app.sheets[0].rows[1][7], '=1+1');
+	assert.equal(app.sheets[0].rows[1][11], '');
+	assert.equal(app.sheets[0].rows[1][14], user.email);
+	assert.equal(Object.hasOwn(log, 'email'), false);
+	assert.equal(app.files.length, 1);
+	assert.throws(() => app.context.deleteLog_(app.spreadsheet, 'other-user', id(1)), /not found/);
+	assert.equal(app.context.listRecent_(app.spreadsheet, 'other-user', new Date('2027-01-03T17:00:00Z')).length, 0);
+	app.context.deleteLog_(app.spreadsheet, user.localId, id(1));
+	assert.equal(app.sheets[0].rows[1][11], 'DELETED');
+	assert.equal(app.files[0].trashed, false);
+	assert.equal(app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z')).length, 0);
+});
+
+test('daily limits include deleted entries and retries do not duplicate them', () => {
+	const app = setup();
+	app.create(1);
+	app.context.deleteLog_(app.spreadsheet, user.localId, id(1));
+	app.create(2);
+	assert.throws(() => app.create(3), /limit of 2 submissions today/);
+	assert.equal(app.sheets[0].rows.length, 3);
+	assert.equal(app.create(2).id, id(2));
+	assert.equal(app.sheets[0].rows.length, 3);
+});
+
+test('the rolling seven-day limit spans year sheets and includes deleted logs', () => {
+	const app = setup();
+	for (let i = 0; i < 7; i++) {
+		const time = new Date(Date.parse('2026-12-28T17:00:00Z') + i * 86400000).toISOString();
+		app.setTime(time);
+		app.create(i + 1, { workDate: time.slice(0, 10) });
+	}
+	app.context.deleteLog_(app.spreadsheet, user.localId, id(1));
+	app.setTime('2027-01-04T16:59:59Z');
+	assert.throws(() => app.create(8), /limit of 7 submissions/);
+	app.setTime('2027-01-04T17:00:00Z');
+	assert.equal(app.create(8).id, id(8));
+});
+
+test('history combines four recent logs with all unpaid logs, excluding spam and deleted logs', () => {
+	const app = setup();
+	const entries = [
+		['2026-12-06', 'PAID'], ['2026-12-06', 'ACTIVE'], ['2026-12-07', 'PAID'],
+		['2026-12-25', 'PAID'], ['2026-12-31', ''], ['2027-01-01', 'PAID'],
+		['2027-01-02', 'PAID'], ['2027-01-03', 'SPAM'], ['2027-01-03', 'DELETED'],
+	];
+	for (let i = 0; i < entries.length; i++) {
+		const [workDate, status] = entries[i];
+		app.setTime(new Date(Date.parse(`${workDate}T17:00:00Z`) + i * 60000).toISOString());
+		app.create(i + 1, { workDate });
+		app.spreadsheet.getSheetByName(workDate.slice(0, 4)).rows.at(-1)[11] = status;
+	}
+	const logs = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
+	assert.deepEqual(Array.from(logs, (log) => [log.id, log.paid]), [
+		[id(7), true], [id(6), true], [id(5), false], [id(4), true], [id(2), false],
+	]);
+	assert.throws(() => app.context.deleteLog_(app.spreadsheet, user.localId, id(7)), /Paid logs cannot be deleted/);
+	assert.equal(app.spreadsheet.getSheetByName('2027').rows[2][11], 'PAID');
+});
+
+test('existing year sheets gain gray deletion formatting without changing legacy rows or duplicating rules', () => {
+	const app = setup();
+	app.create(1);
+	const sheet = app.sheets[0];
+	sheet.rows.forEach((row) => row.pop());
+	const previousRow = Array.from(sheet.rows[1]);
+	const otherRule = { getBooleanCondition: () => null };
+	sheet.rules = [otherRule];
+	app.context.configureYearSheet_(sheet);
+	app.context.configureYearSheet_(sheet);
+	assert.equal(sheet.rows[0][14], 'Email');
+	assert.deepEqual(Array.from(sheet.rows[1]), previousRow);
+	assert.equal(sheet.rules.length, 2);
+	assert.equal(sheet.rules[1], otherRule);
+	assert.equal(sheet.rules[0].getBooleanCondition().getCriteriaValues()[0], '=$L2="DELETED"');
+	assert.equal(sheet.rules[0].getBooleanCondition().getBackground(), '#eeeeee');
+	assert.equal(sheet.rules[0].getRanges()[0].getA1Notation(), 'A2:O');
+});
+
+test('rejects too many or oversized attachments', () => {
+	const app = setup();
+	assert.throws(() => app.context.validateAttachments_(Array(4).fill({ name: 'a', data: '' })), /at most 3/);
+	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'A'.repeat(7 * 1024 * 1024) }]), /exceeds 5 MB/);
+	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'not base64' }]), /invalid/);
+	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'YW=j' }]), /invalid/);
+});
+
+test('accepts a file just under the 5 MB limit', () => {
+	const app = setup();
+	const data = Buffer.alloc(5 * 1024 * 1024 - 1, 7).toString('base64');
+	const [file] = app.context.validateAttachments_([{ name: 'photo.jpg', type: 'image/jpeg', data }]);
+	assert.equal(file.bytes.length, 5 * 1024 * 1024 - 1);
+});
