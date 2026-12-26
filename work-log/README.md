@@ -72,3 +72,21 @@ and test with dummy files before collecting real records.
 Run `npm test` for the local backend and response tests, and `npm run build`
 to check the frontend build. These checks use mocks and do not replace a live
 Apps Script, spreadsheet, and Drive test.
+
+## Deployment
+
+`.github/workflows/deploy.yml` tests and builds the Work Log on every push to
+`main` (or a manual run), then publishes the site with the built app at
+`/work-log/`. One-time GitHub setup:
+
+1. **Settings → Pages → Build and deployment → Source:** choose
+   **GitHub Actions**.
+2. **Settings → Secrets and variables → Actions → Variables:** add
+   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`,
+   `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, and
+   `VITE_APPS_SCRIPT_URL`, using the values from `.env.local`. These values are
+   included in the public browser bundle, so use variables rather than secrets.
+3. In Firebase **Authentication → Settings → Authorized domains**, add the
+   site's domain.
+
+The build fails with a clear error if a variable is missing.
