@@ -1,11 +1,16 @@
-# Work Log
+# City View Tennis Club apps
+
+One Vite project for the club's web apps: the splash page (`index.html`) and
+Work Log (`work-log/`), with shared code in `shared/` and the Apps Script
+backend in `apps-script/`.
 
 ## Local setup
 
 Use a Node.js version supported by the installed Vite release. Run `npm ci` in
 this directory, copy `.env.example` to `.env.local`, and fill in the Firebase
-web configuration and the Apps Script web app's `/exec` URL. Start the app
-with `npm run dev` at http://localhost:5234/. Port 5234 must be free.
+web configuration and the Apps Script web app's `/exec` URL. Start the dev
+server with `npm run dev`: the splash page is at http://localhost:5234/ and Work
+Log at http://localhost:5234/work-log/. Port 5234 must be free.
 
 Enable the desired sign-in providers in Firebase Authentication and authorize
 `localhost`. Web configuration values are exposed to the browser; never put
@@ -28,7 +33,7 @@ connection** before testing with a dummy log.
 
 After changing the script, publish it with [clasp](https://github.com/google/clasp)
 from `apps-script/` (`.clasp.json` links the project; `.claspignore` uploads only
-`Code.gs` and `appsscript.json`): `clasp push`, `clasp create-version "<note>"`,
+the `.gs` files and `appsscript.json`): `clasp push`, `clasp create-version "<note>"`,
 then `clasp update-deployment <production deployment ID> -V <version>`, which keeps
 the `/exec` URL. The full checklist is in
 `.github/skills/deploy-apps-script/SKILL.md`. One-time setup: install
@@ -89,9 +94,10 @@ Apps Script, spreadsheet, and Drive test.
 
 ## Deployment
 
-`.github/workflows/deploy.yml` tests and builds the Work Log on every push to
-`main` (or a manual run), then publishes the site with the built app at
-`/work-log/`. One-time GitHub setup:
+`.github/workflows/deploy.yml` tests and builds this project on every push to
+`main` (or a manual run), then publishes the legacy site files from the repo
+root together with `dist/` (splash page at `/`, Work Log at `/work-log/`, built
+files in `/static/`). One-time GitHub setup:
 
 1. **Settings → Pages → Build and deployment → Source:** choose
    **GitHub Actions**.

@@ -6,13 +6,13 @@ import {
 	signOut,
 	updateProfile,
 } from 'firebase/auth';
-import { auth } from './firebase.js';
-import { assertConnectionResult } from './connection-result.js';
-import { requestBackend } from './backend.js';
+import { auth } from '../../shared/firebase.js';
+import { assertConnectionResult } from '../../shared/connection-result.js';
+import { requestBackend } from '../../shared/backend.js';
 import {
 	MAX_BACKLOG_DAYS, checkShift, formatDuration, roundToFive, shiftDate, toMinutes, toTime, torontoNow,
 } from './work-time.js';
-import './styles.css';
+import '../../shared/styles.css';
 
 const signedOutView = document.querySelector('#signed-out-view');
 const signInForm = document.querySelector('#sign-in-form');

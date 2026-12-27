@@ -1,0 +1,28 @@
+import { resolve } from 'node:path';
+import { defineConfig } from 'vite';
+
+const root = import.meta.dirname;
+
+export default defineConfig({
+	base: '/',
+	build: {
+		// Keep built files apart from the legacy site's root /assets folder.
+		assetsDir: 'static',
+		rolldownOptions: {
+			input: {
+				home: resolve(root, 'index.html'),
+				workLog: resolve(root, 'work-log/index.html'),
+			},
+		},
+	},
+	server: {
+		host: 'localhost',
+		port: 5234,
+		strictPort: true,
+	},
+	preview: {
+		host: 'localhost',
+		port: 5234,
+		strictPort: true,
+	},
+});

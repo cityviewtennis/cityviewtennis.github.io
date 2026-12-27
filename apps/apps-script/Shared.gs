@@ -1,0 +1,163 @@
+const FIREBASE_AUTH_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=';
+const TIME_ZONE = 'America/Toronto';
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 22 * 1024 * 1024;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Each app's .gs file contributes its actions here.
+function actions_() {
+	return { checkConnection: checkConnection_, ...workLogActions_() };
+}
+
+function doPost(event) {
+	let action = 'Unknown';
+	try {
+		if (!event?.postData || event.postData.length > MAX_REQUEST_BYTES) {
+			throw new UserError('Request is too large or invalid.');
+		}
+		const request = JSON.parse(event.postData.contents);
+		if (!request || typeof request.idToken !== 'string') throw new UserError('Invalid request.');
+		const handlers = actions_();
+		if (typeof request.action !== 'string' || !Object.prototype.hasOwnProperty.call(handlers, request.action)) {
+			throw new UserError('Invalid request.');
+		}
+		action = request.action;
+		const properties = PropertiesService.getScriptProperties();
+		const config = {
+			apiKey: properties.getProperty('FIREBASE_API_KEY'),
+			projectId: properties.getProperty('FIREBASE_PROJECT_ID'),
+			spreadsheetId: properties.getProperty('SPREADSHEET_ID'),
+			folderId: properties.getProperty('DRIVE_FOLDER_ID'),
+		};
+		if (Object.values(config).some((value) => !value)) {
+			throw new UserError('The server is not configured.');
+		}
+		const user = authenticate_(request.idToken, config);
+		return jsonResponse_({ ok: true, action, ...handlers[action](request, { user, config }) });
+	} catch (error) {
+		if (error instanceof UserError) return jsonResponse_({ ok: false, error: error.message });
+		console.error(`${action} request failed.`, error?.stack || String(error));
+		return jsonResponse_({ ok: false, error: 'Request failed. Check Apps Script settings and permissions.' });
+	}
+}
+
+function checkConnection_(request, { config }) {
+	SpreadsheetApp.openById(config.spreadsheetId).getName();
+	DriveApp.getFolderById(config.folderId).getName();
+	return { verified: true };
+}
+
+class UserError extends Error {}
+
+function authenticate_(idToken, config) {
+	const response = UrlFetchApp.fetch(FIREBASE_AUTH_URL + encodeURIComponent(config.apiKey), {
+		method: 'post',
+		contentType: 'application/json',
+		payload: JSON.stringify({ idToken }),
+		muteHttpExceptions: true,
+	});
+	if (response.getResponseCode() !== 200) throw new UserError('Unable to verify your sign-in. Please sign in again.');
+	const user = JSON.parse(response.getContentText()).users?.[0];
+	if (!user || user.disabled || !validTokenClaims_(idToken, user, config.projectId)) {
+		throw new UserError('Unable to verify your sign-in. Please sign in again.');
+	}
+	return user;
+}
+
+function validTokenClaims_(token, user, projectId) {
+	try {
+		const parts = token.split('.');
+		if (parts.length !== 3) return false;
+		const payload = parts[1] + '='.repeat((4 - parts[1].length % 4) % 4);
+		const claims = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(payload)).getDataAsString());
+		const now = Math.floor(Date.now() / 1000);
+		const validSince = Number(user.validSince || 0);
+		return claims.aud === projectId
+			&& claims.iss === `https://securetoken.google.com/${projectId}`
+			&& claims.sub === user.localId
+			&& typeof claims.exp === 'number' && claims.exp > now
+			&& typeof claims.auth_time === 'number' && claims.auth_time <= now
+			&& Number.isFinite(validSince) && claims.auth_time >= validSince;
+	} catch (error) {
+		return false;
+	}
+}
+
+function requiredText_(value, name, maxLength) {
+	if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength) {
+		throw new UserError(`${name} is required and must be at most ${maxLength} characters.`);
+	}
+	return value.trim();
+}
+
+function optionalText_(value, name, maxLength) {
+	if (typeof value !== 'string' || value.trim().length > maxLength) {
+		throw new UserError(`${name} must be at most ${maxLength} characters.`);
+	}
+	return value.trim();
+}
+
+function validDate_(value) {
+	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+	const date = new Date(`${value}T00:00:00Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function minutes_(value) {
+	if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
+	return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+}
+
+function today_(now) {
+	return Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd');
+}
+
+function validateAttachments_(input) {
+	if (!Array.isArray(input) || input.length > 3) throw new UserError('Attach at most 3 files.');
+	return input.map((file) => {
+		const name = requiredText_(file?.name, 'File name', 255);
+		if (typeof file.data !== 'string' || file.data.length > Math.ceil(MAX_FILE_BYTES / 3) * 4
+			|| !validBase64_(file.data)) {
+			throw new UserError('A file is invalid or exceeds 5 MB.');
+		}
+		const bytes = Utilities.base64Decode(file.data);
+		if (bytes.length > MAX_FILE_BYTES) throw new UserError('Each file must be at most 5 MB.');
+		const type = typeof file.type === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(file.type)
+			? file.type : 'application/octet-stream';
+		return { name, type, bytes };
+	});
+}
+
+// A repeated-group regex overflows the V8 stack on multi-megabyte uploads.
+function validBase64_(data) {
+	if (data.length % 4 !== 0 || /[^A-Za-z0-9+/=]/.test(data)) return false;
+	const padding = data.indexOf('=');
+	return padding === -1 || (padding >= data.length - 2 && /^=+$/.test(data.slice(padding)));
+}
+
+// Run from the editor to check Drive write access; creates and trashes a tiny file.
+function testAttachmentUpload() {
+	const id = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID');
+	if (!id) throw new Error('Set DRIVE_FOLDER_ID in Script Properties.');
+	const [attachment] = validateAttachments_([{ name: 'upload-test.txt', type: 'text/plain', data: 'dGVzdA==' }]);
+	const file = DriveApp.getFolderById(id).createFile(
+		Utilities.newBlob(attachment.bytes, attachment.type, attachment.name),
+	);
+	file.setTrashed(true);
+	console.log('Attachment upload test succeeded.');
+}
+
+function textCell_(value) {
+	return `'${value}`;
+}
+
+function yearFolder_(folderId, year) {
+	const parent = DriveApp.getFolderById(folderId);
+	const existing = parent.getFoldersByName(year);
+	return existing.hasNext() ? existing.next() : parent.createFolder(year);
+}
+
+function jsonResponse_(body) {
+	return ContentService.createTextOutput(JSON.stringify(body))
+		.setMimeType(ContentService.MimeType.JSON);
+}

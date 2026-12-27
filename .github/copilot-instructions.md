@@ -5,11 +5,19 @@ GitHub Pages at `https://go.cityviewtennis.ca`. Planned apps: Work Log (live),
 Issue Tracker and Task Tracker, all reached from the splash page.
 
 ## Layout
-- `index.html`: splash page linking to each app. `images/`: club logos and icons.
-- `index-old.html`: former home page, kept but not linked.
-- `work-log/`: Vite frontend (`src/`) plus its Apps Script backend (`apps-script/`).
-- `.github/workflows/deploy.yml`: tests and builds `work-log`, then publishes the
-  root files plus `work-log/dist` as `/work-log/` to GitHub Pages.
+- `apps/`: one Vite project (one `package.json`) that builds every page.
+  - `index.html`: splash page linking to each app; `public/`: icons and logos.
+  - `work-log/`: Work Log page (`index.html`, `src/`).
+  - `shared/`: code used by every app (Firebase setup, backend requests,
+    connection check, styles).
+  - `apps-script/`: the single Apps Script backend for all apps. `Shared.gs`
+    handles requests and sign-in; each app has its own `.gs` file.
+  - Add a new app as `apps/<app>/index.html`, list it in `vite.config.js`, and
+    link it from the splash page.
+- Repo root: the legacy club site (`assets/`, `images/`, people pages,
+  `index-old.html`, `CNAME`), published as is.
+- `.github/workflows/deploy.yml`: tests and builds `apps/`, then publishes the
+  legacy root files plus `apps/dist` to GitHub Pages.
 
 ## Architecture
 - Frontend: plain JavaScript with Vite and the Firebase JS SDK. No UI framework.
@@ -26,13 +34,14 @@ Node and npm live in WSL (Ubuntu) through nvm; the system Node is too old.
 From Windows, run them like this:
 
 ```sh
-wsl.exe -d Ubuntu -- bash -c 'source ~/.nvm/nvm.sh && cd ~/go/cityviewtennis.github.io/work-log && npm test'
+wsl.exe -d Ubuntu -- bash -c 'source ~/.nvm/nvm.sh && cd ~/go/cityviewtennis.github.io/apps && npm test'
 ```
 
 - `npm test`: `node:test` tests for frontend helpers and the Apps Script backend.
-- `npm run build`: production build into `work-log/dist`.
-- `npm run dev`: dev server on `http://localhost:5234` (strict port).
-- Local settings are in `work-log/.env.local` (git-ignored; see `.env.example`).
+- `npm run build`: production build into `apps/dist`.
+- `npm run dev`: dev server on `http://localhost:5234` (strict port); the splash
+  page is at `/` and each app at `/<app>/`, matching the live site.
+- Local settings are in `apps/.env.local` (git-ignored; see `.env.example`).
 
 ## Conventions
 - Make small, incremental changes; keep `npm test` and `npm run build` passing.

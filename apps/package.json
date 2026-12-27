@@ -1,12 +1,12 @@
 {
-  "name": "work-log",
+  "name": "cvtc-apps",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test apps-script/Code.test.js apps-script/WorkLog.test.js src/connection-result.test.js src/work-time.test.js",
+    "test": "node --test apps-script/Code.test.js apps-script/WorkLog.test.js shared/connection-result.test.js work-log/src/work-time.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

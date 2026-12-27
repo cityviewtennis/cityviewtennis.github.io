@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createContext, runInContext } from 'node:vm';
+import { loadAppsScript } from './load-apps-script.js';
+import { createContext } from 'node:vm';
 import test from 'node:test';
 
-const source = readFileSync(new URL('./Code.gs', import.meta.url), 'utf8');
 const id = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const user = { localId: 'user-1', displayName: 'Player', email: 'player@example.test' };
 
@@ -112,7 +111,7 @@ function setup() {
 			},
 		};
 	}
-	runInContext(source, context);
+	loadAppsScript(context);
 	function log(number, overrides = {}) {
 		return context.validateLog_({
 			id: id(number), workDate: '2027-01-03', startTime: '09:15', endTime: '10:45',

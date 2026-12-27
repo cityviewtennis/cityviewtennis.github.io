@@ -6,7 +6,14 @@ applyTo: "**/apps-script/**"
 
 - Code runs on Google's V8 Apps Script runtime: no npm packages, no `import` or
   `require`, no `fetch` (use `UrlFetchApp`). All `.gs` files share one global
-  scope, so every top-level name must be unique across files.
+  scope, so every top-level name must be unique across files. Files load in
+  name order, so top-level code must not use constants from another file; refer
+  to them only inside functions.
+- `Shared.gs` holds `doPost`, sign-in checks and helpers used by every app. Each
+  app has its own file (for example `WorkLog.gs`) with a `<app>Actions_()`
+  function returning its action handlers; register it in `actions_()` in
+  `Shared.gs`. A handler receives `(request, { user, config })` and returns the
+  extra response fields.
 - Private helpers end with `_` (for example `textCell_`); they are hidden from the
   editor's Run menu and from `google.script.run`.
 - `doPost` is the only web entry point and returns JSON with `ok: true` or
@@ -30,9 +37,9 @@ applyTo: "**/apps-script/**"
   a new deployment.
 
 ## Tests
-- Tests load `Code.gs` into a `node:vm` context with mocked Apps Script services:
-  `Code.test.js` covers `doPost`, auth and configuration; `WorkLog.test.js`
-  covers log rules, sheets and Drive. Extend the mocks when code uses a new
-  service method.
+- Tests load every `.gs` file into one `node:vm` context through
+  `load-apps-script.js`, with mocked Apps Script services: `Code.test.js` covers
+  `doPost`, auth and configuration; `WorkLog.test.js` covers log rules, sheets
+  and Drive. Extend the mocks when code uses a new service method.
 - In `WorkLog.test.js` the mock clock defaults to `2027-01-03T17:00Z` (noon in
   Toronto); change it with `setTime`.

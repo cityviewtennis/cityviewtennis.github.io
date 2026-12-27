@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createContext, runInContext } from 'node:vm';
+import { loadAppsScript } from './load-apps-script.js';
+import { createContext } from 'node:vm';
 import test from 'node:test';
 
-const source = readFileSync(new URL('./Code.gs', import.meta.url), 'utf8');
 
 function setup({ properties = {}, user = {}, status = 200, failFolder = false } = {}) {
 	const now = Math.floor(Date.now() / 1000);
@@ -46,7 +45,7 @@ function setup({ properties = {}, user = {}, status = 200, failFolder = false } 
 			createTextOutput: (text) => ({ setMimeType: () => text }),
 		},
 	});
-	runInContext(source, context);
+	loadAppsScript(context);
 
 	function request(overrides = {}, action = 'checkConnection') {
 		const token = `header.${Buffer.from(JSON.stringify({ ...claims, ...overrides })).toString('base64url')}.signature`;
