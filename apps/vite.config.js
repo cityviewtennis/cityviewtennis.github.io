@@ -13,6 +13,7 @@ export default defineConfig({
 				home: resolve(root, 'index.html'),
 				workLog: resolve(root, 'work-log/index.html'),
 				issues: resolve(root, 'issues/index.html'),
+				tasks: resolve(root, 'tasks/index.html'),
 			},
 		},
 	},

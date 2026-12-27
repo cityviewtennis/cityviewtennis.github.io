@@ -28,8 +28,12 @@ set the following Script Properties:
 - `FIREBASE_PROJECT_ID`
 - `ISSUES_SPREADSHEET_ID` (Issue Tracker; until it is set, only the Issue
   Tracker reports "not set up yet")
-- `ADMIN_EMAILS` (optional, comma-separated Issue Tracker admins; defaults to
-  `cityviewtennis@gmail.com`)
+- `TASKS_SPREADSHEET_ID` (Task Tracker and its **Team** tab of admins and
+  frequent helpers)
+- `OWNER_EMAIL` (optional; defaults to `cityviewtennis@gmail.com`; the owner is
+  always an admin and is the only one who can add or remove admins)
+- `ADMIN_EMAILS` (optional, comma-separated extra admins that can't be removed
+  in the app)
 
 Deploy it as a web app, executing as the owner and allowing access to anyone
 (these settings are in `apps-script/appsscript.json`). The owner must authorize
@@ -124,13 +128,34 @@ quick picking. Statuses:
   year's Closed tab and the reporter is emailed.
 
 Reporters see their own open issues, assignees see issues assigned to them, and
-admins see every open issue, newest first. Admins are the verified Google
-emails in `ADMIN_EMAILS`. Only verified reporter emails are stored and notified
+admins see every open issue, newest first. Admins are the owner, the admins on
+the Task Tracker **Team** list and any `ADMIN_EMAILS`, matched by verified
+Google email. Only verified reporter emails are stored and notified
 (Google sign-in emails are verified; email/password accounts are not, so those
 reporters aren't emailed). Emails are sent from the script owner's account with
 `MailApp`; run `testEmailPermission` once in the editor to grant the permission
 (it sends nothing). If an email fails, the change is kept and the app says the
 notification could not be sent.
+
+## Task Tracker
+
+`/tasks/` is being built in steps. Step 1 is the **Team** screen:
+
+- The owner (`OWNER_EMAIL`, default `cityviewtennis@gmail.com`) adds or
+  removes **admins**. Admins are shared with the Issue Tracker.
+- Any admin adds or removes **frequent helpers**: volunteers and student
+  helpers offered first when assigning tasks and issues (the Issue Tracker's
+  assignee suggestions list them before recent assignees).
+- The list is the `Team` tab of the Task Tracker spreadsheet (Email, Role
+  `ADMIN` or `HELPER`, Name, Added By, Added At). The owner may edit it by hand;
+  the backend caches it for up to 10 minutes, and changes made in the app apply
+  at once. If the tab is unreadable, only the owner and `ADMIN_EMAILS` remain
+  admins.
+
+Next: tasks numbered `TT-yyyy-00001-00` (subtasks `-01`, `-02`, one level),
+linked issues, assignee, estimated dates, statuses (pending, started,
+completed, cancelled), internal and public completion notes, then a Gantt
+chart.
 
 ## Checks
 

@@ -7,7 +7,7 @@ GitHub Pages at `https://go.cityviewtennis.ca`. Apps: Work Log and Issue Tracker
 ## Layout
 - `apps/`: one Vite project (one `package.json`) that builds every page.
   - `index.html`: splash page linking to each app; `public/`: icons and logos.
-  - `work-log/`, `issues/`: one folder per app page (`index.html`, `src/`).
+  - `work-log/`, `issues/`, `tasks/`: one folder per app page (`index.html`, `src/`).
   - `shared/`: code used by every app (Firebase setup, sign-in and profile UI in
     `account.js`, file picker in `attachments.js`, backend requests, Toronto
     time and DOM helpers, styles).
@@ -29,8 +29,10 @@ GitHub Pages at `https://go.cityviewtennis.ca`. Apps: Work Log and Issue Tracker
 - Data: one private Google Sheet per app with one tab per year; uploads go to a
   private Drive folder as `<App>/<year>/Photos` (images) or `<App>/<year>/Files`,
   named with the record number (`WL-2027-00012`, `ISS-2027-00012`).
-- Admins (Issue Tracker): verified emails in the `ADMIN_EMAILS` Script property,
-  defaulting to the script owner `cityviewtennis@gmail.com`.
+- Admins: the owner (`OWNER_EMAIL`, default `cityviewtennis@gmail.com`), plus
+  the admins the owner adds on the Task Tracker Team screen (the `Team` tab of
+  the Task Tracker sheet), plus optional `ADMIN_EMAILS`. Read admins through
+  `config.adminEmails`/`isAdmin_`; it loads the Team tab lazily and caches it.
 - All dates and times use the `America/Toronto` time zone.
 
 ## Commands

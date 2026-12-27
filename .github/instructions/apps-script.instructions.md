@@ -23,7 +23,8 @@ applyTo: "**/apps-script/**"
 - Verify the Firebase ID token on every request before reading or writing data.
 - Configuration comes from Script properties (`SPREADSHEET_ID`,
   `DRIVE_FOLDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, optional
-  `ISSUES_SPREADSHEET_ID` and `ADMIN_EMAILS`); never hard-code IDs or keys.
+  `ISSUES_SPREADSHEET_ID`, `TASKS_SPREADSHEET_ID`, `OWNER_EMAIL` and
+  `ADMIN_EMAILS`), read in `loadConfig_`; never hard-code IDs or keys.
 - Admin checks and assignee matching use `verifiedEmail_` (Firebase
   `emailVerified`), never an unverified email.
 - Write user text to the sheet through `textCell_` (or `sheetValues_` for whole

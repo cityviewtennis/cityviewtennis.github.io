@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<title>Task Tracker · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<a href="/" class="app-home" title="Back to the Operations Hub">
+				<img src="/logo-96.png" alt="City View Tennis Club Operations Hub" class="app-logo" width="48" height="48">
+			</a>
+			<div>
+				<h1>Task Tracker</h1>
+				<p class="app-subtitle">City View Tennis Club</p>
+			</div>
+		</header>
+		<nav class="app-nav" aria-label="Club links">
+			<a href="/">&larr; Operations Hub</a>
+			<a href="https://www.cityviewtennis.ca" target="_blank" rel="noopener">Club website</a>
+			<a href="https://apps.courtreserve.com" target="_blank" rel="noopener">Book a court</a>
+		</nav>
+
+		<main class="app-main">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">Sign in to see the tasks assigned to you.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Use the name the club will recognize.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+
+				<section class="card">
+					<h2 id="tasks-title">My tasks</h2>
+					<p id="tasks-placeholder" class="muted">Tasks assigned to you will appear here. Task assignment is coming soon.</p>
+				</section>
+
+				<section id="team-card" class="card" hidden>
+					<h2>Team</h2>
+					<p id="team-hint" class="muted small"></p>
+
+					<h3 class="team-heading">Admins</h3>
+					<p class="muted small">Admins create and assign tasks, and manage issues in the Issue Tracker.</p>
+					<ul id="admin-list" class="team-list"></ul>
+
+					<h3 class="team-heading">Frequent helpers</h3>
+					<p class="muted small">Volunteers and student helpers who are offered first when assigning tasks and issues.</p>
+					<ul id="helper-list" class="team-list"></ul>
+
+					<form id="team-form" class="stack team-form" novalidate>
+						<h3 class="team-heading">Add a person</h3>
+						<div class="field">
+							<label for="team-email">Email</label>
+							<input id="team-email" type="email" autocomplete="off" maxlength="254" required>
+							<p class="hint">Use the Google email they sign in with, so admin access and emails work.</p>
+						</div>
+						<div class="field">
+							<label for="team-name">Name <span class="muted">(optional)</span></label>
+							<input id="team-name" type="text" autocomplete="off" maxlength="60">
+						</div>
+						<div class="field">
+							<label for="team-role">Role</label>
+							<select id="team-role">
+								<option value="HELPER">Frequent helper</option>
+								<option value="ADMIN">Admin</option>
+							</select>
+						</div>
+						<button type="submit" class="button button-primary">Add</button>
+					</form>
+					<p id="team-message" class="message" role="status" aria-live="polite"></p>
+				</section>
+
+				<details class="troubleshooting">
+					<summary>Troubleshooting</summary>
+					<p class="muted small">Check access to the configured spreadsheets and Drive folder.</p>
+					<button id="check-connection-button" type="button" class="button button-ghost">Check connection</button>
+					<p id="connection-message" class="message" role="status" aria-live="polite"></p>
+				</details>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

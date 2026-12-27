@@ -132,7 +132,9 @@ function listIssues_(spreadsheet, user, config) {
 			&& (viewer.admin || values[ISSUE.reporterUid] === viewer.uid || isAssignee_(values, viewer)))
 		.sort((a, b) => String(b.values[ISSUE.number]).localeCompare(String(a.values[ISSUE.number])))
 		.map(({ values }) => publicIssue_(values, viewer));
-	return { issues, isAdmin: viewer.admin, assignees: viewer.admin ? assigneeEmails_(spreadsheet) : [] };
+	const assignees = viewer.admin
+		? emailList_([...teamEmails_(config, 'HELPER'), ...assigneeEmails_(spreadsheet)].join(',')) : [];
+	return { issues, isAdmin: viewer.admin, assignees };
 }
 
 function createIssue_(spreadsheet, folderId, user, config, issue, attachments) {

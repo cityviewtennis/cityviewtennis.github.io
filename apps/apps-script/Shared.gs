@@ -4,12 +4,44 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 22 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const APP_URL = 'https://go.cityviewtennis.ca';
-// Used when the ADMIN_EMAILS Script property (comma-separated) is not set.
-const DEFAULT_ADMIN_EMAILS = 'cityviewtennis@gmail.com';
+// Used when the OWNER_EMAIL Script property is not set. The owner is always an admin.
+const DEFAULT_OWNER_EMAIL = 'cityviewtennis@gmail.com';
 
 // Each app's .gs file contributes its actions here.
 function actions_() {
-	return { checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_() };
+	return { checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_() };
+}
+
+function emailList_(value) {
+	return [...new Set(String(value || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean))];
+}
+
+function loadConfig_(properties) {
+	const config = {
+		apiKey: properties.getProperty('FIREBASE_API_KEY'),
+		projectId: properties.getProperty('FIREBASE_PROJECT_ID'),
+		spreadsheetId: properties.getProperty('SPREADSHEET_ID'),
+		folderId: properties.getProperty('DRIVE_FOLDER_ID'),
+	};
+	if (Object.values(config).some((value) => !value)) {
+		throw new UserError('The server is not configured.');
+	}
+	config.issuesSpreadsheetId = properties.getProperty('ISSUES_SPREADSHEET_ID') || '';
+	config.tasksSpreadsheetId = properties.getProperty('TASKS_SPREADSHEET_ID') || '';
+	config.ownerEmail = emailList_(properties.getProperty('OWNER_EMAIL') || DEFAULT_OWNER_EMAIL)[0];
+	config.fixedAdminEmails = emailList_(properties.getProperty('ADMIN_EMAILS'));
+	// Team admins live in the Task Tracker sheet, so read them only when an admin check needs them.
+	let adminEmails;
+	Object.defineProperty(config, 'adminEmails', {
+		enumerable: true,
+		get() {
+			if (!adminEmails) {
+				adminEmails = emailList_([config.ownerEmail, ...config.fixedAdminEmails, ...teamEmails_(config, 'ADMIN')].join(','));
+			}
+			return adminEmails;
+		},
+	});
+	return config;
 }
 
 function doPost(event) {
@@ -25,19 +57,7 @@ function doPost(event) {
 			throw new UserError('Invalid request.');
 		}
 		action = request.action;
-		const properties = PropertiesService.getScriptProperties();
-		const config = {
-			apiKey: properties.getProperty('FIREBASE_API_KEY'),
-			projectId: properties.getProperty('FIREBASE_PROJECT_ID'),
-			spreadsheetId: properties.getProperty('SPREADSHEET_ID'),
-			folderId: properties.getProperty('DRIVE_FOLDER_ID'),
-		};
-		if (Object.values(config).some((value) => !value)) {
-			throw new UserError('The server is not configured.');
-		}
-		config.issuesSpreadsheetId = properties.getProperty('ISSUES_SPREADSHEET_ID') || '';
-		config.adminEmails = String(properties.getProperty('ADMIN_EMAILS') || DEFAULT_ADMIN_EMAILS)
-			.split(',').map((email) => email.trim().toLowerCase()).filter(Boolean);
+		const config = loadConfig_(PropertiesService.getScriptProperties());
 		const user = authenticate_(request.idToken, config);
 		return jsonResponse_({ ok: true, action, ...handlers[action](request, { user, config }) });
 	} catch (error) {
@@ -51,6 +71,7 @@ function checkConnection_(request, { config }) {
 	SpreadsheetApp.openById(config.spreadsheetId).getName();
 	DriveApp.getFolderById(config.folderId).getName();
 	if (config.issuesSpreadsheetId) SpreadsheetApp.openById(config.issuesSpreadsheetId).getName();
+	if (config.tasksSpreadsheetId) SpreadsheetApp.openById(config.tasksSpreadsheetId).getName();
 	return { verified: true };
 }
 
@@ -64,6 +85,11 @@ function verifiedEmail_(user) {
 function isAdmin_(user, config) {
 	const email = verifiedEmail_(user);
 	return Boolean(email) && config.adminEmails.includes(email);
+}
+
+function isOwner_(user, config) {
+	const email = verifiedEmail_(user);
+	return Boolean(email) && email === config.ownerEmail;
 }
 
 function validEmail_(value, name) {
