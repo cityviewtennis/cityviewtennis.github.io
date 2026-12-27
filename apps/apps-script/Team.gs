@@ -1,6 +1,8 @@
 const TEAM_SHEET = 'Team';
 const TEAM_HEADERS = ['Email', 'Role', 'Name', 'Added By', 'Added At (UTC)'];
 const TEAM_ROLES = ['ADMIN', 'HELPER'];
+// Admins in total, counting the owner and any ADMIN_EMAILS.
+const MAX_ADMINS = 8;
 const TEAM_CACHE_KEY = 'team';
 const TEAM_CACHE_SECONDS = 600;
 
@@ -102,6 +104,16 @@ function withTeamSheet_(config, update) {
 	}
 }
 
+function requireAdminRoom_(config, rows, email) {
+	const admins = new Set([config.ownerEmail, ...config.fixedAdminEmails]);
+	rows.slice(1).forEach((row) => {
+		if (String(row[1]).trim().toUpperCase() === 'ADMIN') admins.add(String(row[0]).trim().toLowerCase());
+	});
+	if (!admins.has(email) && admins.size >= MAX_ADMINS) {
+		throw new UserError(`There can be at most ${MAX_ADMINS} admins, including the owner. Remove one first.`);
+	}
+}
+
 function teamRowIndex_(rows, email, role) {
 	return rows.findIndex((row, i) => i > 0
 		&& String(row[0]).trim().toLowerCase() === email && String(row[1]).trim().toUpperCase() === role);
@@ -117,6 +129,7 @@ function addTeamMember_(user, config, member) {
 		if (index > 0) {
 			sheet.getRange(index + 1, 3, 1, 1).setValues([sheetValues_([name])]);
 		} else {
+			if (role === 'ADMIN') requireAdminRoom_(config, rows, email);
 			sheet.appendRow(sheetValues_([email, role, name, verifiedEmail_(user), new Date().toISOString()]));
 		}
 	});

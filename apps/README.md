@@ -142,7 +142,8 @@ notification could not be sent.
 `/tasks/` is being built in steps. Step 1 is the **Team** screen:
 
 - The owner (`OWNER_EMAIL`, default `cityviewtennis@gmail.com`) adds or
-  removes **admins**. Admins are shared with the Issue Tracker.
+  removes **admins**, at most 8 including the owner and `ADMIN_EMAILS`.
+  Admins are shared with the Issue Tracker, where only admins can assign issues.
 - Any admin adds or removes **frequent helpers**: volunteers and student
   helpers offered first when assigning tasks and issues (the Issue Tracker's
   assignee suggestions list them before recent assignees).
@@ -167,6 +168,7 @@ Next steps:
    optional public notes; the public notes and task number are copied to each
    linked issue for its reporter, without changing the issue status. Assignees
    are emailed when a task is assigned.
+   When this works, remove "Coming soon" from the Task Tracker card on the hub.
 4. **Gantt chart** from the estimated dates; a main task's bar spans its
    subtasks.
 

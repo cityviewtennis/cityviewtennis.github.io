@@ -109,6 +109,18 @@ test('removing an admin takes effect on the next request', () => {
 	assert.throws(() => app.add(owner, { email: 'cityviewtennis@gmail.com', role: 'ADMIN' }), /always an admin/);
 });
 
+test('admins are capped at 8 including the owner and ADMIN_EMAILS', () => {
+	const app = setup();
+	const cfg = () => app.config({ ADMIN_EMAILS: 'fixed@example.test' });
+	for (let i = 1; i <= 6; i += 1) app.add(owner, { email: `admin${i}@example.test`, role: 'ADMIN' }, cfg());
+	assert.throws(() => app.add(owner, { email: 'admin7@example.test', role: 'ADMIN' }, cfg()), /at most 8 admins/);
+	app.add(owner, { email: 'admin6@example.test', role: 'ADMIN', name: 'Six' }, cfg());
+	app.add(owner, { email: 'helper@example.test', role: 'HELPER' }, cfg());
+	app.remove(owner, 'admin1@example.test', 'ADMIN', cfg());
+	app.add(owner, { email: 'admin7@example.test', role: 'ADMIN' }, cfg());
+	assert.equal(app.list(owner, cfg()).admins.length, 6);
+});
+
 test('the owner needs a verified email, and OWNER_EMAIL and ADMIN_EMAILS are honoured', () => {
 	const app = setup();
 	assert.equal(app.c.isOwner_({ ...owner, emailVerified: false }, app.config()), false);
