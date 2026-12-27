@@ -85,8 +85,9 @@ dates, without duplicates and with newest submissions first.
 
 After updating the script, run `configureExistingYearSheets` once from the
 Apps Script editor. Year tabs that have no logs yet get the current header row
-(Log ID, User UID, Display Name, Email, Work Date, …, Attachments (JSON),
-Log No.); the same happens automatically on the next submission. A tab that
+(Log ID, User UID, Display Name, Email, Work Date, Start Time, End Time,
+Minutes, Description, Log No., Supervisor, …, Attachments (JSON)); the same
+happens automatically on the next submission. A tab that
 still holds logs in an older column layout is left unchanged and reports
 "unexpected headers". It also keeps one gray conditional-formatting rule for
 `DELETED` rows. New logs record the email returned by Firebase, when available;

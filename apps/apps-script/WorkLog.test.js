@@ -168,10 +168,10 @@ test('creates yearly tabs and keeps deletion and visibility restricted to the ow
 	assert.equal(log.number, 'WL-2026-00001');
 	assert.equal(app.sheets[0].name, '2026');
 	assert.equal(app.sheets[0].rows[1][8], '=1+1');
-	assert.equal(app.sheets[0].rows[1][12], '');
+	assert.equal(app.sheets[0].rows[1][13], '');
 	assert.equal(app.sheets[0].rows[1][3], user.email);
-	assert.equal(app.sheets[0].rows[1][15], 'WL-2026-00001');
-	assert.equal(app.sheets[0].rows[1][14], JSON.stringify([
+	assert.equal(app.sheets[0].rows[1][9], 'WL-2026-00001');
+	assert.equal(app.sheets[0].rows[1][15], JSON.stringify([
 		{ name: 'WL-2026-00001_2027-01-03_120000_1_image.jpg', id: '1' },
 		{ name: 'WL-2026-00001_2027-01-03_120000_2_image.jpg', id: '2' },
 	]));
@@ -180,7 +180,7 @@ test('creates yearly tabs and keeps deletion and visibility restricted to the ow
 	assert.throws(() => app.context.deleteLog_(app.spreadsheet, 'other-user', id(1)), /not found/);
 	assert.equal(app.context.listRecent_(app.spreadsheet, 'other-user', new Date('2027-01-03T17:00:00Z')).length, 0);
 	app.context.deleteLog_(app.spreadsheet, user.localId, id(1));
-	assert.equal(app.sheets[0].rows[1][12], 'DELETED');
+	assert.equal(app.sheets[0].rows[1][13], 'DELETED');
 	assert.equal(app.files[0].trashed, false);
 	assert.equal(app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z')).length, 0);
 });
@@ -221,14 +221,14 @@ test('history combines four recent logs with all unpaid logs, excluding spam and
 		const [workDate, status] = entries[i];
 		app.setTime(new Date(Date.parse(`${workDate}T17:00:00Z`) + i * 60000).toISOString());
 		app.create(i + 1, { workDate });
-		app.spreadsheet.getSheetByName(workDate.slice(0, 4)).rows.at(-1)[12] = status;
+		app.spreadsheet.getSheetByName(workDate.slice(0, 4)).rows.at(-1)[13] = status;
 	}
 	const logs = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
 	assert.deepEqual(Array.from(logs, (log) => [log.id, log.paid]), [
 		[id(7), true], [id(6), true], [id(5), false], [id(4), true], [id(2), false],
 	]);
 	assert.throws(() => app.context.deleteLog_(app.spreadsheet, user.localId, id(7)), /Paid logs cannot be deleted/);
-	assert.equal(app.spreadsheet.getSheetByName('2027').rows[2][12], 'PAID');
+	assert.equal(app.spreadsheet.getSheetByName('2027').rows[2][13], 'PAID');
 });
 
 test('an empty sheet with the old column layout gets the new headers and one gray DELETED rule', () => {
@@ -246,10 +246,10 @@ test('an empty sheet with the old column layout gets the new headers and one gra
 	app.context.configureYearSheet_(sheet);
 	app.context.configureYearSheet_(sheet);
 	assert.deepEqual(sheet.rows[0].slice(0, 5), ['Log ID', 'User UID', 'Display Name', 'Email', 'Work Date']);
-	assert.equal(sheet.rows[0][15], 'Log No.');
+	assert.equal(sheet.rows[0][9], 'Log No.');
 	assert.equal(sheet.rules.length, 2);
 	assert.equal(sheet.rules[1], otherRule);
-	assert.equal(sheet.rules[0].getBooleanCondition().getCriteriaValues()[0], '=$M2="DELETED"');
+	assert.equal(sheet.rules[0].getBooleanCondition().getCriteriaValues()[0], '=$N2="DELETED"');
 	assert.equal(sheet.rules[0].getBooleanCondition().getBackground(), '#eeeeee');
 	assert.equal(sheet.rules[0].getRanges()[0].getA1Notation(), 'A2:P');
 	assert.equal(app.create(1).number, 'WL-2027-00001');
@@ -294,7 +294,7 @@ test('stores uploads in app/year/Photos or Files folders, reusing existing folde
 test('log numbers count up per work year, continue from the highest and survive retries', () => {
 	const app = setup();
 	app.create(1, { workDate: '2027-01-02' });
-	app.spreadsheet.getSheetByName('2027').rows[1][15] = 'WL-2027-00041';
+	app.spreadsheet.getSheetByName('2027').rows[1][9] = 'WL-2027-00041';
 	app.create(2, { workDate: '2027-01-03' });
 	assert.equal(app.create(2, { workDate: '2027-01-03' }).number, 'WL-2027-00042');
 	app.setTime('2027-01-04T17:00:00Z');

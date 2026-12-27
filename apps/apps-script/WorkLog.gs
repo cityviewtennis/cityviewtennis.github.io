@@ -1,13 +1,13 @@
 const MAX_BACKLOG_DAYS = 14;
 const HEADERS = [
 	'Log ID', 'User UID', 'Display Name', 'Email', 'Work Date', 'Start Time', 'End Time',
-	'Minutes', 'Description', 'Supervisor', 'Pre-scheduled', 'Submitted At (UTC)',
-	'Status', 'Deleted At (UTC)', 'Attachments (JSON)', 'Log No.',
+	'Minutes', 'Description', 'Log No.', 'Supervisor', 'Pre-scheduled', 'Submitted At (UTC)',
+	'Status', 'Deleted At (UTC)', 'Attachments (JSON)',
 ];
 const LOG = {
 	id: 0, uid: 1, displayName: 2, email: 3, workDate: 4, startTime: 5, endTime: 6,
-	minutes: 7, description: 8, supervisor: 9, preScheduled: 10, submittedAt: 11,
-	status: 12, deletedAt: 13, attachments: 14, number: 15,
+	minutes: 7, description: 8, number: 9, supervisor: 10, preScheduled: 11, submittedAt: 12,
+	status: 13, deletedAt: 14, attachments: 15,
 };
 const STATUS_INDEX = LOG.status;
 const LAST_COLUMN = String.fromCharCode(64 + HEADERS.length);
