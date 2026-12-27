@@ -46,7 +46,9 @@ Future dates, and end times later than now for today's work, are rejected by
 both the app and Apps Script. Existing logs keep their original values.
 
 On phones, **Take photo** opens the camera; **Choose files** selects existing
-photos or files. iOS Live Photos are uploaded as still images. Drive file
+photos or files. iOS Live Photos are uploaded as still images. Uploads are
+saved in a subfolder of the Drive folder named for the work year (for example
+`2026`), created automatically. Drive file
 names start with the Toronto upload time, the first 8 characters of the log
 ID, and a sequence number, for example
 `2026-12-26_203340_a1b2c3d4_1_image.jpg`.

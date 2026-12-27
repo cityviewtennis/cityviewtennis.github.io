@@ -306,6 +306,12 @@ function textCell_(value) {
 	return `'${value}`;
 }
 
+function yearFolder_(folderId, year) {
+	const parent = DriveApp.getFolderById(folderId);
+	const existing = parent.getFoldersByName(year);
+	return existing.hasNext() ? existing.next() : parent.createFolder(year);
+}
+
 function createLog_(spreadsheet, folderId, user, log, attachments) {
 	const lock = LockService.getScriptLock();
 	lock.waitLock(30000);
@@ -330,7 +336,7 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 			throw new UserError('You have reached the limit of 7 submissions in the last 7 days.');
 		}
 		const sheet = sheetForYear_(spreadsheet, log.workDate.slice(0, 4));
-		const folder = DriveApp.getFolderById(folderId);
+		const folder = attachments.length ? yearFolder_(folderId, log.workDate.slice(0, 4)) : null;
 		const created = [];
 		let writeAttempted = false;
 		try {

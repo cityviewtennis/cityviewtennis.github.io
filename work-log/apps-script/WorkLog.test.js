@@ -15,6 +15,7 @@ function setup() {
 	}
 	const sheets = [];
 	const files = [];
+	const folders = [];
 	function cell(value) {
 		return typeof value === 'string' && value.startsWith("'") ? value.slice(1) : value;
 	}
@@ -90,15 +91,27 @@ function setup() {
 		},
 		DriveApp: {
 			getFolderById: () => ({
-				createFile: (blob) => {
-					const file = { id: String(files.length + 1), blob, trashed: false };
-					files.push(file);
-					return { getId: () => file.id };
+				getFoldersByName: (name) => {
+					const matches = folders.filter((folder) => folder === name);
+					return { hasNext: () => matches.length > 0, next: () => yearFolder(matches.shift()) };
+				},
+				createFolder: (name) => {
+					folders.push(name);
+					return yearFolder(name);
 				},
 			}),
 			getFileById: (fileId) => ({ setTrashed: (value) => { files.find((file) => file.id === fileId).trashed = value; } }),
 		},
 	});
+	function yearFolder(name) {
+		return {
+			createFile: (blob) => {
+				const file = { id: String(files.length + 1), blob, folder: name, trashed: false };
+				files.push(file);
+				return { getId: () => file.id };
+			},
+		};
+	}
 	runInContext(source, context);
 	function log(number, overrides = {}) {
 		return context.validateLog_({
@@ -110,7 +123,7 @@ function setup() {
 		return context.createLog_(spreadsheet, 'folder', actor, log(number, overrides), attachments);
 	}
 	return {
-		context, spreadsheet, files, sheets, log, create,
+		context, spreadsheet, files, folders, sheets, log, create,
 		setTime: (value) => { now = new Date(value).getTime(); },
 	};
 }
@@ -237,6 +250,18 @@ test('rejects too many or oversized attachments', () => {
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'A'.repeat(7 * 1024 * 1024) }]), /exceeds 5 MB/);
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'not base64' }]), /invalid/);
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'YW=j' }]), /invalid/);
+});
+
+test('stores uploads in a subfolder for the work year, reusing existing folders', () => {
+	const app = setup();
+	const photo = () => app.context.validateAttachments_([{ name: 'image.jpg', type: 'image/jpeg', data: 'YWJj' }]);
+	app.create(1, { workDate: '2026-12-31' }, user, photo());
+	app.create(2, { workDate: '2027-01-02' }, user, photo());
+	app.setTime('2027-01-04T17:00:00Z');
+	app.create(3, { workDate: '2027-01-04' }, user, photo());
+	app.create(4, { workDate: '2027-01-04' });
+	assert.deepEqual(app.files.map((file) => file.folder), ['2026', '2027', '2027']);
+	assert.deepEqual(app.folders, ['2026', '2027']);
 });
 
 test('accepts a file just under the 5 MB limit', () => {
