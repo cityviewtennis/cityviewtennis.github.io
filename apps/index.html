@@ -106,6 +106,8 @@
 				font-size: 1.4rem;
 				line-height: 1;
 			}
+			html { scroll-behavior: smooth; }
+			#task-tracker { scroll-margin-top: 1rem; }
 			.flow-go-soon { color: var(--blue); background: var(--blue-tint); font-size: 0.75rem; font-weight: 700; }
 			.flow-go-soon .icon { width: 1.5rem; height: 1.5rem; }
 			.icon {
@@ -218,10 +220,10 @@
 					<span class="flow-text"><strong>Spot it:</strong> any member reports an issue.</span>
 					<span class="flow-go" title="Open the Issue Tracker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span aria-hidden="true">&rsaquo;</span></span>
 				</a></li>
-				<li><div class="flow-item">
+				<li><a class="flow-item" href="#task-tracker" aria-label="Fix it: Task Tracker, coming soon. Read how it will work">
 					<span class="flow-text"><strong>Fix it:</strong> the club turns it into a task for a volunteer or student helper.</span>
 					<span class="flow-go flow-go-soon" title="Task Tracker coming soon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Soon</span>
-				</div></li>
+				</a></li>
 				<li><a class="flow-item" href="/work-log/" aria-label="Log it: record your time in the Work Log">
 					<span class="flow-text"><strong>Log it:</strong> helpers record the time they spent.</span>
 					<span class="flow-go" title="Open the Work Log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span aria-hidden="true">&rsaquo;</span></span>
@@ -255,7 +257,7 @@
 					<a class="app-link" href="/issues/">Report an issue</a>
 				</section>
 
-				<section class="app-card app-card-soon" aria-labelledby="tasks-title">
+				<section id="task-tracker" class="app-card app-card-soon" aria-labelledby="tasks-title">
 					<div class="badges">
 						<span class="badge badge-soon">Coming soon</span>
 						<span class="badge">Volunteers &amp; student helpers</span>
