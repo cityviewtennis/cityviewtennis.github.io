@@ -98,7 +98,7 @@ function viewer_(user, config) {
 }
 
 function isAssignee_(values, viewer) {
-	return Boolean(viewer.email) && String(values[ISSUE.assignee] ?? '').toLowerCase() === viewer.email;
+	return Boolean(viewer.email) && String(values[ISSUE.assignee] ?? '').trim().toLowerCase() === viewer.email;
 }
 
 function publicIssue_(values, viewer, taskNotes = new Map()) {

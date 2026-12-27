@@ -1,6 +1,7 @@
 import {
 	GoogleAuthProvider,
 	onAuthStateChanged,
+	sendEmailVerification,
 	signInWithEmailAndPassword,
 	signInWithPopup,
 	signOut,
@@ -8,6 +9,7 @@ import {
 } from 'firebase/auth';
 import { requestBackend } from './backend.js';
 import { assertConnectionResult } from './connection-result.js';
+import { element } from './dom.js';
 import { auth } from './firebase.js';
 
 const authMessages = {
@@ -19,6 +21,7 @@ const authMessages = {
 	'auth/popup-blocked': 'Allow pop-ups for this site, then try Google sign-in again.',
 	'auth/popup-closed-by-user': 'Google sign-in was cancelled.',
 	'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
+	'auth/requires-recent-login': 'Sign out and sign in again, then retry.',
 	'auth/unauthorized-domain': 'Add this hostname to Firebase Authentication authorized domains.',
 };
 
@@ -40,6 +43,68 @@ export function setupAccount({ onUserChanged }) {
 	const message = document.querySelector('#message');
 	const signInButton = signInForm.querySelector('button[type="submit"]');
 	const googleProvider = new GoogleAuthProvider();
+
+	// The backend only trusts verified emails, so unverified accounts can't be matched to their
+	// tasks, issues or admin rights until they verify.
+	const signedInEmail = element('p', 'muted small');
+	signedInDisplayName.after(signedInEmail);
+	const verifyNote = element('div', 'verify-note');
+	const verifyText = element('p', '', '');
+	const sendVerifyButton = element('button', 'button button-secondary', 'Send verification email');
+	sendVerifyButton.type = 'button';
+	const checkVerifyButton = element('button', 'button-link', 'I\u2019ve verified');
+	checkVerifyButton.type = 'button';
+	const verifyButtons = element('div', 'verify-buttons');
+	verifyButtons.append(sendVerifyButton, checkVerifyButton);
+	verifyNote.append(verifyText, verifyButtons);
+	verifyNote.hidden = true;
+	signedInDisplayName.closest('.profile-card').append(verifyNote);
+
+	function showVerifyNote(user) {
+		signedInEmail.textContent = user?.email ?? '';
+		verifyNote.hidden = !user?.email || user.emailVerified;
+		verifyText.textContent = `Your email ${user?.email ?? ''} isn\u2019t verified yet, so the club can\u2019t match `
+			+ 'you to your tasks, issues or emails. Send yourself a verification email, click the link in it, '
+			+ 'then press \u201cI\u2019ve verified\u201d. Signing in with Google avoids this step.';
+	}
+
+	sendVerifyButton.addEventListener('click', async () => {
+		const user = auth.currentUser;
+		if (!user) return;
+		message.textContent = '';
+		sendVerifyButton.disabled = true;
+		try {
+			await sendEmailVerification(user, { url: window.location.href });
+			message.textContent = `Verification email sent to ${user.email}. Check your inbox and spam folder.`;
+		} catch (error) {
+			showError(error);
+		} finally {
+			sendVerifyButton.disabled = false;
+		}
+	});
+
+	checkVerifyButton.addEventListener('click', async () => {
+		const user = auth.currentUser;
+		if (!user) return;
+		message.textContent = '';
+		checkVerifyButton.disabled = true;
+		try {
+			await user.reload();
+			if (!auth.currentUser?.emailVerified) {
+				message.textContent = 'Not verified yet. Open the link in the verification email first.';
+				return;
+			}
+			// A fresh token carries the verified flag to the backend.
+			await auth.currentUser.getIdToken(true);
+			showVerifyNote(auth.currentUser);
+			message.textContent = 'Email verified.';
+			onUserChanged(auth.currentUser);
+		} catch (error) {
+			showError(error);
+		} finally {
+			checkVerifyButton.disabled = false;
+		}
+	});
 
 	function showError(error) {
 		message.textContent = authMessages[error?.code]
@@ -134,6 +199,7 @@ export function setupAccount({ onUserChanged }) {
 			displayNameInput.value = displayName;
 			signedInDisplayName.textContent = displayName || 'Choose a display name';
 			connectionMessage.textContent = '';
+			showVerifyNote(user);
 			onUserChanged(user);
 		},
 		showError,

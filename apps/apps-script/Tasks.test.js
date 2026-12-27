@@ -312,3 +312,11 @@ test('the main task assignee sees all its subtasks', () => {
 	assert.deepEqual(app.list(helper).tasks.map((task) => task.number), ['TT-2027-00001-00', 'TT-2027-00001-01']);
 	assert.equal(app.list(helper).tasks[1].canComplete, false);
 });
+
+test('a hand-edited assignee cell with spaces or capitals still matches', () => {
+	const app = setup();
+	app.create({ n: 1 });
+	app.books.tasks.getSheetByName('2027').rows[1][6] = '  HELPER@example.TEST ';
+	assert.deepEqual(app.list(helper).tasks.map((task) => task.number), ['TT-2027-00001-00']);
+	assert.equal(app.list({ ...helper, emailVerified: false }).tasks.length, 0, 'unverified emails never match');
+});

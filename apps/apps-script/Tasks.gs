@@ -82,7 +82,7 @@ function linkedIssues_(values) {
 }
 
 function isTaskAssignee_(values, viewer) {
-	return Boolean(viewer.email) && String(values[TASK.assignee] ?? '').toLowerCase() === viewer.email;
+	return Boolean(viewer.email) && String(values[TASK.assignee] ?? '').trim().toLowerCase() === viewer.email;
 }
 
 function publicTask_(values, viewer) {
@@ -321,7 +321,7 @@ function updateTask_(user, config, taskNumber, input) {
 	checkTaskLinks_(config, fields.linkedIssues, current ? linkedIssues_(current.values) : []);
 	let previousAssignee = '';
 	const values = withTask_(spreadsheet, taskNumber, (values, row) => {
-		previousAssignee = String(values[TASK.assignee] ?? '').toLowerCase();
+		previousAssignee = String(values[TASK.assignee] ?? '').trim().toLowerCase();
 		values[TASK.title] = fields.title;
 		values[TASK.details] = fields.details;
 		values[TASK.linkedIssues] = fields.linkedIssues.join(', ');
