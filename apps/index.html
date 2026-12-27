@@ -20,6 +20,8 @@
 				--text: #1f2933;
 				--muted: #5f6b76;
 				--border: #d6dbe0;
+				--plum: #7a3e9d;
+				--plum-tint: #f3e9f8;
 			}
 			*, *::before, *::after { box-sizing: border-box; }
 			body {
@@ -53,6 +55,22 @@
 			.hero h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.15; }
 			.tagline { font-size: clamp(1.1rem, 3.5vw, 1.35rem); font-weight: 600; }
 			.lead { max-width: 36rem; opacity: 0.9; }
+			.hero-text { display: grid; gap: 0.35rem; justify-items: center; }
+			@media (min-width: 760px) {
+				.hero {
+					grid-template-columns: auto 1fr;
+					justify-items: start;
+					align-items: center;
+					column-gap: 1.5rem;
+					padding: 1.25rem max(1.5rem, calc((100% - 72rem) / 2));
+					text-align: left;
+				}
+				.logo { width: 96px; }
+				.hero-text { justify-items: start; gap: 0.15rem; }
+				.hero h1 { font-size: 2rem; }
+				.tagline { font-size: 1.15rem; }
+				.lead { max-width: none; font-size: 0.95rem; }
+			}
 
 			.content { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.5rem 0 2.5rem; }
 
@@ -64,9 +82,10 @@
 				counter-reset: flow;
 			}
 			@media (min-width: 720px) { .flow { grid-template-columns: repeat(3, 1fr); } }
-			.flow li { counter-increment: flow; display: flex; }
+			.flow li { counter-increment: flow; display: flex; min-width: 0; }
 			.flow-item {
 				flex: 1;
+				min-width: 0;
 				display: flex;
 				align-items: center;
 				gap: 0.7rem;
@@ -93,7 +112,7 @@
 				background: var(--green);
 				border-radius: 50%;
 			}
-			.flow-text { flex: 1; }
+			.flow-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 			.flow-go {
 				flex: none;
 				display: flex;
@@ -171,6 +190,28 @@
 			}
 			.note h3 { margin-bottom: 0.2rem; }
 			.muted { color: var(--muted); font-size: 0.9rem; }
+
+			.club-life { margin-top: 2.5rem; }
+			.section-head { display: grid; gap: 0.2rem; margin-bottom: 1rem; }
+			.section-head h2 { font-size: 1.4rem; color: var(--text); }
+			.app-card-plum { border-top-color: var(--plum); }
+			.app-card-plum h2, .app-card-plum h2 .icon { color: var(--plum); }
+			.badge-stage { background: var(--plum-tint); color: var(--plum); }
+			.badge-draft { background: #eef0f2; color: var(--muted); }
+			.drafts { display: grid; gap: 0.75rem; }
+			@media (min-width: 900px) { .drafts { grid-template-columns: 1fr 1fr; align-items: start; } }
+			.draft {
+				border: 1px dashed var(--border);
+				border-radius: 10px;
+				background: #fafbfb;
+			}
+			.draft summary {
+				padding: 0.75rem 0.9rem;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			.draft summary span { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+			.draft ol { padding: 0 0.9rem 0.9rem 2.2rem; font-size: 0.92rem; }
 			.app-link {
 				display: flex;
 				align-items: center;
@@ -208,10 +249,12 @@
 	<body>
 		<header class="hero">
 			<img src="/logo-480.png" alt="City View Tennis Club logo" class="logo" width="128" height="128">
-			<p class="club-name">City View Tennis Club</p>
-			<h1>Operations Hub</h1>
-			<p class="tagline">Keeping the club running smoothly</p>
-			<p class="lead">Simple tools for members, volunteers and student helpers to look after our courts and clubhouse together.</p>
+			<div class="hero-text">
+				<p class="club-name">City View Tennis Club</p>
+				<h1>Operations Hub</h1>
+				<p class="tagline">Keeping the club running smoothly</p>
+				<p class="lead">Simple tools for members, volunteers and student helpers to look after our courts and clubhouse together.</p>
+			</div>
 		</header>
 
 		<main class="content">
@@ -303,6 +346,53 @@
 					<a class="app-link app-link-secondary" href="/work-log/">Open Work Log</a>
 				</section>
 			</div>
+
+			<section class="club-life" aria-labelledby="club-life-title">
+				<div class="section-head">
+					<h2 id="club-life-title">Club life</h2>
+					<p class="muted">Beyond operations: ways to celebrate our club and the people in it.</p>
+				</div>
+
+				<section id="photo-contest" class="app-card app-card-plum" aria-labelledby="photo-contest-title">
+					<div class="badges">
+						<span class="badge badge-stage">Stage 2</span>
+						<span class="badge">For all members</span>
+						<span class="badge badge-draft">Rules are drafts</span>
+					</div>
+					<h2 id="photo-contest-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Photo Contest</h2>
+					<p>Share your best shots of life at City View: great rallies, sunny afternoons, league nights and the people who make the club special. Members submit photos, vote for their favourites, and the winners are featured by the club.</p>
+					<p class="muted">Planned after the Task Tracker. The rules below are early drafts for discussion and will be finalized before the first contest.</p>
+
+					<div class="drafts">
+						<details class="draft">
+							<summary>Contest rules <span>(draft)</span></summary>
+							<ol>
+								<li><strong>Who can enter:</strong> current club members, signed in with their own account.</li>
+								<li><strong>Entries:</strong> up to 3 photos per member per contest, taken by you at or around City View Tennis Club during the contest season.</li>
+								<li><strong>Editing:</strong> normal adjustments (crop, light, colour) are fine. No composites or AI-generated images.</li>
+								<li><strong>Details:</strong> each entry needs a short title and caption, and optionally a category (for example Action, Club Life, Courts &amp; Scenery).</li>
+								<li><strong>Voting:</strong> signed-in members get one vote per category during the voting period, and can&rsquo;t vote for their own photos.</li>
+								<li><strong>Winners:</strong> most votes in each category wins. The organizing committee breaks ties and may add a Judges&rsquo; Choice. Prizes to be announced.</li>
+								<li><strong>Your rights:</strong> you keep the copyright. By entering, you allow the club to show your photo, with credit, on its website, social media and newsletters.</li>
+								<li><strong>Dates:</strong> entry and voting dates will be announced for each contest.</li>
+							</ol>
+						</details>
+						<details class="draft">
+							<summary>Moderation rules <span>(draft)</span></summary>
+							<ol>
+								<li><strong>Review first:</strong> a club admin reviews every entry before it appears in the gallery.</li>
+								<li><strong>People in photos:</strong> only include people who are happy to be shown. Identifiable children under 18 need a parent&rsquo;s or guardian&rsquo;s consent, which you confirm when entering.</li>
+								<li><strong>Never allowed:</strong> photos taken in washrooms or change rooms; unsafe, offensive or inappropriate content; private details such as licence plates or personal documents; advertising; and photos taken by someone else.</li>
+								<li><strong>Removal requests:</strong> anyone pictured can ask for a photo to be removed by emailing <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>. We&rsquo;ll take it down promptly.</li>
+								<li><strong>Declined entries:</strong> admins may decline an entry and give a short reason. You can submit a different photo within your limit.</li>
+								<li><strong>Withdrawing:</strong> you can withdraw your own entry any time before voting closes.</li>
+								<li><strong>Storage:</strong> original files are kept in the club&rsquo;s Google Drive and deleted after the contest unless the club and the photographer agree to keep them.</li>
+							</ol>
+						</details>
+					</div>
+					<span class="app-link app-link-disabled" aria-disabled="true">Stage 2: coming after the Task Tracker</span>
+				</section>
+			</section>
 		</main>
 
 		<footer class="site-footer">
