@@ -152,10 +152,23 @@ notification could not be sent.
   at once. If the tab is unreadable, only the owner and `ADMIN_EMAILS` remain
   admins.
 
-Next: tasks numbered `TT-yyyy-00001-00` (subtasks `-01`, `-02`, one level),
-linked issues, assignee, estimated dates, statuses (pending, started,
-completed, cancelled), internal and public completion notes, then a Gantt
-chart.
+Next steps:
+
+2. **Tasks and the admin view:** a page like the Issue Tracker listing all
+   tasks, newest first, with subtasks under their main task. Tasks have a
+   title and Task details, numbered `TT-yyyy-00001-00` (subtasks `-01`, `-02`,
+   one level; added by admins or the main task's assignee). Admins link pending
+   issues (shown as the issue number and its first 30 characters), pick a
+   frequent helper or type an assignee email, and set an estimated start date
+   (time optional) and an estimated complete date. Status: blank (pending),
+   started, completed or cancelled.
+3. **Assignee view and emails:** "My tasks" lists the signed-in user's tasks
+   with Start and Complete buttons. Completing asks for internal notes and
+   optional public notes; the public notes and task number are copied to each
+   linked issue for its reporter, without changing the issue status. Assignees
+   are emailed when a task is assigned.
+4. **Gantt chart** from the estimated dates; a main task's bar spans its
+   subtasks.
 
 ## Checks
 
