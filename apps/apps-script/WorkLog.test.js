@@ -89,23 +89,23 @@ function setup() {
 			},
 		},
 		DriveApp: {
-			getFolderById: () => ({
-				getFoldersByName: (name) => {
-					const matches = folders.filter((folder) => folder === name);
-					return { hasNext: () => matches.length > 0, next: () => yearFolder(matches.shift()) };
-				},
-				createFolder: (name) => {
-					folders.push(name);
-					return yearFolder(name);
-				},
-			}),
+			getFolderById: () => folder(''),
 			getFileById: (fileId) => ({ setTrashed: (value) => { files.find((file) => file.id === fileId).trashed = value; } }),
 		},
 	});
-	function yearFolder(name) {
+	function folder(path) {
+		const child = (name) => (path ? `${path}/${name}` : name);
 		return {
+			getFoldersByName: (name) => {
+				const matches = folders.filter((existing) => existing === child(name));
+				return { hasNext: () => matches.length > 0, next: () => folder(matches.shift()) };
+			},
+			createFolder: (name) => {
+				folders.push(child(name));
+				return folder(child(name));
+			},
 			createFile: (blob) => {
-				const file = { id: String(files.length + 1), blob, folder: name, trashed: false };
+				const file = { id: String(files.length + 1), blob, folder: path, trashed: false };
 				files.push(file);
 				return { getId: () => file.id };
 			},
@@ -160,14 +160,16 @@ test('creates yearly tabs and keeps deletion and visibility restricted to the ow
 	]);
 	const log = app.create(1, { workDate: '2026-12-31', description: '=1+1' }, user, attachment);
 	assert.deepEqual(app.files.map((file) => file.blob.name), [
-		'2027-01-03_120000_00000000_1_image.jpg',
-		'2027-01-03_120000_00000000_2_image.jpg',
+		'WL-2026-00001_2027-01-03_120000_1_image.jpg',
+		'WL-2026-00001_2027-01-03_120000_2_image.jpg',
 	]);
 	assert.deepEqual(Array.from(log.attachments, (file) => file.name), app.files.map((file) => file.blob.name));
+	assert.equal(log.number, 'WL-2026-00001');
 	assert.equal(app.sheets[0].name, '2026');
 	assert.equal(app.sheets[0].rows[1][7], '=1+1');
 	assert.equal(app.sheets[0].rows[1][11], '');
 	assert.equal(app.sheets[0].rows[1][14], user.email);
+	assert.equal(app.sheets[0].rows[1][15], 'WL-2026-00001');
 	assert.equal(Object.hasOwn(log, 'email'), false);
 	assert.equal(app.files.length, 2);
 	assert.throws(() => app.context.deleteLog_(app.spreadsheet, 'other-user', id(1)), /not found/);
@@ -228,19 +230,20 @@ test('existing year sheets gain gray deletion formatting without changing legacy
 	const app = setup();
 	app.create(1);
 	const sheet = app.sheets[0];
-	sheet.rows.forEach((row) => row.pop());
+	sheet.rows.forEach((row) => row.splice(14));
 	const previousRow = Array.from(sheet.rows[1]);
 	const otherRule = { getBooleanCondition: () => null };
 	sheet.rules = [otherRule];
 	app.context.configureYearSheet_(sheet);
 	app.context.configureYearSheet_(sheet);
 	assert.equal(sheet.rows[0][14], 'Email');
+	assert.equal(sheet.rows[0][15], 'Log No.');
 	assert.deepEqual(Array.from(sheet.rows[1]), previousRow);
 	assert.equal(sheet.rules.length, 2);
 	assert.equal(sheet.rules[1], otherRule);
 	assert.equal(sheet.rules[0].getBooleanCondition().getCriteriaValues()[0], '=$L2="DELETED"');
 	assert.equal(sheet.rules[0].getBooleanCondition().getBackground(), '#eeeeee');
-	assert.equal(sheet.rules[0].getRanges()[0].getA1Notation(), 'A2:O');
+	assert.equal(sheet.rules[0].getRanges()[0].getA1Notation(), 'A2:P');
 });
 
 test('rejects too many or oversized attachments', () => {
@@ -251,16 +254,38 @@ test('rejects too many or oversized attachments', () => {
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'YW=j' }]), /invalid/);
 });
 
-test('stores uploads in a subfolder for the work year, reusing existing folders', () => {
+test('stores uploads in app/year/Photos or Files folders, reusing existing folders', () => {
 	const app = setup();
-	const photo = () => app.context.validateAttachments_([{ name: 'image.jpg', type: 'image/jpeg', data: 'YWJj' }]);
-	app.create(1, { workDate: '2026-12-31' }, user, photo());
-	app.create(2, { workDate: '2027-01-02' }, user, photo());
+	const upload = (name, type) => app.context.validateAttachments_([{ name, type, data: 'YWJj' }]);
+	app.create(1, { workDate: '2026-12-31' }, user, upload('image.jpg', 'image/jpeg'));
+	app.create(2, { workDate: '2027-01-02' }, user, upload('receipt.pdf', 'application/pdf'));
 	app.setTime('2027-01-04T17:00:00Z');
-	app.create(3, { workDate: '2027-01-04' }, user, photo());
+	app.create(3, { workDate: '2027-01-04' }, user, upload('image.jpg', 'image/jpeg'));
 	app.create(4, { workDate: '2027-01-04' });
-	assert.deepEqual(app.files.map((file) => file.folder), ['2026', '2027', '2027']);
-	assert.deepEqual(app.folders, ['2026', '2027']);
+	assert.deepEqual(app.files.map((file) => `${file.folder}/${file.blob.name}`), [
+		'Work Log/2026/Photos/WL-2026-00001_2027-01-03_120000_image.jpg',
+		'Work Log/2027/Files/WL-2027-00001_2027-01-03_120000_receipt.pdf',
+		'Work Log/2027/Photos/WL-2027-00002_2027-01-04_120000_image.jpg',
+	]);
+	assert.deepEqual(app.folders, [
+		'Work Log', 'Work Log/2026', 'Work Log/2026/Photos', 'Work Log/2027', 'Work Log/2027/Files',
+		'Work Log/2027/Photos',
+	]);
+});
+
+test('log numbers count up per work year, continue from the highest and survive retries', () => {
+	const app = setup();
+	app.create(1, { workDate: '2027-01-02' });
+	app.spreadsheet.getSheetByName('2027').rows[1][15] = 'WL-2027-00041';
+	app.create(2, { workDate: '2027-01-03' });
+	assert.equal(app.create(2, { workDate: '2027-01-03' }).number, 'WL-2027-00042');
+	app.setTime('2027-01-04T17:00:00Z');
+	assert.equal(app.create(3, { workDate: '2026-12-31' }).number, 'WL-2026-00001');
+	assert.equal(app.create(4, { workDate: '2027-01-04' }).number, 'WL-2027-00043');
+	const listed = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-04T17:00:00Z'));
+	assert.deepEqual(Array.from(listed, (log) => log.number).sort(), [
+		'WL-2026-00001', 'WL-2027-00041', 'WL-2027-00042', 'WL-2027-00043',
+	]);
 });
 
 test('accepts a file just under the 5 MB limit', () => {

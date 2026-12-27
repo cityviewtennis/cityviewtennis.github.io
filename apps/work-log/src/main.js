@@ -290,6 +290,7 @@ function renderLog(user, log) {
 	const entry = element('article', 'log-card');
 	const header = element('div', 'log-header');
 	const when = element('div');
+	if (log.number) when.append(element('p', 'muted small', log.number));
 	when.append(
 		element('p', 'log-date', formatWorkDate(log.workDate)),
 		element('p', 'muted small', `${log.startTime}–${log.endTime} · ${formatDuration(log.minutes)}`),

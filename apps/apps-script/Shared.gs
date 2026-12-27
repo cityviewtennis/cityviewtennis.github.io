@@ -151,10 +151,50 @@ function textCell_(value) {
 	return `'${value}`;
 }
 
-function yearFolder_(folderId, year) {
-	const parent = DriveApp.getFolderById(folderId);
-	const existing = parent.getFoldersByName(year);
-	return existing.hasNext() ? existing.next() : parent.createFolder(year);
+// Next per-year number such as WL-2027-00012; call while holding the script lock.
+function recordNumber_(prefix, year, existingNumbers) {
+	const pattern = new RegExp(`^${prefix}-${year}-(\\d+)$`);
+	const highest = existingNumbers.reduce((max, value) => {
+		const match = pattern.exec(String(value ?? ''));
+		return match ? Math.max(max, Number(match[1])) : max;
+	}, 0);
+	return `${prefix}-${year}-${String(highest + 1).padStart(5, '0')}`;
+}
+
+function childFolder_(parent, name) {
+	const existing = parent.getFoldersByName(name);
+	return existing.hasNext() ? existing.next() : parent.createFolder(name);
+}
+
+// Saves to <root>/<app>/<year>/Photos for images, or Files for anything else.
+function saveAttachments_(rootFolderId, appName, year, number, attachments, now) {
+	if (!attachments.length) return [];
+	const created = [];
+	try {
+		const yearFolder = childFolder_(childFolder_(DriveApp.getFolderById(rootFolderId), appName), year);
+		const stamp = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd_HHmmss');
+		for (const [index, attachment] of attachments.entries()) {
+			const folder = childFolder_(yearFolder, attachment.type.startsWith('image/') ? 'Photos' : 'Files');
+			const sequence = attachments.length > 1 ? `_${index + 1}` : '';
+			const name = `${number}_${stamp}${sequence}_${attachment.name}`;
+			const file = folder.createFile(Utilities.newBlob(attachment.bytes, attachment.type, name));
+			created.push({ id: file.getId(), name });
+		}
+	} catch (error) {
+		trashFiles_(created);
+		throw error;
+	}
+	return created;
+}
+
+function trashFiles_(files) {
+	for (const file of files) {
+		try {
+			DriveApp.getFileById(file.id).setTrashed(true);
+		} catch (cleanupError) {
+			console.error('Could not clean up an attachment after a failed submission.');
+		}
+	}
 }
 
 function jsonResponse_(body) {

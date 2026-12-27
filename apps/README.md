@@ -61,11 +61,15 @@ both the app and Apps Script. Existing logs keep their original values.
 
 On phones, **Take photo** opens the camera; **Choose files** selects existing
 photos or files. iOS Live Photos are uploaded as still images. Uploads are
-saved in a subfolder of the Drive folder named for the work year (for example
-`2026`), created automatically. Drive file
-names start with the Toronto upload time, the first 8 characters of the log
-ID, and a sequence number, for example
-`2026-12-26_203340_a1b2c3d4_1_image.jpg`.
+saved under the configured Drive folder in `Work Log/<work year>/Photos` (images)
+or `Work Log/<work year>/Files` (anything else); the folders are created
+automatically. File names start with the log number and the Toronto upload
+time, for example `WL-2026-00001_2026-12-26_203340_image.jpg`; when several
+files are uploaded together, a sequence number follows the time (`_1`, `_2`).
+
+Each new log gets a number such as `WL-2026-00001` in the **Log No.** column.
+Numbers restart at 00001 for each work year and continue from the highest
+number in that year's sheet. Logs created before numbering have no number.
 
 Logs are appended to a sheet named for the work year. The coordinator manages
 payment and moderation in the private sheet's Status column: blank is unpaid
@@ -75,7 +79,7 @@ the four newest visible logs for work dated within the last 28 Toronto calendar
 dates, without duplicates and with newest submissions first.
 
 After updating the script, run `configureExistingYearSheets` once from the
-Apps Script editor. It adds the Email header and gray conditional formatting
+Apps Script editor. It adds missing headers (Email, Log No.) and gray conditional formatting
 for `DELETED` rows without changing existing logs. New logs record the email
 returned by Firebase, when available. Existing emails are not backfilled, and
 emails are not returned to the browser.

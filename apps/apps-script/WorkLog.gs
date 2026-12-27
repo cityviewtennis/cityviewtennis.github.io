@@ -3,10 +3,12 @@ const HEADERS = [
 	'Log ID', 'User UID', 'Display Name', 'Work Date', 'Start Time', 'End Time',
 	'Minutes', 'Description', 'Supervisor', 'Pre-scheduled', 'Submitted At (UTC)',
 	'Status', 'Deleted At (UTC)', 'Attachments (JSON)',
-	'Email',
+	'Email', 'Log No.',
 ];
 const STATUS_INDEX = HEADERS.indexOf('Status');
 const EMAIL_INDEX = HEADERS.indexOf('Email');
+const LOG_NUMBER_INDEX = HEADERS.indexOf('Log No.');
+const LAST_COLUMN = String.fromCharCode(64 + HEADERS.length);
 const DELETED_ROW_FORMULA = '=$L2="DELETED"';
 
 function workLogActions_() {
@@ -75,9 +77,9 @@ function allRows_(spreadsheet) {
 	return rows;
 }
 
+// Columns from Email on were added later and may still be blank in older sheets.
 function validateHeaders_(headers) {
-	if (HEADERS.slice(0, EMAIL_INDEX).some((header, i) => headers?.[i] !== header)
-		|| (headers[EMAIL_INDEX] && headers[EMAIL_INDEX] !== HEADERS[EMAIL_INDEX])) {
+	if (HEADERS.some((header, i) => headers?.[i] !== header && (i < EMAIL_INDEX || headers?.[i]))) {
 		throw new UserError('A year worksheet has unexpected headers. Contact the coordinator.');
 	}
 }
@@ -102,6 +104,7 @@ function publicLog_(row) {
 		submittedAt: String(value[10]),
 		paid: status_(value) === 'PAID',
 		attachments: JSON.parse(value[13] || '[]').map((file) => ({ name: file.name })),
+		number: String(value[LOG_NUMBER_INDEX] ?? ''),
 	};
 }
 
@@ -132,11 +135,11 @@ function sheetForYear_(spreadsheet, year) {
 function configureYearSheet_(sheet) {
 	const headers = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
 	validateHeaders_(headers);
-	if (!headers[EMAIL_INDEX]) {
-		sheet.getRange(1, EMAIL_INDEX + 1).setValue(HEADERS[EMAIL_INDEX]);
-	}
+	HEADERS.forEach((header, i) => {
+		if (!headers[i]) sheet.getRange(1, i + 1).setValue(header);
+	});
 	const rules = sheet.getConditionalFormatRules();
-	const deletedRows = sheet.getRange('A2:O');
+	const deletedRows = sheet.getRange(`A2:${LAST_COLUMN}`);
 	const hasRule = rules.some((rule) => {
 		const condition = rule.getBooleanCondition();
 		return condition?.getCriteriaType() === SpreadsheetApp.BooleanCriteria.CUSTOM_FORMULA
@@ -191,22 +194,21 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 		if (submissions.filter((date) => date.getTime() > now.getTime() - 7 * DAY_MS).length >= 7) {
 			throw new UserError('You have reached the limit of 7 submissions in the last 7 days.');
 		}
-		const sheet = sheetForYear_(spreadsheet, log.workDate.slice(0, 4));
-		const folder = attachments.length ? yearFolder_(folderId, log.workDate.slice(0, 4)) : null;
-		const created = [];
+		const year = log.workDate.slice(0, 4);
+		const sheet = sheetForYear_(spreadsheet, year);
+		const number = recordNumber_('WL', year, rows
+			.filter((row) => row.sheet.getName() === year)
+			.map(({ values }) => values[LOG_NUMBER_INDEX]));
+		let created = [];
 		let writeAttempted = false;
 		try {
-			const stamp = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd_HHmmss');
-			for (const [index, attachment] of attachments.entries()) {
-				const name = `${stamp}_${log.id.slice(0, 8)}_${index + 1}_${attachment.name}`;
-				const file = folder.createFile(Utilities.newBlob(attachment.bytes, attachment.type, name));
-				created.push({ id: file.getId(), name });
-			}
+			created = saveAttachments_(folderId, 'Work Log', year, number, attachments, now);
 			const values = [
 				log.id, textCell_(user.localId), textCell_(String(user.displayName || '')),
 				textCell_(log.workDate), textCell_(log.startTime), textCell_(log.endTime),
 				log.minutes, textCell_(log.description), textCell_(log.supervisor), log.preScheduled,
 				textCell_(now.toISOString()), '', '', JSON.stringify(created), textCell_(String(user.email || '')),
+				textCell_(number),
 			];
 			writeAttempted = true;
 			sheet.appendRow(values);
@@ -214,18 +216,10 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 			return publicLog_({ values: [
 				log.id, user.localId, String(user.displayName || ''), log.workDate, log.startTime,
 				log.endTime, log.minutes, log.description, log.supervisor, log.preScheduled,
-				now.toISOString(), '', '', JSON.stringify(created),
+				now.toISOString(), '', '', JSON.stringify(created), '', number,
 			] });
 		} catch (error) {
-			if (!writeAttempted) {
-				for (const file of created) {
-					try {
-						DriveApp.getFileById(file.id).setTrashed(true);
-					} catch (cleanupError) {
-						console.error('Could not clean up an attachment after a failed submission.');
-					}
-				}
-			}
+			if (!writeAttempted) trashFiles_(created);
 			if (writeAttempted) throw new UserError('Could not confirm submission. Retry without changing the form.');
 			throw error;
 		}
