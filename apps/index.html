@@ -37,13 +37,13 @@
 				display: grid;
 				justify-items: center;
 				gap: 0.6rem;
-				padding: 2.25rem 1rem 2rem;
+				padding: 1.5rem 1rem 1.5rem;
 				text-align: center;
 				color: #fff;
 				background: linear-gradient(160deg, #0b5d14 0%, #12771d 100%);
 			}
 			.logo {
-				width: min(32vw, 128px);
+				width: min(24vw, 128px);
 				height: auto;
 				border-radius: 50%;
 				background: #fff;
@@ -64,18 +64,24 @@
 				counter-reset: flow;
 			}
 			@media (min-width: 720px) { .flow { grid-template-columns: repeat(3, 1fr); } }
-			.flow li {
-				counter-increment: flow;
+			.flow li { counter-increment: flow; display: flex; }
+			.flow-item {
+				flex: 1;
 				display: flex;
 				align-items: center;
 				gap: 0.7rem;
+				min-height: 64px;
 				padding: 0.7rem 0.9rem;
+				color: inherit;
 				background: #fff;
 				border: 1px solid var(--border);
 				border-radius: 12px;
 				font-size: 0.95rem;
+				text-decoration: none;
 			}
-			.flow li::before {
+			a.flow-item:hover { border-color: var(--green); background: var(--green-tint); }
+			a.flow-item:focus-visible { outline: 3px solid rgb(11 93 20 / 35%); outline-offset: 2px; }
+			.flow-item::before {
 				content: counter(flow);
 				flex: none;
 				display: grid;
@@ -87,6 +93,33 @@
 				background: var(--green);
 				border-radius: 50%;
 			}
+			.flow-text { flex: 1; }
+			.flow-go {
+				flex: none;
+				display: flex;
+				align-items: center;
+				gap: 0.15rem;
+				padding: 0.35rem 0.5rem;
+				color: var(--green);
+				background: var(--green-tint);
+				border-radius: 10px;
+				font-size: 1.4rem;
+				line-height: 1;
+			}
+			.flow-go-soon { color: var(--blue); background: var(--blue-tint); font-size: 0.75rem; font-weight: 700; }
+			.flow-go-soon .icon { width: 1.5rem; height: 1.5rem; }
+			.icon {
+				width: 1.75rem;
+				height: 1.75rem;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 2;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+			.app-card h2 { display: flex; align-items: center; gap: 0.5rem; }
+			.app-card-soon h2 .icon { color: var(--blue); }
+			.app-card-helpers h2 .icon { color: var(--amber); }
 
 			.sign-in-note {
 				margin-top: 1rem;
@@ -181,9 +214,18 @@
 
 		<main class="content">
 			<ol class="flow" aria-label="How the tools work together">
-				<li><span><strong>Spot it:</strong> any member reports an issue.</span></li>
-				<li><span><strong>Fix it:</strong> the club turns it into a task for a volunteer or student helper.</span></li>
-				<li><span><strong>Log it:</strong> helpers record the time they spent.</span></li>
+				<li><a class="flow-item" href="/issues/" aria-label="Spot it: report an issue in the Issue Tracker">
+					<span class="flow-text"><strong>Spot it:</strong> any member reports an issue.</span>
+					<span class="flow-go" title="Open the Issue Tracker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span aria-hidden="true">&rsaquo;</span></span>
+				</a></li>
+				<li><div class="flow-item">
+					<span class="flow-text"><strong>Fix it:</strong> the club turns it into a task for a volunteer or student helper.</span>
+					<span class="flow-go flow-go-soon" title="Task Tracker coming soon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Soon</span>
+				</div></li>
+				<li><a class="flow-item" href="/work-log/" aria-label="Log it: record your time in the Work Log">
+					<span class="flow-text"><strong>Log it:</strong> helpers record the time they spent.</span>
+					<span class="flow-go" title="Open the Work Log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span aria-hidden="true">&rsaquo;</span></span>
+				</a></li>
 			</ol>
 
 			<p class="sign-in-note"><strong>Sign-in required for all tools.</strong> Use “Continue with Google” (easiest) or email and password. Signing in lets the club follow up with you and send you email updates. Your email is only visible to club admins.</p>
@@ -191,7 +233,7 @@
 			<div class="apps">
 				<section class="app-card" aria-labelledby="issues-title">
 					<div class="badges"><span class="badge">For all members</span></div>
-					<h2 id="issues-title">Issue Tracker</h2>
+					<h2 id="issues-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>Issue Tracker</h2>
 					<p>Noticed something that needs attention? Please tell us. Every report helps us fix problems quickly and keep the club safe and welcoming.</p>
 					<div>
 						<h3>What to report</h3>
@@ -218,7 +260,7 @@
 						<span class="badge badge-soon">Coming soon</span>
 						<span class="badge">Volunteers &amp; student helpers</span>
 					</div>
-					<h2 id="tasks-title">Task Tracker</h2>
+					<h2 id="tasks-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Task Tracker</h2>
 					<p>This is where reported issues get fixed. Club admins turn issues and other club jobs into tasks and assign them to a volunteer or student helper who has offered to help.</p>
 					<div>
 						<h3>Do I need it?</h3>
@@ -241,7 +283,7 @@
 
 				<section class="app-card app-card-helpers" aria-labelledby="work-log-title">
 					<div class="badges"><span class="badge badge-helpers">Student helpers &amp; volunteers</span></div>
-					<h2 id="work-log-title">Work Log</h2>
+					<h2 id="work-log-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Work Log</h2>
 					<p>Record the time you spend working for the club: the date, start and end times, what you did and who supervised you. You can also use it to note work you did or something you noticed that isn’t an issue to report.</p>
 					<div class="note">
 						<h3>Paid student helpers: before your first shift</h3>
