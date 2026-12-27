@@ -334,9 +334,11 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 		const created = [];
 		let writeAttempted = false;
 		try {
-			for (const attachment of attachments) {
-				const file = folder.createFile(Utilities.newBlob(attachment.bytes, attachment.type, attachment.name));
-				created.push({ id: file.getId(), name: attachment.name });
+			const stamp = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd_HHmmss');
+			for (const [index, attachment] of attachments.entries()) {
+				const name = `${stamp}_${log.id.slice(0, 8)}_${index + 1}_${attachment.name}`;
+				const file = folder.createFile(Utilities.newBlob(attachment.bytes, attachment.type, name));
+				created.push({ id: file.getId(), name });
 			}
 			const values = [
 				log.id, textCell_(user.localId), textCell_(String(user.displayName || '')),

@@ -48,6 +48,13 @@ function setup() {
 		console: { error() {} },
 		Utilities: {
 			formatDate(date, timeZone, format) {
+				if (format === 'yyyy-MM-dd_HHmmss') {
+					const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+						timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+						hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+					}).formatToParts(date).map(({ type, value }) => [type, value]));
+					return `${parts.year}-${parts.month}-${parts.day}_${parts.hour}${parts.minute}${parts.second}`;
+				}
 				if (format === 'HH:mm') {
 					return new Intl.DateTimeFormat('en-GB', {
 						timeZone: 'America/Toronto', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -135,14 +142,22 @@ test('allows today and up to 14 days back, but no future dates or times', () => 
 
 test('creates yearly tabs and keeps deletion and visibility restricted to the owner', () => {
 	const app = setup();
-	const attachment = app.context.validateAttachments_([{ name: 'photo.jpg', type: 'image/jpeg', data: 'YWJj' }]);
+	const attachment = app.context.validateAttachments_([
+		{ name: 'image.jpg', type: 'image/jpeg', data: 'YWJj' },
+		{ name: 'image.jpg', type: 'image/jpeg', data: 'ZGVm' },
+	]);
 	const log = app.create(1, { workDate: '2026-12-31', description: '=1+1' }, user, attachment);
+	assert.deepEqual(app.files.map((file) => file.blob.name), [
+		'2027-01-03_120000_00000000_1_image.jpg',
+		'2027-01-03_120000_00000000_2_image.jpg',
+	]);
+	assert.deepEqual(Array.from(log.attachments, (file) => file.name), app.files.map((file) => file.blob.name));
 	assert.equal(app.sheets[0].name, '2026');
 	assert.equal(app.sheets[0].rows[1][7], '=1+1');
 	assert.equal(app.sheets[0].rows[1][11], '');
 	assert.equal(app.sheets[0].rows[1][14], user.email);
 	assert.equal(Object.hasOwn(log, 'email'), false);
-	assert.equal(app.files.length, 1);
+	assert.equal(app.files.length, 2);
 	assert.throws(() => app.context.deleteLog_(app.spreadsheet, 'other-user', id(1)), /not found/);
 	assert.equal(app.context.listRecent_(app.spreadsheet, 'other-user', new Date('2027-01-03T17:00:00Z')).length, 0);
 	app.context.deleteLog_(app.spreadsheet, user.localId, id(1));
