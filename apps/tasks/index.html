@@ -65,9 +65,78 @@
 					</details>
 				</section>
 
+				<section id="task-form-card" class="card" hidden>
+					<h2 id="task-form-title">New task</h2>
+					<form id="task-form" class="stack" novalidate>
+						<div class="field">
+							<label for="task-parent">Belongs to</label>
+							<select id="task-parent">
+								<option value="">Main task (no parent)</option>
+							</select>
+							<p class="hint">Pick a main task to add this as one of its subtasks.</p>
+						</div>
+						<div class="field">
+							<label for="task-title">Title</label>
+							<input id="task-title" type="text" maxlength="100" autocomplete="off" required
+								placeholder="For example: Replace the net on court 3">
+						</div>
+						<div class="field">
+							<label for="task-details">Task details</label>
+							<textarea id="task-details" class="textarea-tall" rows="7" maxlength="4000" required
+								placeholder="What needs doing, where, and anything the helper should know."></textarea>
+						</div>
+						<fieldset class="field fieldset-plain">
+							<legend class="label">Linked issues <span class="muted">(optional)</span></legend>
+							<div id="task-issues" class="check-list"></div>
+							<p id="task-issues-empty" class="muted small">No pending issues.</p>
+						</fieldset>
+						<div class="field">
+							<label for="task-assignee">Assignee <span class="muted">(optional)</span></label>
+							<input id="task-assignee" type="email" list="task-assignee-options" maxlength="254" autocomplete="off"
+								placeholder="Pick a frequent helper or type an email">
+							<datalist id="task-assignee-options"></datalist>
+						</div>
+						<div>
+							<span class="label">Estimated start</span>
+							<div class="time-row">
+								<div class="field">
+									<input id="task-start-date" type="date" aria-label="Estimated start date" required>
+								</div>
+								<div class="field">
+									<input id="task-start-time" type="time" aria-label="Estimated start time (optional)">
+								</div>
+							</div>
+							<p class="hint">The time is optional.</p>
+						</div>
+						<div class="field">
+							<label for="task-complete-date">Estimated complete date</label>
+							<input id="task-complete-date" type="date" required>
+						</div>
+						<div id="task-attachments-field" class="field">
+							<span class="label">Photos or files <span class="muted">(up to 3, 5 MB each)</span></span>
+							<div class="attach-buttons">
+								<label class="button button-secondary">
+									Take photo
+									<input id="task-camera-input" type="file" accept="image/*" capture="environment" class="visually-hidden">
+								</label>
+								<label class="button button-secondary">
+									Choose files
+									<input id="task-attachments" type="file" multiple class="visually-hidden">
+								</label>
+							</div>
+							<ul id="task-attachment-list" class="attachment-list"></ul>
+						</div>
+						<button id="task-submit" type="submit" class="button button-primary button-block">Create task</button>
+						<button id="task-cancel-edit" type="button" class="button button-ghost button-block" hidden>Stop editing</button>
+						<p id="task-message" class="message" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+
 				<section class="card">
 					<h2 id="tasks-title">My tasks</h2>
-					<p id="tasks-placeholder" class="muted">Tasks assigned to you will appear here. Task assignment is coming soon.</p>
+					<p id="tasks-hint" class="muted small">Tasks assigned to you.</p>
+					<div id="task-list" class="log-list"></div>
+					<p id="task-list-message" class="message" role="status" aria-live="polite"></p>
 				</section>
 
 				<section id="team-card" class="card" hidden>

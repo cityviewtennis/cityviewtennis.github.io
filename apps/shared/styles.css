@@ -406,3 +406,58 @@ details[open] > summary { margin-bottom: 0.75rem; }
 .team-name { font-weight: 600; }
 
 .team-form { margin-top: 0.5rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+
+.fieldset-plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+.check-list {
+	display: grid;
+	gap: 0.15rem;
+	max-height: 15rem;
+	overflow-y: auto;
+	padding: 0.35rem;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+}
+
+.check-list:empty { display: none; }
+
+.check-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.55rem;
+	padding: 0.35rem 0.4rem;
+	font-size: 0.92rem;
+	border-radius: 8px;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+.check-item:hover { background: var(--background); }
+
+.check-item input { margin-top: 0.2rem; flex: none; }
+
+.task-title { font-weight: 700; overflow-wrap: anywhere; }
+
+.task-group { display: grid; gap: 0.5rem; }
+
+.subtask-list {
+	display: grid;
+	gap: 0.5rem;
+	margin-left: 0.9rem;
+	padding-left: 0.75rem;
+	border-left: 3px solid var(--green-tint);
+}
+
+.task-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+
+.task-buttons .button-danger { margin-left: auto; }
+
+.badge-pending { background: var(--amber-tint); color: var(--amber); }
+
+.badge-started { background: var(--blue-tint); color: var(--blue); }
+
+.badge-completed { background: var(--green-tint); color: var(--green-dark); }
+
+.badge-cancelled { background: #eceff1; color: var(--muted); }
+
+#task-list-message { margin-top: 0.75rem; }

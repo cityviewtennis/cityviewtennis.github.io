@@ -153,16 +153,32 @@ notification could not be sent.
   at once. If the tab is unreadable, only the owner and `ADMIN_EMAILS` remain
   admins.
 
+### Tasks
+
+Tasks are stored in a tab per year (`2027`) of the Task Tracker sheet, created
+with the first task of the year. Admins see a **New task** form and **All
+tasks**, newest first, with subtasks under their main task.
+
+- Numbers: `TT-yyyy-00001-00` for a main task, `-01`, `-02` ? for its
+  subtasks (one level, up to 99). Subtasks are added with **Add subtask** or
+  by picking a main task under "Belongs to"; the main task's assignee may also
+  add subtasks (from "My tasks" in step 3).
+- Fields: title, Task details, linked issues (only Open or Assigned issues,
+  shown as the number and the first 30 characters; links already on a task are
+  kept even after the issue moves on), an optional assignee (a frequent helper
+  or any email), estimated start date with an optional time, estimated
+  complete date, and up to 3 photos or files saved to
+  `Task Tracker/<year>/Photos` or `Files`.
+- Status: blank (pending), `STARTED`, `COMPLETED` or `CANCELLED`. Admins can
+  edit or cancel open tasks; cancelling a main task also cancels its
+  unfinished subtasks.
+- Columns: Task No., Task ID, Status, Title, Task Details, Linked Issues,
+  Assignee Email, Est. Start Date, Est. Start Time, Est. Complete Date,
+  Created By, Created At, Updated At, Started At, Completed At, Cancelled At,
+  Internal Notes, Public Notes, Attachments (JSON).
+
 Next steps:
 
-2. **Tasks and the admin view:** a page like the Issue Tracker listing all
-   tasks, newest first, with subtasks under their main task. Tasks have a
-   title and Task details, numbered `TT-yyyy-00001-00` (subtasks `-01`, `-02`,
-   one level; added by admins or the main task's assignee). Admins link pending
-   issues (shown as the issue number and its first 30 characters), pick a
-   frequent helper or type an assignee email, and set an estimated start date
-   (time optional) and an estimated complete date. Status: blank (pending),
-   started, completed or cancelled.
 3. **Assignee view and emails:** "My tasks" lists the signed-in user's tasks
    with Start and Complete buttons. Completing asks for internal notes and
    optional public notes; the public notes and task number are copied to each
