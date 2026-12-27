@@ -1,0 +1,53 @@
+# City View Tennis Club web apps
+
+Small internal apps for fewer than 10 club volunteers and workers, served by
+GitHub Pages at `https://go.cityviewtennis.ca`. Planned apps: Work Log (live),
+Issue Tracker and Task Tracker, all reached from the splash page.
+
+## Layout
+- `index.html`: splash page linking to each app. `images/`: club logos and icons.
+- `index-old.html`: former home page, kept but not linked.
+- `work-log/`: Vite frontend (`src/`) plus its Apps Script backend (`apps-script/`).
+- `.github/workflows/deploy.yml`: tests and builds `work-log`, then publishes the
+  root files plus `work-log/dist` as `/work-log/` to GitHub Pages.
+
+## Architecture
+- Frontend: plain JavaScript with Vite and the Firebase JS SDK. No UI framework.
+- Sign-in: Firebase Auth (Google popup and email/password).
+- Backend: an Apps Script web app (Execute as: me, access: Anyone). The frontend
+  POSTs JSON with `Content-Type: text/plain` to avoid a CORS preflight, sending
+  the Firebase ID token; the backend verifies it.
+- Data: a private Google Sheet with one tab per year; uploads go to a private
+  Drive folder in yearly subfolders.
+- All dates and times use the `America/Toronto` time zone.
+
+## Commands
+Node and npm live in WSL (Ubuntu) through nvm; the system Node is too old.
+From Windows, run them like this:
+
+```sh
+wsl.exe -d Ubuntu -- bash -c 'source ~/.nvm/nvm.sh && cd ~/go/cityviewtennis.github.io/work-log && npm test'
+```
+
+- `npm test`: `node:test` tests for frontend helpers and the Apps Script backend.
+- `npm run build`: production build into `work-log/dist`.
+- `npm run dev`: dev server on `http://localhost:5234` (strict port).
+- Local settings are in `work-log/.env.local` (git-ignored; see `.env.example`).
+
+## Conventions
+- Make small, incremental changes; keep `npm test` and `npm run build` passing.
+- Add focused tests for every new backend rule or frontend helper.
+- Enforce validation rules on the server; the client mirrors them only for UX.
+- UI is mobile-first: cards, club green `#0b5d14`, large touch targets, native
+  date/time/file inputs.
+- Show users generic error messages; log details with `console.error`.
+- Never commit secrets. The `VITE_*` values are public client settings, stored
+  as GitHub repository variables, not secrets.
+
+## Git and deployment
+- Work on the `webapps` branch. To release: confirm `origin/main` is an ancestor
+  of `HEAD`, then `git push origin webapps webapps:main`. Pushing `main` runs the
+  Pages deployment.
+- Changes under `apps-script/` are not deployed by GitHub Actions; the Apps
+  Script project must be updated and redeployed separately.
+- Commit messages: short imperative summary line.
