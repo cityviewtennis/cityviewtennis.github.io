@@ -84,10 +84,14 @@ the four newest visible logs for work dated within the last 28 Toronto calendar
 dates, without duplicates and with newest submissions first.
 
 After updating the script, run `configureExistingYearSheets` once from the
-Apps Script editor. It adds missing headers (Email, Log No.) and gray conditional formatting
-for `DELETED` rows without changing existing logs. New logs record the email
-returned by Firebase, when available. Existing emails are not backfilled, and
-emails are not returned to the browser.
+Apps Script editor. Year tabs that have no logs yet get the current header row
+(Log ID, User UID, Display Name, Email, Work Date, …, Attachments (JSON),
+Log No.); the same happens automatically on the next submission. A tab that
+still holds logs in an older column layout is left unchanged and reports
+"unexpected headers". It also keeps one gray conditional-formatting rule for
+`DELETED` rows. New logs record the email returned by Firebase, when available;
+emails are not returned to the browser. Attachments (JSON) lists each file's
+name before its Drive ID.
 
 Deletion marks a row as `DELETED`; attachments remain in the private Drive
 folder. The app displays attachment

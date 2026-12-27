@@ -33,8 +33,9 @@ applyTo: "**/apps-script/**"
 - Record numbers come from `recordNumber_` and uploads from `saveAttachments_`
   in `Shared.gs`.
 - Work Log status values: blank (or legacy `ACTIVE`) means unpaid; `PAID`, `SPAM`
-  and `DELETED` are set by staff. Keep the column order in `HEADERS` and
-  `ISSUE_HEADERS`; add new columns at the end only.
+  and `DELETED` are set by staff. Read and write cells through the named column
+  maps (`LOG`, `ISSUE`) rather than numeric positions. Once a sheet holds real
+  rows, add new columns at the end only; moving columns requires an empty sheet.
 - Issue statuses: OPEN → ASSIGNED (admin) → RESOLVED (assignee) → COMPLETE
   (admin); admins can close at any time, which moves the row to `<year> Closed`.
 - Web-app requests cannot show an authorization prompt. When code starts using

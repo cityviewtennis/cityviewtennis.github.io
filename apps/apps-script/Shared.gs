@@ -224,7 +224,7 @@ function saveAttachments_(rootFolderId, appName, year, number, attachments, now)
 			const sequence = attachments.length > 1 ? `_${index + 1}` : '';
 			const name = `${number}_${stamp}${sequence}_${attachment.name}`;
 			const file = folder.createFile(Utilities.newBlob(attachment.bytes, attachment.type, name));
-			created.push({ id: file.getId(), name });
+			created.push({ name, id: file.getId() });
 		}
 	} catch (error) {
 		trashFiles_(created);
