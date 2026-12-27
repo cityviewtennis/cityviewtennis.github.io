@@ -101,7 +101,7 @@ function isAssignee_(values, viewer) {
 	return Boolean(viewer.email) && String(values[ISSUE.assignee] ?? '').toLowerCase() === viewer.email;
 }
 
-function publicIssue_(values, viewer) {
+function publicIssue_(values, viewer, taskNotes = new Map()) {
 	const status = String(values[ISSUE.status]);
 	const issue = {
 		number: String(values[ISSUE.number]),
@@ -114,6 +114,7 @@ function publicIssue_(values, viewer) {
 		resolvedOn: String(values[ISSUE.resolvedOn] ?? ''),
 		submittedAt: String(values[ISSUE.submittedAt]),
 		attachments: JSON.parse(values[ISSUE.attachments] || '[]').map((file) => ({ name: file.name })),
+		taskNotes: taskNotes.get(String(values[ISSUE.number])) ?? [],
 		mine: values[ISSUE.reporterUid] === viewer.uid,
 		canAssign: viewer.admin && ASSIGNABLE_STATUSES.includes(status),
 		canResolve: status === 'ASSIGNED' && (viewer.admin || isAssignee_(values, viewer)),
@@ -127,11 +128,12 @@ function publicIssue_(values, viewer) {
 // Reporters see their own issues, assignees see issues assigned to them, admins see all; newest first.
 function listIssues_(spreadsheet, user, config) {
 	const viewer = viewer_(user, config);
+	const taskNotes = issueTaskNotes_(spreadsheet);
 	const issues = issueRows_(spreadsheet)
 		.filter(({ closed, values }) => !closed
 			&& (viewer.admin || values[ISSUE.reporterUid] === viewer.uid || isAssignee_(values, viewer)))
 		.sort((a, b) => String(b.values[ISSUE.number]).localeCompare(String(a.values[ISSUE.number])))
-		.map(({ values }) => publicIssue_(values, viewer));
+		.map(({ values }) => publicIssue_(values, viewer, taskNotes));
 	const assignees = viewer.admin
 		? emailList_([...teamEmails_(config, 'HELPER'), ...assigneeEmails_(spreadsheet)].join(',')) : [];
 	return { issues, isAdmin: viewer.admin, assignees };

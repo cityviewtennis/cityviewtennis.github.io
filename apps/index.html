@@ -127,8 +127,6 @@
 			}
 			html { scroll-behavior: smooth; }
 			#task-tracker { scroll-margin-top: 1rem; }
-			.flow-go-soon { color: var(--blue); background: var(--blue-tint); font-size: 0.75rem; font-weight: 700; }
-			.flow-go-soon .icon { width: 1.5rem; height: 1.5rem; }
 			.icon {
 				width: 1.75rem;
 				height: 1.75rem;
@@ -190,7 +188,6 @@
 			}
 			.note h3 { margin-bottom: 0.2rem; }
 			.muted { color: var(--muted); font-size: 0.9rem; }
-			.admin-link { margin-top: -0.4rem; text-align: center; }
 
 			.club-life { margin-top: 2.5rem; }
 			.section-head { display: grid; gap: 0.2rem; margin-bottom: 1rem; }
@@ -264,9 +261,9 @@
 					<span class="flow-text"><strong>Spot it:</strong> any member reports an issue.</span>
 					<span class="flow-go" title="Open the Issue Tracker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span aria-hidden="true">&rsaquo;</span></span>
 				</a></li>
-				<li><a class="flow-item" href="#task-tracker" aria-label="Fix it: Task Tracker, coming soon. Read how it will work">
+				<li><a class="flow-item" href="/tasks/" aria-label="Fix it: open the Task Tracker">
 					<span class="flow-text"><strong>Fix it:</strong> the club turns it into a task for a volunteer or student helper.</span>
-					<span class="flow-go flow-go-soon" title="Task Tracker coming soon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Soon</span>
+					<span class="flow-go" title="Open the Task Tracker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg><span aria-hidden="true">&rsaquo;</span></span>
 				</a></li>
 				<li><a class="flow-item" href="/work-log/" aria-label="Log it: record your time in the Work Log">
 					<span class="flow-text"><strong>Log it:</strong> helpers record the time they spent.</span>
@@ -302,10 +299,7 @@
 				</section>
 
 				<section id="task-tracker" class="app-card app-card-soon" aria-labelledby="tasks-title">
-					<div class="badges">
-						<span class="badge badge-soon">Coming soon</span>
-						<span class="badge">Volunteers &amp; student helpers</span>
-					</div>
+					<div class="badges"><span class="badge badge-soon">Volunteers &amp; student helpers</span></div>
 					<h2 id="tasks-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Task Tracker</h2>
 					<p>This is where reported issues get fixed. Club admins turn issues and other club jobs into tasks and assign them to a volunteer or student helper who has offered to help.</p>
 					<div>
@@ -316,16 +310,15 @@
 						</ul>
 					</div>
 					<div>
-						<h3>How it will work</h3>
+						<h3>How it works</h3>
 						<ol>
 							<li>Open the task from your email and sign in.</li>
 							<li>Check the details and photos, then do the job.</li>
-							<li>Mark it done with a note or photo, and log your time in the Work Log.</li>
+							<li>Press Start when you begin, and Mark complete with a short note when it’s done. Then log your time in the Work Log.</li>
 						</ol>
 					</div>
 					<p class="muted">Interested in helping out? Email us at <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>.</p>
-					<span class="app-link app-link-disabled" aria-disabled="true">Coming soon</span>
-					<p class="muted admin-link">Club admins: <a href="/tasks/">open the Task Tracker</a> to set up the team.</p>
+					<a class="app-link app-link-secondary" href="/tasks/">Open Task Tracker</a>
 				</section>
 
 				<section class="app-card app-card-helpers" aria-labelledby="work-log-title">

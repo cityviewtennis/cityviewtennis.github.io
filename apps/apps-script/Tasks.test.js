@@ -26,6 +26,7 @@ function setup() {
 	}
 	const files = [];
 	const folders = [];
+	const emails = [];
 	const cell = (value) => (typeof value === 'string' && value.startsWith("'") ? value.slice(1) : value);
 	class Sheet {
 		constructor(name) { this.name = name; this.rows = []; }
@@ -84,7 +85,7 @@ function setup() {
 		LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
 		SpreadsheetApp: { openById: (key) => books[key], flush() {} },
 		DriveApp: { getFolderById: () => folder('') },
-		MailApp: { sendEmail() {} },
+		MailApp: { sendEmail: (message) => emails.push(message) },
 		CacheService: {
 			getScriptCache: () => ({
 				get: (key) => cache.get(key) ?? null,
@@ -101,13 +102,20 @@ function setup() {
 		estStartDate: '2027-01-05', estStartTime: '', estCompleteDate: '2027-01-06', ...overrides,
 	});
 	return {
-		c, books, files, folders,
+		c, books, files, folders, emails,
 		report: (n, description) => c.createIssue_(books.issues, 'folder', stranger, config,
 			c.validateIssue_({ id: id(100 + n), reportedDate: '2027-01-03', reportedTime: '09:00', description }), []),
 		taskRows: () => plain(books.tasks.getSheetByName('2027')?.rows ?? []),
 		list: (actor = admin) => plain(c.listTasks_(actor, config)),
-		create: (overrides = {}, actor = admin, attachments = []) => plain(c.createTask_(actor, config, task(overrides), attachments)),
-		update: (number, overrides = {}, actor = admin) => plain(c.updateTask_(actor, config, number, task(overrides))),
+		createResult: (overrides = {}, actor = admin) => plain(c.createTask_(actor, config, task(overrides), [])),
+		create: (overrides = {}, actor = admin, attachments = []) => plain(c.createTask_(actor, config, task(overrides), attachments).task),
+		updateResult: (number, overrides = {}, actor = admin) => plain(c.updateTask_(actor, config, number, task(overrides))),
+		update: (number, overrides = {}, actor = admin) => plain(c.updateTask_(actor, config, number, task(overrides)).task),
+		start: (number, actor = helper) => plain(c.startTask_(actor, config, number).task),
+		complete: (number, internal = 'Replaced the net.', publicNotes = '', actor = helper) => plain(
+			c.completeTask_(actor, config, number, internal, publicNotes).task,
+		),
+		issues: (actor = stranger) => plain(c.listIssues_(books.issues, actor, config)).issues,
 		cancel: (number, actor = admin) => plain(c.cancelTask_(actor, config, number)),
 	};
 }
@@ -198,7 +206,7 @@ test('admins see all tasks grouped, newest first; assignees see theirs; others s
 
 	const mine = app.list(helper);
 	assert.equal(mine.isAdmin, false);
-	assert.deepEqual(mine.tasks.map((task) => task.number), ['TT-2027-00002-01', 'TT-2027-00001-00']);
+	assert.deepEqual(mine.tasks.map((task) => task.number), ['TT-2027-00002-01', 'TT-2027-00001-00', 'TT-2027-00001-01']);
 	assert.equal(mine.tasks[1].canAddSubtask, true);
 	assert.equal(mine.issues, undefined);
 	assert.deepEqual(app.list(stranger).tasks, []);
@@ -230,4 +238,77 @@ test('admins edit open tasks and cancelling a main task cancels its open subtask
 	assert.throws(() => app.cancel('TT-2027-00001-00'), /already completed or cancelled/);
 	assert.throws(() => app.create({ n: 4, parentNumber: 'TT-2027-00001-00' }), /already completed or cancelled/);
 	assert.equal(app.list().tasks[0].canEdit, false);
+});
+
+test('assignees get an email when a task is assigned or reassigned to them', () => {
+	const app = setup();
+	assert.equal(app.createResult({ n: 1 }).emailSent, undefined, 'no assignee, no email');
+	const assigned = app.createResult({ n: 2, assigneeEmail: 'helper@example.test', estStartTime: '09:30' });
+	assert.equal(assigned.emailSent, true);
+	assert.equal(app.emails.length, 1);
+	assert.equal(app.emails[0].to, 'helper@example.test');
+	assert.match(app.emails[0].subject, /TT-2027-00002-00 has been assigned to you/);
+	assert.match(app.emails[0].body, /Planned: 2027-01-05 09:30 to 2027-01-06/);
+	assert.match(app.emails[0].body, /go\.cityviewtennis\.ca\/tasks\//);
+
+	app.createResult({ n: 2, assigneeEmail: 'helper@example.test' });
+	assert.equal(app.emails.length, 1, 'a retried submission sends no second email');
+	assert.equal(app.updateResult('TT-2027-00002-00', { title: 'Renamed', assigneeEmail: 'helper@example.test' }).emailSent, undefined);
+	assert.equal(app.updateResult('TT-2027-00002-00', { assigneeEmail: 'sam@example.test' }).emailSent, true);
+	assert.equal(app.emails.at(-1).to, 'sam@example.test');
+	app.createResult({ n: 3, assigneeEmail: 'cityviewtennis@gmail.com' });
+	assert.equal(app.emails.length, 2, 'admins assigning themselves get no email');
+});
+
+test('the assignee starts and completes a task; public notes reach the linked issues', () => {
+	const app = setup();
+	app.report(1, 'Net torn');
+	app.report(2, 'Post loose');
+	app.create({ n: 1, assigneeEmail: 'helper@example.test', linkedIssues: ['ISS-2027-00001', 'ISS-2027-00002'] });
+
+	assert.throws(() => app.start('TT-2027-00001-00', stranger), /Only the assignee or an admin/);
+	const started = app.start('TT-2027-00001-00');
+	assert.equal(started.status, 'STARTED');
+	assert.ok(started.startedAt);
+	assert.equal(started.canStart, false);
+	assert.throws(() => app.start('TT-2027-00001-00'), /already been started/);
+
+	const sub = app.create({ n: 2, parentNumber: 'TT-2027-00001-00' }, helper);
+	assert.throws(() => app.complete('TT-2027-00001-00'), /subtasks first/);
+	assert.throws(() => app.complete(sub.number, ' '), /Internal notes is required/);
+	assert.equal(app.complete(sub.number, 'Bought a new net.').status, 'COMPLETED');
+
+	const done = app.complete('TT-2027-00001-00', 'Used spare net from shed.', 'The net on court 3 has been replaced.');
+	assert.equal(done.status, 'COMPLETED');
+	assert.equal(done.internalNotes, 'Used spare net from shed.');
+	assert.equal(done.publicNotes, 'The net on court 3 has been replaced.');
+	assert.throws(() => app.complete('TT-2027-00001-00'), /already completed or cancelled/);
+
+	const notes = app.books.issues.getSheetByName('Task Notes').rows;
+	assert.deepEqual(notes[0], ['Issue No.', 'Task No.', 'Public Notes', 'Completed By', 'Completed At (UTC)']);
+	assert.equal(notes.length, 3);
+	const issues = app.issues();
+	assert.deepEqual(issues.map((issue) => issue.status), ['OPEN', 'OPEN'], 'issue status is unchanged');
+	assert.deepEqual(issues.map((issue) => issue.taskNotes.map((note) => `${note.taskNumber}: ${note.notes}`)), [
+		['TT-2027-00001-00: The net on court 3 has been replaced.'],
+		['TT-2027-00001-00: The net on court 3 has been replaced.'],
+	]);
+});
+
+test('completing without public notes copies nothing to the issues', () => {
+	const app = setup();
+	app.report(1, 'Net torn');
+	app.create({ n: 1, linkedIssues: ['ISS-2027-00001'] });
+	assert.equal(app.complete('TT-2027-00001-00', 'Done by admin.', '', admin).status, 'COMPLETED');
+	assert.equal(app.books.issues.getSheetByName('Task Notes'), undefined);
+	assert.deepEqual(app.issues()[0].taskNotes, []);
+});
+
+test('the main task assignee sees all its subtasks', () => {
+	const app = setup();
+	app.create({ n: 1, assigneeEmail: 'helper@example.test' });
+	app.create({ n: 2, parentNumber: 'TT-2027-00001-00', assigneeEmail: 'sam@example.test' });
+	app.create({ n: 3, assigneeEmail: 'sam@example.test' });
+	assert.deepEqual(app.list(helper).tasks.map((task) => task.number), ['TT-2027-00001-00', 'TT-2027-00001-01']);
+	assert.equal(app.list(helper).tasks[1].canComplete, false);
 });

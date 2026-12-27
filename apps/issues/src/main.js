@@ -134,6 +134,11 @@ function renderIssue(user, issue) {
 	const status = STATUS_LABELS[issue.status] ?? issue.status;
 	header.append(when, element('span', `badge badge-${issue.status.toLowerCase()}`, status));
 	card.append(header, element('p', 'log-description', issue.description));
+	for (const note of issue.taskNotes ?? []) {
+		const line = element('p', 'task-note');
+		line.append(element('strong', '', `Update from task ${note.taskNumber}: `), document.createTextNode(note.notes));
+		card.append(line);
+	}
 
 	const meta = [`Reported by ${issue.mine ? 'you' : issue.reporterName || 'unknown'}`
 		+ (issue.reporterEmail && !issue.mine ? ` (${issue.reporterEmail})` : '')];

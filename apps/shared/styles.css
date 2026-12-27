@@ -461,3 +461,12 @@ details[open] > summary { margin-bottom: 0.75rem; }
 .badge-cancelled { background: #eceff1; color: var(--muted); }
 
 #task-list-message { margin-top: 0.75rem; }
+
+.task-note {
+	padding: 0.5rem 0.7rem;
+	font-size: 0.92rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	background: var(--green-tint);
+	border-radius: 8px;
+}

@@ -16,16 +16,22 @@ const LINKABLE_ISSUE_STATUSES = ['OPEN', 'ASSIGNED'];
 const MAX_LINKED_ISSUES = 10;
 const MAX_SUBTASKS = 99;
 const ISSUE_SUMMARY_LENGTH = 30;
+// Public completion notes are copied here, in the Issue Tracker sheet, for each linked issue.
+const TASK_NOTES_SHEET = 'Task Notes';
+const TASK_NOTE_HEADERS = ['Issue No.', 'Task No.', 'Public Notes', 'Completed By', 'Completed At (UTC)'];
 
 function taskActions_() {
 	return {
 		listTasks: (request, { user, config }) => listTasks_(user, config),
-		createTask: (request, { user, config }) => {
-			const attachments = validateAttachments_(request.attachments);
-			return { task: createTask_(user, config, request.task, attachments) };
-		},
-		updateTask: (request, { user, config }) => ({ task: updateTask_(user, config, request.taskNumber, request.task) }),
+		createTask: (request, { user, config }) => createTask_(
+			user, config, request.task, validateAttachments_(request.attachments),
+		),
+		updateTask: (request, { user, config }) => updateTask_(user, config, request.taskNumber, request.task),
 		cancelTask: (request, { user, config }) => cancelTask_(user, config, request.taskNumber),
+		startTask: (request, { user, config }) => startTask_(user, config, request.taskNumber),
+		completeTask: (request, { user, config }) => completeTask_(
+			user, config, request.taskNumber, request.internalNotes, request.publicNotes,
+		),
 	};
 }
 
@@ -85,6 +91,7 @@ function publicTask_(values, viewer) {
 	const status = String(values[TASK.status] ?? '');
 	const open = !TASK_FINAL_STATUSES.includes(status);
 	const isMain = parts?.sub === 0;
+	const canWork = viewer.admin || isTaskAssignee_(values, viewer);
 	return {
 		number,
 		id: String(values[TASK.id]),
@@ -99,10 +106,16 @@ function publicTask_(values, viewer) {
 		estCompleteDate: taskCell_(values[TASK.estCompleteDate], 'yyyy-MM-dd'),
 		createdBy: String(values[TASK.createdBy] ?? ''),
 		createdAt: String(values[TASK.createdAt] ?? ''),
+		startedAt: String(values[TASK.startedAt] ?? ''),
+		completedAt: String(values[TASK.completedAt] ?? ''),
+		internalNotes: String(values[TASK.internalNotes] ?? ''),
+		publicNotes: String(values[TASK.publicNotes] ?? ''),
 		attachments: JSON.parse(values[TASK.attachments] || '[]').map((file) => ({ name: file.name })),
 		canEdit: viewer.admin && open,
 		canCancel: viewer.admin && open,
-		canAddSubtask: isMain && open && (viewer.admin || isTaskAssignee_(values, viewer)),
+		canAddSubtask: isMain && open && canWork,
+		canStart: status === '' && canWork,
+		canComplete: open && canWork,
 	};
 }
 
@@ -170,8 +183,14 @@ function checkTaskLinks_(config, links, existing) {
 function listTasks_(user, config) {
 	const viewer = viewer_(user, config);
 	const rows = taskRows_(tasksSpreadsheet_(config));
+	// Assignees see their tasks, plus every subtask of a main task assigned to them.
+	const myMains = new Set(rows.filter(({ values }) => isTaskAssignee_(values, viewer))
+		.map(({ values }) => taskParts_(values[TASK.number]))
+		.filter((parts) => parts?.sub === 0)
+		.map((parts) => parts.base));
 	const tasks = rows
-		.filter(({ values }) => viewer.admin || isTaskAssignee_(values, viewer))
+		.filter(({ values }) => viewer.admin || isTaskAssignee_(values, viewer)
+			|| myMains.has(taskParts_(values[TASK.number])?.base))
 		.map(({ values }) => publicTask_(values, viewer))
 		.sort(compareTasks_);
 	if (!viewer.admin) return { tasks, isAdmin: false };
@@ -190,6 +209,14 @@ function listTasks_(user, config) {
 
 function createTask_(user, config, input, attachments) {
 	const viewer = viewer_(user, config);
+	const { values, created } = saveNewTask_(user, config, input, attachments);
+	const emailSent = created ? notifyAssignee_(values, viewer) : undefined;
+	return { task: publicTask_(values, viewer), emailSent };
+}
+
+// Returns { values, created }; created is false for a retried submission.
+function saveNewTask_(user, config, input, attachments) {
+	const viewer = viewer_(user, config);
 	if (!validUuid_(input?.id)) throw new UserError('Invalid submission ID. Reload the page and try again.');
 	const fields = validateTaskFields_(input);
 	const parentNumber = typeof input.parentNumber === 'string' ? input.parentNumber.trim() : '';
@@ -206,7 +233,7 @@ function createTask_(user, config, input, attachments) {
 		const rows = taskRows_(spreadsheet);
 		const duplicate = rows.find(({ values }) => values[TASK.id] === input.id);
 		if (duplicate) {
-			if (duplicate.values[TASK.createdBy] === viewer.email) return publicTask_(duplicate.values, viewer);
+			if (duplicate.values[TASK.createdBy] === viewer.email) return { values: duplicate.values, created: false };
 			throw new UserError('Invalid submission ID.');
 		}
 		const now = new Date();
@@ -255,7 +282,7 @@ function createTask_(user, config, input, attachments) {
 			writeAttempted = true;
 			sheet.appendRow(sheetValues_(values));
 			SpreadsheetApp.flush();
-			return publicTask_(values, viewer);
+			return { values, created: true };
 		} catch (error) {
 			if (!writeAttempted) trashFiles_(created);
 			if (writeAttempted) throw new UserError('Could not confirm the task was saved. Retry without changing the form.');
@@ -292,7 +319,9 @@ function updateTask_(user, config, taskNumber, input) {
 	const spreadsheet = tasksSpreadsheet_(config);
 	const current = taskRows_(spreadsheet).find(({ values }) => values[TASK.number] === taskNumber);
 	checkTaskLinks_(config, fields.linkedIssues, current ? linkedIssues_(current.values) : []);
+	let previousAssignee = '';
 	const values = withTask_(spreadsheet, taskNumber, (values, row) => {
+		previousAssignee = String(values[TASK.assignee] ?? '').toLowerCase();
 		values[TASK.title] = fields.title;
 		values[TASK.details] = fields.details;
 		values[TASK.linkedIssues] = fields.linkedIssues.join(', ');
@@ -304,7 +333,9 @@ function updateTask_(user, config, taskNumber, input) {
 		writeTask_(row, values);
 		return values;
 	});
-	return publicTask_(values, viewer_(user, config));
+	const viewer = viewer_(user, config);
+	const emailSent = fields.assignee && fields.assignee !== previousAssignee ? notifyAssignee_(values, viewer) : undefined;
+	return { task: publicTask_(values, viewer), emailSent };
 }
 
 // Cancelling a main task also cancels its subtasks that aren't finished.
@@ -333,4 +364,105 @@ function cancelTask_(user, config, taskNumber) {
 		return { values, cancelledSubtasks: count };
 	});
 	return { task: publicTask_(values, viewer_(user, config)), cancelledSubtasks };
+}
+
+function requireTaskWorker_(values, viewer) {
+	if (!viewer.admin && !isTaskAssignee_(values, viewer)) {
+		throw new UserError('Only the assignee or an admin can update this task.');
+	}
+}
+
+function startTask_(user, config, taskNumber) {
+	const viewer = viewer_(user, config);
+	const values = withTask_(tasksSpreadsheet_(config), taskNumber, (values, row) => {
+		requireTaskWorker_(values, viewer);
+		if (values[TASK.status] !== '') throw new UserError('This task has already been started.');
+		values[TASK.status] = 'STARTED';
+		values[TASK.startedAt] = new Date().toISOString();
+		writeTask_(row, values);
+		return values;
+	});
+	return { task: publicTask_(values, viewer) };
+}
+
+// Internal notes stay in the Task Tracker; public notes are also copied to each linked issue.
+function completeTask_(user, config, taskNumber, internalInput, publicInput) {
+	const viewer = viewer_(user, config);
+	const internalNotes = requiredText_(internalInput, 'Internal notes', 2000);
+	const publicNotes = optionalText_(publicInput ?? '', 'Public notes', 1000);
+	const spreadsheet = tasksSpreadsheet_(config);
+	const values = withTask_(spreadsheet, taskNumber, (values, row, rows) => {
+		requireTaskWorker_(values, viewer);
+		const parts = taskParts_(taskNumber);
+		const openSubtask = parts.sub === 0 && rows.some((other) => {
+			const otherParts = taskParts_(other.values[TASK.number]);
+			return otherParts?.base === parts.base && otherParts.sub > 0
+				&& !TASK_FINAL_STATUSES.includes(other.values[TASK.status]);
+		});
+		if (openSubtask) throw new UserError('Complete or cancel its subtasks first.');
+		const now = new Date().toISOString();
+		const links = linkedIssues_(values);
+		if (publicNotes && links.length) {
+			const notesSheet = taskNotesSheet_(issuesSpreadsheet_(config));
+			for (const issueNumber of links) {
+				notesSheet.appendRow(sheetValues_([issueNumber, taskNumber, publicNotes, viewer.email, now]));
+			}
+		}
+		values[TASK.status] = 'COMPLETED';
+		if (!values[TASK.startedAt]) values[TASK.startedAt] = now;
+		values[TASK.completedAt] = now;
+		values[TASK.internalNotes] = internalNotes;
+		values[TASK.publicNotes] = publicNotes;
+		writeTask_(row, values);
+		return values;
+	});
+	return { task: publicTask_(values, viewer) };
+}
+
+function taskNotesSheet_(spreadsheet) {
+	let sheet = spreadsheet.getSheetByName(TASK_NOTES_SHEET);
+	if (!sheet) {
+		sheet = spreadsheet.insertSheet(TASK_NOTES_SHEET);
+		sheet.getRange(1, 1, 1, TASK_NOTE_HEADERS.length).setValues([TASK_NOTE_HEADERS]);
+		sheet.setFrozenRows(1);
+	}
+	return sheet;
+}
+
+// Map of issue number to [{ taskNumber, notes, completedAt }], oldest first.
+function issueTaskNotes_(spreadsheet) {
+	const notes = new Map();
+	const sheet = spreadsheet.getSheetByName(TASK_NOTES_SHEET);
+	if (!sheet) return notes;
+	for (const row of sheet.getDataRange().getValues().slice(1)) {
+		const issueNumber = String(row[0] ?? '');
+		if (!issueNumber || !row[2]) continue;
+		if (!notes.has(issueNumber)) notes.set(issueNumber, []);
+		notes.get(issueNumber).push({ taskNumber: String(row[1] ?? ''), notes: String(row[2]), completedAt: String(row[4] ?? '') });
+	}
+	return notes;
+}
+
+// Skipped when admins assign a task to themselves.
+function notifyAssignee_(values, viewer) {
+	const to = String(values[TASK.assignee] ?? '');
+	if (!to || to === viewer.email) return undefined;
+	const start = `${values[TASK.estStartDate]}${values[TASK.estStartTime] ? ` ${values[TASK.estStartTime]}` : ''}`;
+	const links = linkedIssues_(values);
+	return sendEmail_({
+		to,
+		subject: `Task ${values[TASK.number]} has been assigned to you`,
+		body: [
+			'A City View Tennis Club task has been assigned to you.',
+			'',
+			`Task: ${values[TASK.number]}`,
+			`Title: ${values[TASK.title]}`,
+			`Planned: ${start} to ${values[TASK.estCompleteDate]}`,
+			...(links.length ? [`Linked issues: ${links.join(', ')}`] : []),
+			'',
+			String(values[TASK.details]),
+			'',
+			`Sign in to the Task Tracker with this email address to start and complete it: ${APP_URL}/tasks/`,
+		].join('\n'),
+	});
 }

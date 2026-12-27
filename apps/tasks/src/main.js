@@ -3,7 +3,7 @@ import { createAttachmentPicker } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
 import { element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
 import { auth } from '../../shared/firebase.js';
-import { formatDate, torontoNow } from '../../shared/toronto-time.js';
+import { formatDate, toTime, torontoNow } from '../../shared/toronto-time.js';
 import { checkTaskDates, issueLabel, nestTasks } from './task-list.js';
 import '../../shared/styles.css';
 
@@ -13,6 +13,7 @@ const taskForm = document.querySelector('#task-form');
 const parentSelect = document.querySelector('#task-parent');
 const titleInput = document.querySelector('#task-title');
 const detailsInput = document.querySelector('#task-details');
+const issuesField = document.querySelector('#task-issues-field');
 const issueChoices = document.querySelector('#task-issues');
 const issueChoicesEmpty = document.querySelector('#task-issues-empty');
 const assigneeInput = document.querySelector('#task-assignee');
@@ -109,6 +110,11 @@ function resetTaskForm() {
 	stopEditingButton.hidden = true;
 	attachmentsField.hidden = false;
 	parentSelect.disabled = false;
+	stopEditingButton.textContent = 'Stop editing';
+	taskFormCard.hidden = !state.isAdmin;
+	issuesField.hidden = !state.isAdmin;
+	assigneeInput.placeholder = state.isAdmin
+		? 'Pick a frequent helper or type an email' : 'Leave blank to take it on yourself';
 	const today = torontoNow().date;
 	startDateInput.value = today;
 	completeDateInput.value = today;
@@ -145,9 +151,64 @@ function startEditing(task) {
 
 function startSubtask(task) {
 	resetTaskForm();
+	taskFormCard.hidden = false;
+	taskFormTitle.textContent = `New subtask of ${task.number}`;
 	parentSelect.value = task.number;
-	setMessage(taskMessage, `New subtask of ${task.number}.`);
+	if (!state.isAdmin) {
+		parentSelect.disabled = true;
+		stopEditingButton.textContent = 'Close';
+		stopEditingButton.hidden = false;
+	}
+	setMessage(taskMessage, '');
 	showForm();
+}
+
+function formatTimestamp(iso) {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return '';
+	const toronto = torontoNow(date);
+	return `${formatDate(toronto.date)} ${toTime(toronto.minutes)}`;
+}
+
+function noteLine(label, text) {
+	const line = element('p', 'task-note');
+	line.append(element('strong', '', `${label}: `), document.createTextNode(text));
+	return line;
+}
+
+function notesField(label, hint, maxLength) {
+	const field = element('label', 'field');
+	const input = element('textarea');
+	input.rows = 3;
+	input.maxLength = maxLength;
+	field.append(element('span', 'label', label), input, element('span', 'hint', hint));
+	return { field, input };
+}
+
+function completeForm(user, task) {
+	const details = element('details', 'issue-resolve');
+	const form = element('form', 'stack');
+	const internal = notesField('Internal notes', 'For the club: what was done, materials used, anything to follow up.', 2000);
+	const publicHint = task.linkedIssues.length
+		? `Also shown to whoever reported ${task.linkedIssues.join(', ')}. The issue status doesn\u2019t change.`
+		: 'Shown with the task.';
+	const shared = notesField('Public notes (optional)', publicHint, 1000);
+	const button = element('button', 'button button-primary', 'Complete task');
+	button.type = 'submit';
+	form.append(internal.field, shared.field, button);
+	details.append(element('summary', '', 'Mark complete'), form);
+	form.addEventListener('submit', (event) => {
+		event.preventDefault();
+		if (!internal.input.value.trim()) {
+			setMessage(taskListMessage, 'Enter internal notes before completing the task.', 'error');
+			internal.input.focus();
+			return;
+		}
+		runTaskAction(user, button, 'completeTask',
+			{ taskNumber: task.number, internalNotes: internal.input.value, publicNotes: shared.input.value },
+			() => `${task.number} completed.`);
+	});
+	return details;
 }
 
 function formatPlan(task) {
@@ -182,18 +243,28 @@ function renderTask(user, task) {
 
 	const meta = [task.assigneeEmail ? `Assigned to ${task.assigneeEmail}` : 'Not assigned yet', `Planned ${formatPlan(task)}`];
 	if (task.attachments.length) meta.push(`${task.attachments.length} attachment${task.attachments.length > 1 ? 's' : ''}`);
+	if (task.startedAt) meta.push(`Started ${formatTimestamp(task.startedAt)}`);
+	if (task.completedAt) meta.push(`Completed ${formatTimestamp(task.completedAt)}`);
 	card.append(element('p', 'muted small', meta.join(' · ')));
 	if (task.linkedIssues.length) card.append(element('p', 'muted small', `Linked issues: ${task.linkedIssues.join(', ')}`));
+	if (task.internalNotes) card.append(noteLine('Internal notes', task.internalNotes));
+	if (task.publicNotes) card.append(noteLine('Public notes', task.publicNotes));
 
 	const buttons = element('div', 'task-buttons');
+	if (task.canStart) {
+		const start = element('button', 'button button-primary', 'Start');
+		start.type = 'button';
+		start.addEventListener('click', () => runTaskAction(user, start, 'startTask', { taskNumber: task.number },
+			() => `${task.number} started.`));
+		buttons.append(start);
+	}
 	if (task.canEdit) {
 		const edit = element('button', 'button button-secondary', 'Edit');
 		edit.type = 'button';
 		edit.addEventListener('click', () => startEditing(task));
 		buttons.append(edit);
 	}
-	// Assignees will add subtasks themselves once "My tasks" is built; for now only admins have the form.
-	if (task.canAddSubtask && state.isAdmin) {
+	if (task.canAddSubtask) {
 		const add = element('button', 'button-link', 'Add subtask');
 		add.type = 'button';
 		add.addEventListener('click', () => startSubtask(task));
@@ -212,9 +283,10 @@ function renderTask(user, task) {
 		});
 		buttons.append(cancel);
 	}
-	if (buttons.children.length) {
+	if (buttons.children.length || task.canComplete) {
 		const actions = element('div', 'issue-actions');
-		actions.append(buttons);
+		if (task.canComplete) actions.append(completeForm(user, task));
+		if (buttons.children.length) actions.append(buttons);
 		card.append(actions);
 	}
 	return card;
@@ -240,15 +312,16 @@ async function loadTasks(user) {
 		if (!Array.isArray(result.tasks)) throw new Error('The server returned an invalid task list.');
 		if (auth.currentUser?.uid !== user.uid) return;
 		state = { isAdmin: Boolean(result.isAdmin), tasks: result.tasks, issues: result.issues ?? [] };
-		taskFormCard.hidden = !state.isAdmin;
+		if (state.isAdmin) taskFormCard.hidden = false;
+		issuesField.hidden = !state.isAdmin;
 		tasksTitle.textContent = state.isAdmin ? 'All tasks' : 'My tasks';
 		tasksHint.textContent = state.isAdmin
 			? 'Newest first, with subtasks under their main task.'
-			: 'Tasks assigned to you. Starting and completing tasks here is coming soon.';
+			: 'Tasks assigned to you, and the subtasks of your main tasks. Press Start when you begin and Mark complete when it\u2019s done.';
 		assigneeOptions.replaceChildren(...(result.assignees ?? []).map((email) => option(email, '')));
-		if (state.isAdmin && !editing) {
+		if (!editing) {
 			renderParentOptions(parentSelect.value);
-			renderIssueChoices(checkedIssues());
+			if (state.isAdmin) renderIssueChoices(checkedIssues());
 		}
 		setMessage(taskListMessage, result.tasks.length ? '' : 'No tasks yet.');
 		taskList.replaceChildren(...nestTasks(result.tasks).map((group) => renderGroup(user, group)));
@@ -291,12 +364,13 @@ taskForm.addEventListener('submit', async (event) => {
 	submitButton.textContent = wasEditing ? 'Saving…' : attachments.count ? 'Uploading…' : 'Creating…';
 	try {
 		let done;
+		let result;
 		if (wasEditing) {
-			const result = await requestBackend(user, 'updateTask', { taskNumber: wasEditing.number, task });
+			result = await requestBackend(user, 'updateTask', { taskNumber: wasEditing.number, task });
 			done = `${result.task.number} updated.`;
 		} else {
 			submissionId ||= crypto.randomUUID();
-			const result = await requestBackend(user, 'createTask', {
+			result = await requestBackend(user, 'createTask', {
 				task: { ...task, id: submissionId, parentNumber: parentSelect.value },
 				attachments: await attachments.read(),
 			});
@@ -304,9 +378,11 @@ taskForm.addEventListener('submit', async (event) => {
 			done = `${result.task.number} created.`;
 		}
 		if (auth.currentUser?.uid !== user.uid) return;
+		if (result.emailSent === true) done += ` ${result.task.assigneeEmail} has been emailed.`;
+		if (result.emailSent === false) done += ' The assignee email could not be sent.';
 		resetTaskForm();
 		await loadTasks(user);
-		setMessage(taskMessage, done, 'success');
+		setMessage(taskMessage, done, result.emailSent === false ? 'error' : 'success');
 	} catch (error) {
 		setMessage(taskMessage, errorMessage(error, 'Could not save the task.'), 'error');
 	} finally {

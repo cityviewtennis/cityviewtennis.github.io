@@ -177,16 +177,24 @@ tasks**, newest first, with subtasks under their main task.
   Created By, Created At, Updated At, Started At, Completed At, Cancelled At,
   Internal Notes, Public Notes, Attachments (JSON).
 
-Next steps:
+### Assignees
 
-3. **Assignee view and emails:** "My tasks" lists the signed-in user's tasks
-   with Start and Complete buttons. Completing asks for internal notes and
-   optional public notes; the public notes and task number are copied to each
-   linked issue for its reporter, without changing the issue status. Assignees
-   are emailed when a task is assigned.
-   When this works, remove "Coming soon" from the Task Tracker card on the hub.
-4. **Gantt chart** from the estimated dates; a main task's bar spans its
-   subtasks.
+- The assignee is emailed when a task is created with them or reassigned to
+  them (not when admins assign themselves). The email asks them to sign in
+  with that address.
+- **My tasks** lists the signed-in person's tasks, plus every subtask of a
+  main task assigned to them. The main task's assignee can add subtasks; a
+  blank assignee means they take it on themselves.
+- **Start** sets the status to `STARTED`. **Mark complete** needs internal
+  notes (kept in the Task Tracker) and takes optional public notes. A main task
+  can be completed only after its subtasks are completed or cancelled.
+- Public notes are copied, with the task number, to the **Task Notes** tab of
+  the Issue Tracker sheet (Issue No., Task No., Public Notes, Completed By,
+  Completed At) for each linked issue, and shown on that issue's card to its
+  reporter. The issue's status doesn't change.
+
+Next step: a **Gantt chart** from the estimated dates, where a main task's bar
+spans its subtasks.
 
 ## Checks
 
