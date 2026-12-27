@@ -12,6 +12,7 @@ export default defineConfig({
 			input: {
 				home: resolve(root, 'index.html'),
 				workLog: resolve(root, 'work-log/index.html'),
+				issues: resolve(root, 'issues/index.html'),
 			},
 		},
 	},

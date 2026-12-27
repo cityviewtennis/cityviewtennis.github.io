@@ -3,10 +3,13 @@ const TIME_ZONE = 'America/Toronto';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 22 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const APP_URL = 'https://go.cityviewtennis.ca';
+// Used when the ADMIN_EMAILS Script property (comma-separated) is not set.
+const DEFAULT_ADMIN_EMAILS = 'cityviewtennis@gmail.com';
 
 // Each app's .gs file contributes its actions here.
 function actions_() {
-	return { checkConnection: checkConnection_, ...workLogActions_() };
+	return { checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_() };
 }
 
 function doPost(event) {
@@ -32,6 +35,9 @@ function doPost(event) {
 		if (Object.values(config).some((value) => !value)) {
 			throw new UserError('The server is not configured.');
 		}
+		config.issuesSpreadsheetId = properties.getProperty('ISSUES_SPREADSHEET_ID') || '';
+		config.adminEmails = String(properties.getProperty('ADMIN_EMAILS') || DEFAULT_ADMIN_EMAILS)
+			.split(',').map((email) => email.trim().toLowerCase()).filter(Boolean);
 		const user = authenticate_(request.idToken, config);
 		return jsonResponse_({ ok: true, action, ...handlers[action](request, { user, config }) });
 	} catch (error) {
@@ -44,10 +50,46 @@ function doPost(event) {
 function checkConnection_(request, { config }) {
 	SpreadsheetApp.openById(config.spreadsheetId).getName();
 	DriveApp.getFolderById(config.folderId).getName();
+	if (config.issuesSpreadsheetId) SpreadsheetApp.openById(config.issuesSpreadsheetId).getName();
 	return { verified: true };
 }
 
 class UserError extends Error {}
+
+// Only Firebase-verified emails count; anyone can type an unverified address.
+function verifiedEmail_(user) {
+	return user.emailVerified === true && typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
+}
+
+function isAdmin_(user, config) {
+	const email = verifiedEmail_(user);
+	return Boolean(email) && config.adminEmails.includes(email);
+}
+
+function validEmail_(value, name) {
+	const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+	if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+		throw new UserError(`Enter a valid ${name} email address.`);
+	}
+	return email;
+}
+
+// Returns false instead of throwing so a mail problem doesn't undo the sheet change.
+function sendEmail_(message) {
+	if (!message.to) return false;
+	try {
+		MailApp.sendEmail(message);
+		return true;
+	} catch (error) {
+		console.error('Could not send email.', error?.stack || String(error));
+		return false;
+	}
+}
+
+// Run from the editor once to grant the "send email" permission; sends nothing.
+function testEmailPermission() {
+	console.log(`Email permission granted; ${MailApp.getRemainingDailyQuota()} emails left today.`);
+}
 
 function authenticate_(idToken, config) {
 	const response = UrlFetchApp.fetch(FIREBASE_AUTH_URL + encodeURIComponent(config.apiKey), {
@@ -81,6 +123,10 @@ function validTokenClaims_(token, user, projectId) {
 	} catch (error) {
 		return false;
 	}
+}
+
+function validUuid_(value) {
+	return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 function requiredText_(value, name, maxLength) {

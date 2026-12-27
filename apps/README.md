@@ -1,16 +1,17 @@
 # City View Tennis Club apps
 
-One Vite project for the club's web apps: the splash page (`index.html`) and
-Work Log (`work-log/`), with shared code in `shared/` and the Apps Script
-backend in `apps-script/`.
+One Vite project for the club's web apps: the splash page (`index.html`), Work
+Log (`work-log/`) and Issue Tracker (`issues/`), with shared code in `shared/`
+and the Apps Script backend in `apps-script/`.
 
 ## Local setup
 
 Use a Node.js version supported by the installed Vite release. Run `npm ci` in
 this directory, copy `.env.example` to `.env.local`, and fill in the Firebase
 web configuration and the Apps Script web app's `/exec` URL. Start the dev
-server with `npm run dev`: the splash page is at http://localhost:5234/ and Work
-Log at http://localhost:5234/work-log/. Port 5234 must be free.
+server with `npm run dev`: the splash page is at http://localhost:5234/, Work
+Log at http://localhost:5234/work-log/ and Issue Tracker at
+http://localhost:5234/issues/. Port 5234 must be free.
 
 Enable the desired sign-in providers in Firebase Authentication and authorize
 `localhost`. Web configuration values are exposed to the browser; never put
@@ -21,10 +22,14 @@ service-account keys or other secrets in Vite environment variables.
 Create a private spreadsheet and Drive folder. In the Apps Script project,
 set the following Script Properties:
 
-- `SPREADSHEET_ID`
-- `DRIVE_FOLDER_ID`
+- `SPREADSHEET_ID` (Work Log)
+- `DRIVE_FOLDER_ID` (uploads for every app)
 - `FIREBASE_API_KEY`
 - `FIREBASE_PROJECT_ID`
+- `ISSUES_SPREADSHEET_ID` (Issue Tracker; until it is set, only the Issue
+  Tracker reports "not set up yet")
+- `ADMIN_EMAILS` (optional, comma-separated Issue Tracker admins; defaults to
+  `cityviewtennis@gmail.com`)
 
 Deploy it as a web app, executing as the owner and allowing access to anyone
 (these settings are in `apps-script/appsscript.json`). The owner must authorize
@@ -89,6 +94,38 @@ folder. The app displays attachment
 names but does not provide downloads. Limit attachments to three per log and
 5 MiB per file. Do not make the folder public; avoid sensitive personal data
 and test with dummy files before collecting real records.
+
+## Issue Tracker
+
+Anyone signed in can report an issue: **Reported on** (date and time, default
+now, up to 14 days back, never in the future), a description and up to three
+photos or files. Each reporter may submit 5 issues per Toronto day and 10 in
+any rolling 28 days, closed issues included. Issues get numbers such as
+`ISS-2027-00012` per reported year; uploads go to
+`Issue Tracker/<year>/Photos` or `Files`, named with the issue number.
+
+The issue spreadsheet gets a tab per year (`2027`) for open issues, a
+`2027 Closed` tab, and an `Assignees` tab listing previously assigned emails for
+quick picking. Statuses:
+
+- **OPEN** when reported.
+- **ASSIGNED**: an admin types (or picks) an assignee email; the assignee is
+  emailed. Reassigning is allowed until the issue is complete.
+- **RESOLVED**: the assignee (signed in with that verified email) or an admin
+  enters **Resolved on** (default now, not before the report, not in the
+  future). The reporter is emailed and admins are copied.
+- **COMPLETE**: an admin confirms a resolved issue.
+- **CLOSED**: an admin can close an issue at any status; the row moves to the
+  year's Closed tab and the reporter is emailed.
+
+Reporters see their own open issues, assignees see issues assigned to them, and
+admins see every open issue, newest first. Admins are the verified Google
+emails in `ADMIN_EMAILS`. Only verified reporter emails are stored and notified
+(Google sign-in emails are verified; email/password accounts are not, so those
+reporters aren't emailed). Emails are sent from the script owner's account with
+`MailApp`; run `testEmailPermission` once in the editor to grant the permission
+(it sends nothing). If an email fails, the change is kept and the app says the
+notification could not be sent.
 
 ## Checks
 

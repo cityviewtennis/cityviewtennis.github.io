@@ -6,6 +6,8 @@
 	--amber-tint: #fff3d6;
 	--red: #b42318;
 	--red-tint: #fdecea;
+	--blue: #1d4ed8;
+	--blue-tint: #e8effd;
 	--text: #1f2933;
 	--muted: #5f6b76;
 	--border: #d6dbe0;
@@ -327,7 +329,41 @@ details[open] > summary { margin-bottom: 0.75rem; }
 
 .badge-unpaid { background: var(--amber-tint); color: var(--amber); }
 
-#recent-logs-message { margin-top: 0.75rem; }
+.badge-open { background: var(--amber-tint); color: var(--amber); }
+
+.badge-assigned { background: var(--blue-tint); color: var(--blue); }
+
+.badge-resolved { background: var(--green-tint); color: var(--green-dark); }
+
+.badge-complete { background: #eceff1; color: var(--muted); }
+
+#recent-logs-message, #issue-list-message { margin-top: 0.75rem; }
+
+.textarea-tall { min-height: 10rem; }
+
+.issue-actions {
+	display: grid;
+	gap: 0.6rem;
+	margin-top: 0.6rem;
+	padding-top: 0.6rem;
+	border-top: 1px solid var(--border);
+}
+
+.inline-form { display: flex; gap: 0.5rem; }
+
+.inline-form input { flex: 1; min-width: 0; }
+
+.inline-form .button { flex: none; }
+
+.issue-resolve > summary { font-size: 0.9rem; }
+
+.issue-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
 
 @media (max-width: 360px) {
 	.attach-buttons { grid-template-columns: 1fr; }

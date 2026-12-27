@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<title>Issue Tracker · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<img src="/logo-96.png" alt="City View Tennis Club" class="app-logo" width="48" height="48">
+			<div>
+				<h1>Issue Tracker</h1>
+				<p class="app-subtitle">City View Tennis Club</p>
+			</div>
+		</header>
+
+		<main class="app-main">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">Sign in to report and follow club issues.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Use the name the club will recognize.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+
+				<section class="card">
+					<h2>Report an issue</h2>
+					<form id="issue-form" class="stack" novalidate>
+						<div>
+							<span class="label">Reported on</span>
+							<div class="time-row">
+								<div class="field">
+									<input id="reported-date" type="date" aria-label="Reported on date" required>
+								</div>
+								<div class="field">
+									<input id="reported-time" type="time" aria-label="Reported on time" required>
+								</div>
+							</div>
+							<p class="hint">Defaults to now. Up to 14 days back.</p>
+						</div>
+						<div class="field">
+							<label for="issue-description">Issue description</label>
+							<textarea id="issue-description" class="textarea-tall" rows="7" maxlength="4000" required
+								placeholder="What is wrong, and where? For example: net on court 3 is torn near the post."></textarea>
+						</div>
+						<div class="field">
+							<span class="label">Photos or files <span class="muted">(up to 3, 5 MB each)</span></span>
+							<div class="attach-buttons">
+								<label class="button button-secondary">
+									Take photo
+									<input id="camera-input" type="file" accept="image/*" capture="environment" class="visually-hidden">
+								</label>
+								<label class="button button-secondary">
+									Choose files
+									<input id="attachments" type="file" multiple class="visually-hidden">
+								</label>
+							</div>
+							<ul id="attachment-list" class="attachment-list"></ul>
+						</div>
+						<button type="submit" class="button button-primary button-block">Submit issue</button>
+						<p id="issue-message" class="message" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+
+				<section class="card">
+					<h2 id="issue-list-title">My issues</h2>
+					<p id="issue-list-hint" class="muted small">Issues you reported or that are assigned to you, newest first.</p>
+					<datalist id="assignee-options"></datalist>
+					<div id="issue-list" class="log-list"></div>
+					<p id="issue-list-message" class="message" role="status" aria-live="polite"></p>
+				</section>
+
+				<details class="troubleshooting">
+					<summary>Troubleshooting</summary>
+					<p class="muted small">Check access to the configured spreadsheets and Drive folder.</p>
+					<button id="check-connection-button" type="button" class="button button-ghost">Check connection</button>
+					<p id="connection-message" class="message" role="status" aria-live="polite"></p>
+				</details>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

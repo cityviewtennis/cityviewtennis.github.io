@@ -1,15 +1,16 @@
 # City View Tennis Club web apps
 
 Small internal apps for fewer than 10 club volunteers and workers, served by
-GitHub Pages at `https://go.cityviewtennis.ca`. Planned apps: Work Log (live),
-Issue Tracker and Task Tracker, all reached from the splash page.
+GitHub Pages at `https://go.cityviewtennis.ca`. Apps: Work Log and Issue Tracker
+(live), Task Tracker (planned), all reached from the splash page.
 
 ## Layout
 - `apps/`: one Vite project (one `package.json`) that builds every page.
   - `index.html`: splash page linking to each app; `public/`: icons and logos.
-  - `work-log/`: Work Log page (`index.html`, `src/`).
-  - `shared/`: code used by every app (Firebase setup, backend requests,
-    connection check, styles).
+  - `work-log/`, `issues/`: one folder per app page (`index.html`, `src/`).
+  - `shared/`: code used by every app (Firebase setup, sign-in and profile UI in
+    `account.js`, file picker in `attachments.js`, backend requests, Toronto
+    time and DOM helpers, styles).
   - `apps-script/`: the single Apps Script backend for all apps. `Shared.gs`
     handles requests and sign-in; each app has its own `.gs` file.
   - Add a new app as `apps/<app>/index.html`, list it in `vite.config.js`, and
@@ -25,8 +26,11 @@ Issue Tracker and Task Tracker, all reached from the splash page.
 - Backend: an Apps Script web app (Execute as: me, access: Anyone). The frontend
   POSTs JSON with `Content-Type: text/plain` to avoid a CORS preflight, sending
   the Firebase ID token; the backend verifies it.
-- Data: a private Google Sheet with one tab per year; uploads go to a private
-  Drive folder in yearly subfolders.
+- Data: one private Google Sheet per app with one tab per year; uploads go to a
+  private Drive folder as `<App>/<year>/Photos` (images) or `<App>/<year>/Files`,
+  named with the record number (`WL-2027-00012`, `ISS-2027-00012`).
+- Admins (Issue Tracker): verified emails in the `ADMIN_EMAILS` Script property,
+  defaulting to the script owner `cityviewtennis@gmail.com`.
 - All dates and times use the `America/Toronto` time zone.
 
 ## Commands

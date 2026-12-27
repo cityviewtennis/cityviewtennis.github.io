@@ -22,13 +22,21 @@ applyTo: "**/apps-script/**"
   details go to `console.error` (visible in the Executions log).
 - Verify the Firebase ID token on every request before reading or writing data.
 - Configuration comes from Script properties (`SPREADSHEET_ID`,
-  `DRIVE_FOLDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`); never hard-code
-  IDs or keys.
-- Write user text to the sheet through `textCell_` to prevent formula injection.
-- Wrap reads and writes that must be consistent in `LockService.getScriptLock()`.
-- Sheet status values: blank (or legacy `ACTIVE`) means unpaid; `PAID`, `SPAM`
-  and `DELETED` are set by staff. Keep the column order in `HEADERS`; add new
-  columns at the end only.
+  `DRIVE_FOLDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, optional
+  `ISSUES_SPREADSHEET_ID` and `ADMIN_EMAILS`); never hard-code IDs or keys.
+- Admin checks and assignee matching use `verifiedEmail_` (Firebase
+  `emailVerified`), never an unverified email.
+- Write user text to the sheet through `textCell_` (or `sheetValues_` for whole
+  rows) to prevent formula injection.
+- Wrap reads and writes that must be consistent in `LockService.getScriptLock()`;
+  send email (`sendEmail_`) after releasing the lock.
+- Record numbers come from `recordNumber_` and uploads from `saveAttachments_`
+  in `Shared.gs`.
+- Work Log status values: blank (or legacy `ACTIVE`) means unpaid; `PAID`, `SPAM`
+  and `DELETED` are set by staff. Keep the column order in `HEADERS` and
+  `ISSUE_HEADERS`; add new columns at the end only.
+- Issue statuses: OPEN → ASSIGNED (admin) → RESOLVED (assignee) → COMPLETE
+  (admin); admins can close at any time, which moves the row to `<year> Closed`.
 - Web-app requests cannot show an authorization prompt. When code starts using
   a new Google service or scope, tell the user to run a function such as
   `testAttachmentUpload` in the editor once to authorize, then redeploy.
