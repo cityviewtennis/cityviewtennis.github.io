@@ -48,6 +48,6 @@ wsl.exe -d Ubuntu -- bash -c 'source ~/.nvm/nvm.sh && cd ~/go/cityviewtennis.git
 - Work on the `webapps` branch. To release: confirm `origin/main` is an ancestor
   of `HEAD`, then `git push origin webapps webapps:main`. Pushing `main` runs the
   Pages deployment.
-- Changes under `apps-script/` are not deployed by GitHub Actions; the Apps
-  Script project must be updated and redeployed separately.
+- Changes under `apps-script/` are not deployed by GitHub Actions; publish them
+  with the `deploy-apps-script` skill (clasp).
 - Commit messages: short imperative summary line.

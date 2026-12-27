@@ -21,11 +21,20 @@ set the following Script Properties:
 - `FIREBASE_API_KEY`
 - `FIREBASE_PROJECT_ID`
 
-Copy `apps-script/Code.gs` into the project and deploy it as a web app,
-executing as the owner and allowing access to anyone. Deploy a new version
-after changing the script. The owner must authorize the requested Google
-permissions. Sign in to the local app and use **Check connection** before
-testing with a dummy log.
+Deploy it as a web app, executing as the owner and allowing access to anyone
+(these settings are in `apps-script/appsscript.json`). The owner must authorize
+the requested Google permissions. Sign in to the local app and use **Check
+connection** before testing with a dummy log.
+
+After changing the script, publish it with [clasp](https://github.com/google/clasp)
+from `apps-script/` (`.clasp.json` links the project; `.claspignore` uploads only
+`Code.gs` and `appsscript.json`): `clasp push`, `clasp create-version "<note>"`,
+then `clasp update-deployment <production deployment ID> -V <version>`, which keeps
+the `/exec` URL. The full checklist is in
+`.github/skills/deploy-apps-script/SKILL.md`. One-time setup: install
+`@google/clasp` globally, enable the Apps Script API at
+<https://script.google.com/home/usersettings>, and sign in with
+`clasp login --creds <desktop OAuth client JSON>`.
 
 Web app requests can't prompt for authorization. After changing the script,
 select `testAttachmentUpload` in the editor and click **Run**; approve any

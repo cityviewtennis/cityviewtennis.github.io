@@ -25,8 +25,9 @@ applyTo: "**/apps-script/**"
 - Web-app requests cannot show an authorization prompt. When code starts using
   a new Google service or scope, tell the user to run a function such as
   `testAttachmentUpload` in the editor once to authorize, then redeploy.
-- Redeploy by updating the existing deployment (Manage deployments → Edit → New
-  version) so the `/exec` URL stays the same; never create a new deployment.
+- Redeploy with the `deploy-apps-script` skill (clasp), which updates the
+  existing production deployment so the `/exec` URL stays the same; never create
+  a new deployment.
 
 ## Tests
 - Tests load `Code.gs` into a `node:vm` context with mocked Apps Script services:
