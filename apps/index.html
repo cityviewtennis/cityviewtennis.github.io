@@ -4,70 +4,138 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="theme-color" content="#0b5d14">
-		<meta name="description" content="City View Tennis Club member tools: report club issues and log student helper hours.">
-		<title>City View Tennis Club · Member tools</title>
+		<meta name="description" content="City View Tennis Club Operations Hub: report club issues, follow tasks and log helper hours.">
+		<title>Operations Hub · City View Tennis Club</title>
 		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
 		<link rel="apple-touch-icon" href="/icon-180.png">
 		<style>
+			:root {
+				--green: #0b5d14;
+				--green-dark: #084a10;
+				--green-tint: #e7f2e8;
+				--amber: #8a5a00;
+				--amber-tint: #fff3d6;
+				--blue: #1d4ed8;
+				--blue-tint: #e8effd;
+				--text: #1f2933;
+				--muted: #5f6b76;
+				--border: #d6dbe0;
+			}
 			*, *::before, *::after { box-sizing: border-box; }
 			body {
 				margin: 0;
-				padding: 2rem 1rem 3rem;
 				font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 				line-height: 1.5;
-				color: #1f2933;
-				background: linear-gradient(180deg, #f3f5f4 0%, #e7f2e8 100%);
+				color: var(--text);
+				background: #f3f5f4;
 				min-height: 100vh;
 			}
 			h1, h2, h3, p, ol, ul { margin: 0; }
-			.intro { display: grid; justify-items: center; gap: 0.75rem; text-align: center; }
+			a { color: var(--green); }
+
+			.hero {
+				display: grid;
+				justify-items: center;
+				gap: 0.6rem;
+				padding: 2.25rem 1rem 2rem;
+				text-align: center;
+				color: #fff;
+				background: linear-gradient(160deg, #0b5d14 0%, #12771d 100%);
+			}
 			.logo {
-				width: min(40vw, 160px);
+				width: min(32vw, 128px);
 				height: auto;
 				border-radius: 50%;
 				background: #fff;
-				box-shadow: 0 8px 24px rgb(11 93 20 / 18%);
+				box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
 			}
-			h1 { font-size: 1.6rem; color: #0b5d14; }
-			.lead { max-width: 34rem; color: #5f6b76; }
-			.apps {
+			.club-name { font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+			.hero h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.15; }
+			.tagline { font-size: clamp(1.1rem, 3.5vw, 1.35rem); font-weight: 600; }
+			.lead { max-width: 36rem; opacity: 0.9; }
+
+			.content { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.5rem 0 2.5rem; }
+
+			.flow {
 				display: grid;
-				gap: 1.25rem;
-				width: min(100%, 60rem);
-				margin: 2rem auto 0;
+				gap: 0.5rem;
+				padding: 0;
+				list-style: none;
+				counter-reset: flow;
 			}
-			@media (min-width: 760px) { .apps { grid-template-columns: 1fr 1fr; } }
+			@media (min-width: 720px) { .flow { grid-template-columns: repeat(3, 1fr); } }
+			.flow li {
+				counter-increment: flow;
+				display: flex;
+				align-items: center;
+				gap: 0.7rem;
+				padding: 0.7rem 0.9rem;
+				background: #fff;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				font-size: 0.95rem;
+			}
+			.flow li::before {
+				content: counter(flow);
+				flex: none;
+				display: grid;
+				place-items: center;
+				width: 2rem;
+				height: 2rem;
+				font-weight: 700;
+				color: #fff;
+				background: var(--green);
+				border-radius: 50%;
+			}
+
+			.sign-in-note {
+				margin-top: 1rem;
+				padding: 0.8rem 1rem;
+				background: var(--blue-tint);
+				border-left: 4px solid var(--blue);
+				border-radius: 10px;
+				font-size: 0.95rem;
+			}
+
+			.apps { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+			@media (min-width: 760px) { .apps { grid-template-columns: repeat(2, 1fr); } }
+			@media (min-width: 1100px) { .apps { grid-template-columns: repeat(3, 1fr); } }
 			.app-card {
 				display: flex;
 				flex-direction: column;
 				gap: 0.9rem;
 				padding: 1.4rem 1.25rem;
 				background: #fff;
-				border: 1px solid #d6dbe0;
+				border: 1px solid var(--border);
+				border-top: 5px solid var(--green);
 				border-radius: 14px;
 				box-shadow: 0 4px 14px rgb(31 41 51 / 6%);
 			}
-			.app-card h2 { font-size: 1.3rem; color: #0b5d14; }
-			.audience {
-				align-self: flex-start;
+			.app-card-soon { border-top-color: var(--blue); }
+			.app-card-helpers { border-top-color: var(--amber); }
+			.app-card h2 { font-size: 1.3rem; color: var(--green); }
+			.app-card h3 { font-size: 0.95rem; }
+			.app-card ul, .app-card ol { padding-left: 1.25rem; display: grid; gap: 0.3rem; }
+			.badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+			.badge {
 				padding: 0.15rem 0.7rem;
 				font-size: 0.8rem;
 				font-weight: 700;
 				border-radius: 999px;
-				background: #e7f2e8;
-				color: #084a10;
+				background: var(--green-tint);
+				color: var(--green-dark);
 			}
-			.audience-limited { background: #fff3d6; color: #8a5a00; }
-			.app-card h3 { font-size: 0.95rem; }
-			.app-card ul, .app-card ol { padding-left: 1.25rem; display: grid; gap: 0.3rem; }
+			.badge-soon { background: var(--blue-tint); color: var(--blue); }
+			.badge-helpers { background: var(--amber-tint); color: var(--amber); }
 			.note {
 				padding: 0.7rem 0.85rem;
 				font-size: 0.9rem;
 				border-radius: 10px;
-				background: #f3f5f4;
-				border-left: 4px solid #0b5d14;
+				background: #fff8e6;
+				border-left: 4px solid var(--amber);
 			}
-			.note-limited { background: #fff8e6; border-left-color: #8a5a00; }
+			.note h3 { margin-bottom: 0.2rem; }
+			.muted { color: var(--muted); font-size: 0.9rem; }
 			.app-link {
 				display: flex;
 				align-items: center;
@@ -78,83 +146,128 @@
 				font-size: 1.05rem;
 				font-weight: 600;
 				color: #fff;
-				background: #0b5d14;
+				background: var(--green);
+				border: 1px solid var(--green);
 				border-radius: 10px;
 				text-decoration: none;
 			}
-			.app-link:hover { background: #084a10; }
+			.app-link:hover { background: var(--green-dark); }
 			.app-link:focus-visible { outline: 3px solid rgb(11 93 20 / 35%); outline-offset: 2px; }
-			.app-link-secondary { color: #0b5d14; background: #fff; border: 1px solid #0b5d14; }
-			.app-link-secondary:hover { background: #e7f2e8; }
-			.muted { color: #5f6b76; font-size: 0.9rem; }
-			.club-links {
-				display: flex;
-				flex-wrap: wrap;
-				justify-content: center;
-				gap: 0.5rem 1.5rem;
-				margin-top: 2rem;
+			.app-link-secondary { color: var(--green); background: #fff; }
+			.app-link-secondary:hover { background: var(--green-tint); }
+			.app-link-disabled { color: var(--muted); background: #eef0f2; border-color: var(--border); cursor: default; }
+
+			.site-footer {
+				display: grid;
+				justify-items: center;
+				gap: 0.75rem;
+				padding: 1.5rem 1rem 2rem;
+				text-align: center;
+				border-top: 1px solid var(--border);
+				background: #fff;
 			}
-			.club-links a { color: #0b5d14; font-weight: 600; }
+			.club-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
+			.club-links a { font-weight: 600; }
 		</style>
 	</head>
 	<body>
-		<header class="intro">
-			<img src="/logo-480.png" alt="City View Tennis Club logo" class="logo" width="160" height="160">
-			<h1>City View Tennis Club</h1>
-			<p class="lead">Member tools for keeping the club running smoothly. Choose a tool below.</p>
+		<header class="hero">
+			<img src="/logo-480.png" alt="City View Tennis Club logo" class="logo" width="128" height="128">
+			<p class="club-name">City View Tennis Club</p>
+			<h1>Operations Hub</h1>
+			<p class="tagline">Keeping the club running smoothly</p>
+			<p class="lead">Simple tools for members, volunteers and student helpers to look after our courts and clubhouse together.</p>
 		</header>
 
-		<main class="apps">
-			<section class="app-card" aria-labelledby="issues-title">
-				<span class="audience">For all members</span>
-				<h2 id="issues-title">Issue Tracker</h2>
-				<p>Noticed something that needs attention? Please tell us. Reports help us fix problems quickly and keep the club safe and welcoming.</p>
-				<div>
-					<h3>What to report</h3>
-					<ul>
-						<li><strong>Facilities:</strong> courts, nets, lights, fences, gates and locks, clubhouse, washrooms</li>
-						<li><strong>Equipment:</strong> anything broken, missing or unsafe</li>
-						<li><strong>Operations:</strong> bookings, schedules, cleanliness, safety concerns or suggestions</li>
-					</ul>
-				</div>
-				<div>
-					<h3>How it works</h3>
-					<ol>
-						<li><strong>Sign in.</strong> “Continue with Google” is easiest, and your Google email lets us send you updates.</li>
-						<li><strong>Report the issue.</strong> Add when you noticed it, describe what and where, and attach up to 3 photos or files.</li>
-						<li><strong>Follow it.</strong> See your issues under “My issues”. We’ll email you when it’s resolved or closed.</li>
-					</ol>
-				</div>
-				<p class="note">A sign-in is required so club admins can follow up with you. Your email is only visible to club admins. Each member can report up to 5 issues a day.</p>
-				<a class="app-link" href="/issues/">Report an issue</a>
-			</section>
+		<main class="content">
+			<ol class="flow" aria-label="How the tools work together">
+				<li><span><strong>Spot it:</strong> any member reports an issue.</span></li>
+				<li><span><strong>Fix it:</strong> the club turns it into a task for a volunteer or student helper.</span></li>
+				<li><span><strong>Log it:</strong> helpers record the time they spent.</span></li>
+			</ol>
 
-			<section class="app-card" aria-labelledby="work-log-title">
-				<span class="audience audience-limited">Paid student helpers only</span>
-				<h2 id="work-log-title">Work Log</h2>
-				<p>Record the hours you work for the club so they can be reviewed and paid: the date, start and end times, what you did and who supervised you.</p>
-				<div class="note note-limited">
-					<h3>Before your first shift</h3>
-					<p>Your onboarding checklist must be complete before hours can be paid, including the federal <strong>TD1</strong> Personal Tax Credits Return and any other forms the club asks for. Ask the club coordinator if you’re not sure what’s missing.</p>
-				</div>
-				<div>
-					<h3>How it works</h3>
-					<ol>
-						<li>Sign in with the account you gave the club.</li>
-						<li>Log each shift within 14 days, in 5-minute steps, with a photo if helpful.</li>
-						<li>Check “My logs” to see which shifts have been paid.</li>
-					</ol>
-				</div>
-				<p class="muted">Volunteers and members don’t need to use the Work Log.</p>
-				<a class="app-link app-link-secondary" href="/work-log/">Open Work Log</a>
-			</section>
+			<p class="sign-in-note"><strong>Sign-in required for all tools.</strong> Use “Continue with Google” (easiest) or email and password. Signing in lets the club follow up with you and send you email updates. Your email is only visible to club admins.</p>
+
+			<div class="apps">
+				<section class="app-card" aria-labelledby="issues-title">
+					<div class="badges"><span class="badge">For all members</span></div>
+					<h2 id="issues-title">Issue Tracker</h2>
+					<p>Noticed something that needs attention? Please tell us. Every report helps us fix problems quickly and keep the club safe and welcoming.</p>
+					<div>
+						<h3>What to report</h3>
+						<ul>
+							<li><strong>Facilities:</strong> courts, nets, lights, fences, gates and locks, clubhouse, washrooms</li>
+							<li><strong>Equipment:</strong> anything broken, missing or unsafe</li>
+							<li><strong>Operations:</strong> bookings, schedules, cleanliness, safety concerns or suggestions</li>
+						</ul>
+					</div>
+					<div>
+						<h3>How it works</h3>
+						<ol>
+							<li>Sign in, then describe what and where, and when you noticed it.</li>
+							<li>Attach up to 3 photos or files. They really help.</li>
+							<li>Follow it under “My issues”. We’ll email you when it’s resolved or closed.</li>
+						</ol>
+					</div>
+					<p class="muted">Up to 5 reports a day per member.</p>
+					<a class="app-link" href="/issues/">Report an issue</a>
+				</section>
+
+				<section class="app-card app-card-soon" aria-labelledby="tasks-title">
+					<div class="badges">
+						<span class="badge badge-soon">Coming soon</span>
+						<span class="badge">Volunteers &amp; student helpers</span>
+					</div>
+					<h2 id="tasks-title">Task Tracker</h2>
+					<p>This is where reported issues get fixed. Club admins turn issues and other club jobs into tasks and assign them to a volunteer or student helper who has offered to help.</p>
+					<div>
+						<h3>Do I need it?</h3>
+						<ul>
+							<li><strong>Most members:</strong> no. You’ll see progress on your own reports in the Issue Tracker.</li>
+							<li><strong>Volunteers and helpers:</strong> only when a task is assigned to you. You’ll get an email with a link.</li>
+						</ul>
+					</div>
+					<div>
+						<h3>How it will work</h3>
+						<ol>
+							<li>Open the task from your email and sign in.</li>
+							<li>Check the details and photos, then do the job.</li>
+							<li>Mark it done with a note or photo, and log your time in the Work Log.</li>
+						</ol>
+					</div>
+					<p class="muted">Interested in helping out? Email us at <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>.</p>
+					<span class="app-link app-link-disabled" aria-disabled="true">Coming soon</span>
+				</section>
+
+				<section class="app-card app-card-helpers" aria-labelledby="work-log-title">
+					<div class="badges"><span class="badge badge-helpers">Student helpers &amp; volunteers</span></div>
+					<h2 id="work-log-title">Work Log</h2>
+					<p>Record the time you spend working for the club: the date, start and end times, what you did and who supervised you. You can also use it to note work you did or something you noticed that isn’t an issue to report.</p>
+					<div class="note">
+						<h3>Paid student helpers: before your first shift</h3>
+						<p>Your onboarding checklist must be complete before hours can be paid, including the federal <strong>TD1</strong> Personal Tax Credits Return and any other forms the club asks for. Ask the club coordinator if you’re not sure what’s missing.</p>
+					</div>
+					<div>
+						<h3>How it works</h3>
+						<ol>
+							<li>Sign in with the account you gave the club.</li>
+							<li>Log each shift within 14 days, in 5-minute steps, with a photo if helpful.</li>
+							<li>Check “My logs” to see your shifts and which have been paid.</li>
+						</ol>
+					</div>
+					<p class="muted">Volunteers are welcome to log their time too. It helps the club see and thank everyone who pitches in.</p>
+					<a class="app-link app-link-secondary" href="/work-log/">Open Work Log</a>
+				</section>
+			</div>
 		</main>
 
-		<footer>
+		<footer class="site-footer">
 			<nav class="club-links" aria-label="Club links">
 				<a href="https://www.cityviewtennis.ca">Club website</a>
 				<a href="https://apps.courtreserve.com">Book a court (CourtReserve)</a>
+				<a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>
 			</nav>
+			<p class="muted">Questions or ideas? Email us any time.</p>
 		</footer>
 	</body>
 </html>
