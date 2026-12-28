@@ -218,9 +218,10 @@ Signed-in visitors see a dashboard on the splash page in place of the
 - **Unpaid work logs**, your own, with total hours. Shown only when there are
   some.
 
-When every count is zero, a short explanation of the dashboard is shown
-instead. A sheet that can't be read gives no count rather than failing the rest
-(`hub/dashboard.js`).
+When every count loads as zero, a short explanation of the dashboard is shown
+instead. A sheet that can't be read gives no count rather than failing the rest,
+and then the dashboard says some counts couldn't be loaded instead of "all
+caught up" (`hub/dashboard.js`).
 
 ## Checks
 

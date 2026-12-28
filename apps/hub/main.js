@@ -29,6 +29,8 @@ function show(view) {
 	empty.hidden = !view.empty;
 	if (view.failed) lead.textContent = 'We couldn\u2019t load your dashboard right now. Open an app below to continue.';
 	else if (view.empty) lead.textContent = 'Nothing needs your attention right now.';
+	else if (view.partial && !view.tiles.length) lead.textContent = 'Part of your dashboard couldn\u2019t be loaded right now. Open an app below to check.';
+	else if (view.partial) lead.textContent = 'Here\u2019s what\u2019s waiting for you. Some counts couldn\u2019t be loaded right now.';
 	else lead.textContent = 'Here\u2019s what\u2019s waiting for you. Tap a box to open it.';
 	for (const { id, count, label, detail } of view.tiles) {
 		const tile = tiles[id];

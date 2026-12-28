@@ -17,8 +17,15 @@ test('shows pending issues, plus tasks and unpaid logs only when there are some'
 });
 
 test('all zero shows the explanation; nothing readable reports a failure', () => {
-	assert.deepEqual(dashboardView(base), { tiles: [], empty: true, failed: false, note: '' });
+	assert.deepEqual(dashboardView(base), { tiles: [], empty: true, failed: false, partial: false, note: '' });
 	const failed = dashboardView({ ...base, issues: null, tasks: null, unpaidLogs: null, emailVerified: false });
 	assert.equal(failed.failed, true);
 	assert.match(failed.note, /Verify your email/);
+});
+
+test('an unreadable count is never reported as all caught up', () => {
+	const noIssues = dashboardView({ ...base, issues: null });
+	assert.deepEqual([noIssues.empty, noIssues.failed, noIssues.partial, noIssues.tiles.length], [false, false, true, 0]);
+	const noLogs = dashboardView({ ...base, unpaidLogs: undefined });
+	assert.deepEqual([noLogs.empty, noLogs.partial, noLogs.tiles.map(({ id }) => id)], [false, true, ['issues']]);
 });

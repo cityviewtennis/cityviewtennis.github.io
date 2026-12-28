@@ -8,10 +8,13 @@ function hours(minutes) {
 // Turns the backend counts into tiles. A null count means that sheet couldn't be read.
 export function dashboardView(result) {
 	const { isAdmin, emailVerified, issues, tasks, unpaidLogs, unpaidMinutes } = result;
-	const counts = [issues, tasks, unpaidLogs].filter((count) => count !== null && count !== undefined);
+	const all = [issues, tasks, unpaidLogs];
+	const counts = all.filter(Number.isInteger);
+	const partial = counts.length < all.length;
 	const note = emailVerified ? '' : 'Verify your email to see tasks and issues assigned to you. Open any app to send the verification email.';
-	if (!counts.length) return { tiles: [], empty: false, failed: true, note };
-	if (counts.every((count) => count === 0)) return { tiles: [], empty: true, failed: false, note };
+	if (!counts.length) return { tiles: [], empty: false, failed: true, partial: false, note };
+	// "All caught up" only when every count loaded; a missing one could hide pending work.
+	if (!partial && counts.every((count) => count === 0)) return { tiles: [], empty: true, failed: false, partial: false, note };
 
 	const tiles = [];
 	if (Number.isInteger(issues)) {
@@ -36,5 +39,5 @@ export function dashboardView(result) {
 		});
 	}
 	for (const tile of tiles) tile.label = tile.label.charAt(0).toUpperCase() + tile.label.slice(1);
-	return { tiles, empty: false, failed: false, note };
+	return { tiles, empty: false, failed: false, partial, note };
 }
