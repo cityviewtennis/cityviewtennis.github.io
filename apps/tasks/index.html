@@ -132,6 +132,26 @@
 					</form>
 				</section>
 
+				<section id="gantt-card" class="card" hidden>
+					<h2>Schedule</h2>
+					<p class="muted small">Planned dates for each task. A main task’s dark bar spans its subtasks. Tap a bar to jump to the task.</p>
+					<label class="check-item gantt-toggle">
+						<input id="gantt-include-done" type="checkbox">
+						<span>Show completed and cancelled tasks</span>
+					</label>
+					<div id="gantt" class="gantt"></div>
+					<p id="gantt-empty" class="muted small" hidden>No open tasks to show.</p>
+					<ul class="gantt-legend" aria-label="Legend">
+						<li><span class="gantt-swatch gantt-pending"></span>Pending</li>
+						<li><span class="gantt-swatch gantt-started"></span>Started</li>
+						<li><span class="gantt-swatch gantt-completed"></span>Completed</li>
+						<li><span class="gantt-swatch gantt-cancelled"></span>Cancelled</li>
+						<li><span class="gantt-swatch gantt-summary-swatch"></span>Main task with subtasks</li>
+						<li><span class="gantt-swatch gantt-overdue-swatch"></span>Overdue</li>
+						<li><span class="gantt-swatch gantt-today-swatch"></span>Today</li>
+					</ul>
+				</section>
+
 				<section class="card">
 					<h2 id="tasks-title">My tasks</h2>
 					<p id="tasks-hint" class="muted small">Tasks assigned to you.</p>

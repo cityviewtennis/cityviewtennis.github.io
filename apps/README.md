@@ -193,8 +193,17 @@ tasks**, newest first, with subtasks under their main task.
   Completed At) for each linked issue, and shown on that issue's card to its
   reporter. The issue's status doesn't change.
 
-Next step: a **Gantt chart** from the estimated dates, where a main task's bar
-spans its subtasks.
+### Schedule (Gantt chart)
+
+The **Schedule** card draws the tasks the viewer can see from their estimated
+start and complete dates (no backend call of its own). A main task with
+subtasks gets a dark summary bar spanning its own dates and its subtasks';
+subtasks are indented below it. Bars are coloured by status, open tasks past
+their estimated complete date are outlined in red, and a red line marks today.
+Completed and cancelled tasks are hidden unless "Show completed and cancelled
+tasks" is ticked. The task column stays fixed while the timeline scrolls
+sideways, the scale adapts to the date range, and tapping a bar jumps to the
+task in the list. The date logic is in `tasks/src/gantt.js`.
 
 ## Checks
 

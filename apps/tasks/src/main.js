@@ -4,6 +4,7 @@ import { requestBackend } from '../../shared/backend.js';
 import { element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
 import { auth } from '../../shared/firebase.js';
 import { formatDate, toTime, torontoNow } from '../../shared/toronto-time.js';
+import { renderGantt } from './gantt-view.js';
 import { checkTaskDates, issueLabel, nestTasks } from './task-list.js';
 import '../../shared/styles.css';
 
@@ -29,6 +30,10 @@ const tasksTitle = document.querySelector('#tasks-title');
 const tasksHint = document.querySelector('#tasks-hint');
 const taskList = document.querySelector('#task-list');
 const taskListMessage = document.querySelector('#task-list-message');
+const ganttCard = document.querySelector('#gantt-card');
+const ganttBox = document.querySelector('#gantt');
+const ganttEmpty = document.querySelector('#gantt-empty');
+const ganttIncludeDone = document.querySelector('#gantt-include-done');
 
 const teamCard = document.querySelector('#team-card');
 const teamHint = document.querySelector('#team-hint');
@@ -232,8 +237,31 @@ async function runTaskAction(user, button, action, data, done) {
 	}
 }
 
+function focusTask(task) {
+	const card = document.getElementById(`task-${task.number}`);
+	if (!card) return;
+	card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	card.classList.add('task-flash');
+	setTimeout(() => card.classList.remove('task-flash'), 1600);
+}
+
+function updateGantt() {
+	ganttCard.hidden = state.tasks.length === 0;
+	const shown = renderGantt(ganttBox, state.tasks, {
+		today: torontoNow().date,
+		includeDone: ganttIncludeDone.checked,
+		statusLabel: (status) => STATUS_LABELS[status] ?? status,
+		onSelect: focusTask,
+	});
+	ganttBox.hidden = shown === 0;
+	ganttEmpty.hidden = shown > 0;
+}
+
+ganttIncludeDone.addEventListener('change', updateGantt);
+
 function renderTask(user, task) {
 	const card = element('article', 'log-card');
+	card.id = `task-${task.number}`;
 	const header = element('div', 'log-header');
 	const heading = element('div');
 	heading.append(element('p', 'muted small', task.number), element('p', 'task-title', task.title));
@@ -325,6 +353,7 @@ async function loadTasks(user) {
 		}
 		setMessage(taskListMessage, result.tasks.length ? '' : 'No tasks yet.');
 		taskList.replaceChildren(...nestTasks(result.tasks).map((group) => renderGroup(user, group)));
+		updateGantt();
 	} catch (error) {
 		if (auth.currentUser?.uid === user.uid) {
 			setMessage(taskListMessage, errorMessage(error, 'Could not load tasks.'), 'error');
@@ -502,6 +531,8 @@ setupAccount({
 		setMessage(taskMessage, '');
 		taskList.replaceChildren();
 		setMessage(taskListMessage, '');
+		ganttCard.hidden = true;
+		ganttBox.replaceChildren();
 		tasksTitle.textContent = 'My tasks';
 		teamCard.hidden = true;
 		teamForm.reset();
