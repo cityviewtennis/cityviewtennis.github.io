@@ -140,7 +140,7 @@
 			.app-card-soon h2 .icon { color: var(--blue); }
 			.app-card-helpers h2 .icon { color: var(--amber); }
 
-			.sign-in-panel {
+			.sign-in-panel, .dashboard {
 				display: grid;
 				gap: 0.9rem;
 				margin-top: 1.25rem;
@@ -150,12 +150,13 @@
 				border-radius: 14px;
 				box-shadow: 0 4px 14px rgb(11 93 20 / 10%);
 			}
+			.sign-in-panel[hidden] { display: none; }
 			@media (min-width: 760px) {
 				.sign-in-panel { grid-template-columns: 1fr 1.4fr; align-items: center; column-gap: 2rem; }
 				.sign-in-why { grid-column: 1 / -1; }
 			}
-			.sign-in-head h2 { font-size: 1.35rem; color: var(--green); }
-			.sign-in-head p { margin-top: 0.25rem; }
+			.sign-in-head h2, .dashboard-head h2 { font-size: 1.35rem; color: var(--green); }
+			.sign-in-head p, .dashboard-head p { margin-top: 0.25rem; }
 			.providers { display: grid; gap: 0.4rem; }
 			.providers-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 			.provider-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.35rem; padding: 0; list-style: none; }
@@ -174,6 +175,30 @@
 			.provider-logo { width: 1.4rem; height: 1.4rem; flex: none; }
 			.provider-logo.icon { color: var(--green); }
 			.provider-soon { padding: 0.3rem 0.75rem; font-size: 0.85rem; color: var(--muted); border-style: dashed; }
+
+			.dashboard[hidden], .stat[hidden], .dashboard-empty[hidden], .dashboard-note[hidden] { display: none; }
+			.dashboard-empty { display: grid; gap: 0.5rem; }
+			.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
+			.stat {
+				display: grid;
+				gap: 0.15rem;
+				padding: 0.8rem 1rem;
+				color: inherit;
+				text-decoration: none;
+				background: var(--green-tint);
+				border: 1px solid var(--green);
+				border-radius: 12px;
+			}
+			.stat:hover, .stat:focus-visible { background: #fff; }
+			.stat-count { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--green); }
+			.stat-label { font-size: 0.9rem; font-weight: 600; }
+			.stat-label small { display: block; font-weight: 400; color: var(--muted); }
+			.dashboard-note { font-size: 0.85rem; color: var(--muted); }
+			@media (max-width: 559px) {
+				.stats { grid-template-columns: 1fr; gap: 0.5rem; }
+				.stat { grid-template-columns: auto 1fr; column-gap: 0.9rem; align-items: center; padding: 0.55rem 0.9rem; }
+				.stat-count { font-size: 1.75rem; min-width: 1.2em; text-align: center; }
+			}
 			.sign-in-why { font-size: 0.9rem; color: var(--muted); }
 			.pitch { font-size: 1.05rem; font-weight: 600; }
 			.quick-list { display: grid; gap: 0.35rem; padding: 0; list-style: none; }
@@ -342,6 +367,37 @@
 				<p class="sign-in-why">Why sign in? So the club can follow up with you and email you updates. Only club admins see your email.</p>
 			</section>
 
+			<section class="dashboard" id="dashboard" aria-labelledby="dashboard-title" aria-live="polite" hidden>
+				<div class="dashboard-head">
+					<h2 id="dashboard-title">Welcome back</h2>
+					<p id="dashboard-lead">Checking what&rsquo;s waiting for you&hellip;</p>
+				</div>
+				<div class="stats" id="dashboard-stats">
+					<a class="stat" id="stat-issues" href="/issues/" hidden>
+						<span class="stat-count"></span>
+						<span class="stat-label"></span>
+					</a>
+					<a class="stat" id="stat-tasks" href="/tasks/" hidden>
+						<span class="stat-count"></span>
+						<span class="stat-label"></span>
+					</a>
+					<a class="stat" id="stat-logs" href="/work-log/" hidden>
+						<span class="stat-count"></span>
+						<span class="stat-label"></span>
+					</a>
+				</div>
+				<div class="dashboard-empty" id="dashboard-empty" hidden>
+					<p><strong>You&rsquo;re all caught up.</strong> This dashboard shows what needs your attention:</p>
+					<ul class="quick-list">
+						<li>Pending issues you reported or were asked to fix</li>
+						<li>Tasks assigned to you</li>
+						<li>Work logs waiting to be paid</li>
+					</ul>
+					<p>Spot something at the club? <a href="/issues/">Report an issue</a> and it will show up here.</p>
+				</div>
+				<p class="dashboard-note" id="dashboard-note" hidden></p>
+			</section>
+
 			<div class="apps">
 				<section class="app-card" aria-labelledby="issues-title">
 					<div class="badges"><span class="badge">For all members</span></div>
@@ -451,5 +507,6 @@
 			</nav>
 			<p class="muted">Questions or ideas? Email us any time.</p>
 		</footer>
+		<script type="module" src="/hub/main.js"></script>
 	</body>
 </html>

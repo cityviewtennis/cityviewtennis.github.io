@@ -205,6 +205,23 @@ tasks" is ticked. The task column stays fixed while the timeline scrolls
 sideways, the scale adapts to the date range, and tapping a bar jumps to the
 task in the list. The date logic is in `tasks/src/gantt.js`.
 
+## Hub dashboard
+
+Signed-in visitors see a dashboard on the splash page in place of the
+"Signing in takes one tap" panel (`hub/main.js`). One `dashboard` backend call
+(`apps-script/Dashboard.gs`) returns three counts:
+
+- **Pending issues** (Open or Assigned): club-wide for admins, otherwise the
+  ones you reported or that are assigned to you. Always shown.
+- **Open tasks** (not completed or cancelled): club-wide for admins, otherwise
+  the ones assigned to you. Shown only when there are some.
+- **Unpaid work logs**, your own, with total hours. Shown only when there are
+  some.
+
+When every count is zero, a short explanation of the dashboard is shown
+instead. A sheet that can't be read gives no count rather than failing the rest
+(`hub/dashboard.js`).
+
 ## Checks
 
 Run `npm test` for the local backend and response tests, and `npm run build`

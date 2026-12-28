@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createContext } from 'node:vm';
+import { createContext, runInContext } from 'node:vm';
 import test from 'node:test';
 import { loadAppsScript } from './load-apps-script.js';
 
@@ -210,6 +210,33 @@ test('admins see all tasks grouped, newest first; assignees see theirs; others s
 	assert.equal(mine.tasks[1].canAddSubtask, true);
 	assert.equal(mine.issues, undefined);
 	assert.deepEqual(app.list(stranger).tasks, []);
+});
+
+test('the hub dashboard counts pending issues, open tasks and unpaid work logs for each viewer', () => {
+	const app = setup();
+	app.report(1, 'Court 3 net is torn near the post.');
+	app.report(2, 'Gate latch is loose.');
+	app.create({ n: 1, assigneeEmail: 'helper@example.test' });
+	app.create({ n: 2, assigneeEmail: 'helper@example.test' });
+	app.complete('TT-2027-00002-00');
+	app.create({ n: 3 });
+	const { HEADERS, LOG } = runInContext('({ HEADERS, LOG })', app.c);
+	const log = (uid, status, minutes) => Object.assign(new Array(HEADERS.length).fill(''), {
+		[LOG.id]: `log-${uid}-${minutes}`, [LOG.uid]: uid, [LOG.status]: status, [LOG.minutes]: minutes,
+	});
+	const rows = [HEADERS, log('helper-1', '', 90), log('helper-1', 'ACTIVE', 30), log('helper-1', 'PAID', 60), log('admin-1', '', 45)];
+	app.books.worklog = { getSheets: () => [{ getName: () => '2027', getDataRange: () => ({ getValues: () => rows }) }] };
+	const dashboard = (actor, extra = {}) => JSON.parse(JSON.stringify(app.c.dashboard_(actor, { ...config, ...extra })));
+
+	assert.deepEqual(dashboard(admin), {
+		isAdmin: true, emailVerified: true, issues: 2, tasks: 2, unpaidLogs: null, unpaidMinutes: null,
+	});
+	assert.deepEqual(dashboard(helper, { spreadsheetId: 'worklog' }), {
+		isAdmin: false, emailVerified: true, issues: 0, tasks: 1, unpaidLogs: 2, unpaidMinutes: 120,
+	});
+	assert.equal(dashboard(stranger).issues, 2, 'reporters count their own pending issues');
+	assert.equal(dashboard({ ...helper, emailVerified: false }).tasks, 0, 'unverified emails match no tasks');
+	assert.equal(dashboard(admin, { tasksSpreadsheetId: 'missing' }).tasks, null, 'an unreadable sheet gives no count');
 });
 
 test('admins edit open tasks and cancelling a main task cancels its open subtasks', () => {

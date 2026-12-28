@@ -10,7 +10,7 @@ const DEFAULT_OWNER_EMAIL = 'cityviewtennis@gmail.com';
 // Each app's .gs file contributes its actions here.
 function actions_() {
 	return {
-		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(),
+		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(), ...dashboardActions_(),
 	};
 }
 
