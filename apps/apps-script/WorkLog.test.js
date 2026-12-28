@@ -251,7 +251,8 @@ test('only the verified owner can see grouped unpaid logs or mark them paid', ()
 	app.create(1, { workDate: '2026-12-01' });
 	app.sheets[0].rows[1][13] = 'ACTIVE';
 	app.setTime('2027-01-03T17:00:00Z');
-	app.create(2, { endTime: '10:00' });
+	const preview = `${'a'.repeat(59)}🎾`;
+	app.create(2, { endTime: '10:00', description: `${preview} not shown in the preview` });
 	app.create(3, { hourType: 'VOLUNTEER' });
 	app.create(4, {}, other);
 	app.create(5, {}, other);
@@ -272,12 +273,19 @@ test('only the verified owner can see grouped unpaid logs or mark them paid', ()
 	assert.deepEqual(Array.from(groups, (group) => [group.uid, group.minutes, Array.from(group.logs, (log) => log.id)]), [
 		[user.localId, 135, [id(2), id(1)]], [other.localId, 90, [id(4)]],
 	]);
+	const { date, startTime, minutes, description } = groups[0].logs[0];
+	assert.deepEqual({ date, startTime, minutes, description }, {
+		date: '2027-01-03', startTime: '09:15', minutes: 45, description: preview,
+	});
+	assert.equal(groups[0].logs[1].description, 'Clean courts');
 	assert.throws(() => actions.markLogsPaid({ ...request, logIds: [id(1)] }, ctx), /unpaid logs changed/);
 	assert.throws(() => actions.markLogsPaid({ ...request, logIds: [id(1), id(4)] }, ctx), /unpaid logs changed/);
 	assert.equal(app.sheets[0].rows[1][13], 'ACTIVE');
 	assert.equal(actions.markLogsPaid(request, ctx).marked, 2);
 	assert.equal(app.sheets[0].rows[1][13], 'PAID');
-	assert.equal(app.recent(user.localId).find((log) => log.id === id(2)).paid, true);
+	const paidLog = app.recent(user.localId).find((log) => log.id === id(2));
+	assert.equal(paidLog.paid, true);
+	assert.equal(paidLog.description, `${preview} not shown in the preview`);
 	assert.deepEqual(app.sheets[1].rows.slice(1).map((row) => row[13]), ['PAID', '', '', 'PAID', 'SPAM', 'DELETED']);
 	assert.deepEqual(Array.from(actions.listLogs({}, ctx).unpaidGroups, (group) => group.uid), [other.localId]);
 });

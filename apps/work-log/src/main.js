@@ -159,15 +159,15 @@ function renderUnpaidGroup(user, group) {
 	const label = group.email && group.email !== name ? `${name} (${group.email})` : name;
 	const count = group.logs.length;
 	const total = `${count} ${count === 1 ? 'log' : 'logs'}, ${group.minutes} min`;
-	const details = element('details');
+	const details = element('details', 'unpaid-group');
 	details.append(element('summary', '', `${label} — ${total}`));
-	const logs = element('ul', 'log-list');
+	const logs = element('ul', 'log-list small');
 	for (const log of group.logs) {
 		const item = element('li');
-		const date = formatDate(log.date);
+		const shift = [formatDate(log.date), log.startTime, `${log.minutes} min`].filter(Boolean).join(' · ');
 		item.append(
-			element('p', 'muted small', `${log.number ? `${log.number} · ` : ''}${date} · ${log.minutes} min`),
-			element('p', 'log-description', log.description),
+			element('span', 'muted', shift),
+			document.createTextNode(log.description ? ` — ${log.description}` : ''),
 		);
 		logs.append(item);
 	}

@@ -209,7 +209,8 @@ function unpaidWorkGroups_(rows) {
 		group.minutes += minutes;
 		group.logs.push({
 			id: String(values[LOG.id]), number: String(values[LOG.number] || ''),
-			date: String(values[LOG.workDate]), description: String(values[LOG.description]), minutes,
+			date: String(values[LOG.workDate]), startTime: String(values[LOG.startTime]), minutes,
+			description: [...String(values[LOG.description] ?? '')].slice(0, 60).join(''),
 		});
 	}
 	return [...groups.values()].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));

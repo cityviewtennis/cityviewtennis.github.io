@@ -90,8 +90,10 @@ dates, without duplicates and with newest submissions first.
 
 The verified club owner can open **Unpaid work by user** in Work Log to
 review all unpaid paid-hour logs across years, grouped by account with total
-minutes. After paying someone, use **Mark all as paid** on their group and
-confirm. This updates only that account's listed logs; it does not send money.
+minutes. Expand a group to see each log's date, start time, minutes, and the
+first 60 characters of its description. After paying someone, use **Mark all
+as paid** on their group and confirm. This updates only that account's listed
+logs; it does not send money.
 If the unpaid list changes before confirmation, review the refreshed list and
 try again. Other admins cannot use this view.
 
