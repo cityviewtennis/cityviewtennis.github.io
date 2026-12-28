@@ -140,14 +140,57 @@
 			.app-card-soon h2 .icon { color: var(--blue); }
 			.app-card-helpers h2 .icon { color: var(--amber); }
 
-			.sign-in-note {
-				margin-top: 1rem;
-				padding: 0.8rem 1rem;
-				background: var(--blue-tint);
-				border-left: 4px solid var(--blue);
-				border-radius: 10px;
-				font-size: 0.95rem;
+			.sign-in-panel {
+				display: grid;
+				gap: 0.9rem;
+				margin-top: 1.25rem;
+				padding: 1.2rem 1.25rem;
+				background: #fff;
+				border: 2px solid var(--green);
+				border-radius: 14px;
+				box-shadow: 0 4px 14px rgb(11 93 20 / 10%);
 			}
+			@media (min-width: 760px) {
+				.sign-in-panel { grid-template-columns: 1fr 1.4fr; align-items: center; column-gap: 2rem; }
+				.sign-in-why { grid-column: 1 / -1; }
+			}
+			.sign-in-head h2 { font-size: 1.35rem; color: var(--green); }
+			.sign-in-head p { margin-top: 0.25rem; }
+			.providers { display: grid; gap: 0.4rem; }
+			.providers-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+			.provider-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.35rem; padding: 0; list-style: none; }
+			.provider {
+				display: flex;
+				align-items: center;
+				gap: 0.55rem;
+				padding: 0.5rem 0.85rem;
+				border: 1px solid var(--border);
+				border-radius: 999px;
+				background: #fff;
+			}
+			.provider-main { border-color: var(--green); background: var(--green-tint); }
+			.provider > span { display: grid; line-height: 1.2; }
+			.provider-note { font-size: 0.78rem; color: var(--muted); }
+			.provider-logo { width: 1.4rem; height: 1.4rem; flex: none; }
+			.provider-logo.icon { color: var(--green); }
+			.provider-soon { padding: 0.3rem 0.75rem; font-size: 0.85rem; color: var(--muted); border-style: dashed; }
+			.sign-in-why { font-size: 0.9rem; color: var(--muted); }
+			.pitch { font-size: 1.05rem; font-weight: 600; }
+			.quick-list { display: grid; gap: 0.35rem; padding: 0; list-style: none; }
+			.quick-list li { position: relative; padding-left: 1.5rem; }
+			.quick-list li::before {
+				content: '';
+				position: absolute;
+				left: 0.2rem;
+				top: 0.45rem;
+				width: 0.7rem;
+				height: 0.4rem;
+				border-left: 2px solid var(--green);
+				border-bottom: 2px solid var(--green);
+				transform: rotate(-45deg);
+			}
+			.more summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--green); }
+			.more p { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
 
 			.apps { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
 			@media (min-width: 760px) { .apps { grid-template-columns: repeat(2, 1fr); } }
@@ -251,7 +294,7 @@
 				<p class="club-name">City View Tennis Club</p>
 				<h1>Operations Hub</h1>
 				<p class="tagline">Keeping the club running smoothly</p>
-				<p class="lead">Simple tools for members, volunteers and student helpers to look after our courts and clubhouse together.</p>
+				<p class="lead">Simple tools to look after our courts and clubhouse together.</p>
 			</div>
 		</header>
 
@@ -271,73 +314,83 @@
 				</a></li>
 			</ol>
 
-			<p class="sign-in-note"><strong>Sign-in required for all tools.</strong> Use “Continue with Google” (easiest) or email and password. Signing in lets the club follow up with you and send you email updates. Your email is only visible to club admins.</p>
+			<section class="sign-in-panel" aria-labelledby="sign-in-title">
+				<div class="sign-in-head">
+					<h2 id="sign-in-title">Signing in takes one tap</h2>
+					<p>Use your Google account: no new password to remember, nothing to fill in.</p>
+				</div>
+				<div class="providers">
+					<p class="providers-label">Ready now</p>
+					<ul class="provider-list">
+						<li class="provider provider-main">
+							<svg class="provider-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+							<span><strong>Google</strong><span class="provider-note">one tap, easiest</span></span>
+						</li>
+						<li class="provider">
+							<svg class="provider-logo icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+							<span><strong>Email</strong><span class="provider-note">if you don&rsquo;t use Google</span></span>
+						</li>
+					</ul>
+					<p class="providers-label">Coming soon</p>
+					<ul class="provider-list provider-list-soon">
+						<li class="provider provider-soon">Facebook</li>
+						<li class="provider provider-soon">Microsoft</li>
+						<li class="provider provider-soon">Apple</li>
+						<li class="provider provider-soon">Yahoo</li>
+					</ul>
+				</div>
+				<p class="sign-in-why">Why sign in? So the club can follow up with you and email you updates. Only club admins see your email.</p>
+			</section>
 
 			<div class="apps">
 				<section class="app-card" aria-labelledby="issues-title">
 					<div class="badges"><span class="badge">For all members</span></div>
 					<h2 id="issues-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>Issue Tracker</h2>
-					<p>Noticed something that needs attention? Please tell us. Every report helps us fix problems quickly and keep the club safe and welcoming.</p>
-					<div>
-						<h3>What to report</h3>
-						<ul>
-							<li><strong>Facilities:</strong> courts, nets, lights, fences, gates and locks, clubhouse, washrooms</li>
-							<li><strong>Equipment:</strong> anything broken, missing or unsafe</li>
-							<li><strong>Operations:</strong> bookings, schedules, cleanliness, safety concerns or suggestions</li>
-						</ul>
-					</div>
-					<div>
-						<h3>How it works</h3>
-						<ol>
-							<li>Sign in, then describe what and where, and when you noticed it.</li>
-							<li>Attach up to 3 photos or files. They really help.</li>
-							<li>Follow it under “My issues”. We’ll email you when it’s resolved or closed.</li>
-						</ol>
-					</div>
-					<p class="muted">Up to 5 reports a day per member.</p>
+					<p class="pitch">See something broken, unsafe or untidy? Tell us in a minute.</p>
+					<ul class="quick-list">
+						<li>Describe it and add a photo</li>
+						<li>Follow it under “My issues”</li>
+						<li>We email you when it’s fixed</li>
+					</ul>
+					<details class="more">
+						<summary>More details</summary>
+						<p><strong>Report things like:</strong> courts, nets, lights, fences, gates and locks, the clubhouse and washrooms; broken or missing equipment; bookings, schedules, cleanliness or safety concerns.</p>
+						<p>Up to 3 photos or files per report, and up to 5 reports a day.</p>
+					</details>
 					<a class="app-link" href="/issues/">Report an issue</a>
 				</section>
 
 				<section id="task-tracker" class="app-card app-card-soon" aria-labelledby="tasks-title">
 					<div class="badges"><span class="badge badge-soon">Volunteers &amp; student helpers</span></div>
 					<h2 id="tasks-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Task Tracker</h2>
-					<p>This is where reported issues get fixed. Club admins turn issues and other club jobs into tasks and assign them to a volunteer or student helper who has offered to help.</p>
-					<div>
-						<h3>Do I need it?</h3>
-						<ul>
-							<li><strong>Most members:</strong> no. You’ll see progress on your own reports in the Issue Tracker.</li>
-							<li><strong>Volunteers and helpers:</strong> only when a task is assigned to you. You’ll get an email with a link.</li>
-						</ul>
-					</div>
-					<div>
-						<h3>How it works</h3>
-						<ol>
-							<li>Open the task from your email and sign in.</li>
-							<li>Check the details and photos, then do the job.</li>
-							<li>Press Start when you begin, and Mark complete with a short note when it’s done. Then log your time in the Work Log.</li>
-						</ol>
-					</div>
-					<p class="muted">Interested in helping out? Email us at <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>.</p>
+					<p class="pitch">Where reported issues get fixed.</p>
+					<ul class="quick-list">
+						<li>You get an email when a task is yours</li>
+						<li>Press Start, then Mark complete</li>
+						<li>Most members never need it</li>
+					</ul>
+					<details class="more">
+						<summary>More details</summary>
+						<p>Club admins turn issues and other jobs into tasks, with planned dates and a schedule. Your completion note is passed on to whoever reported the issue.</p>
+						<p>Want to help out? Email <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>.</p>
+					</details>
 					<a class="app-link app-link-secondary" href="/tasks/">Open Task Tracker</a>
 				</section>
 
 				<section class="app-card app-card-helpers" aria-labelledby="work-log-title">
 					<div class="badges"><span class="badge badge-helpers">Student helpers &amp; volunteers</span></div>
 					<h2 id="work-log-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Work Log</h2>
-					<p>Record the time you spend working for the club: the date, start and end times, what you did and who supervised you. You can also use it to note work you did or something you noticed that isn’t an issue to report.</p>
-					<div class="note">
-						<h3>Paid student helpers: before your first shift</h3>
-						<p>Your onboarding checklist must be complete before hours can be paid, including the federal <strong>TD1</strong> Personal Tax Credits Return and any other forms the club asks for. Ask the club coordinator if you’re not sure what’s missing.</p>
-					</div>
-					<div>
-						<h3>How it works</h3>
-						<ol>
-							<li>Sign in with the account you gave the club.</li>
-							<li>Log each shift within 14 days, in 5-minute steps, with a photo if helpful.</li>
-							<li>Check “My logs” to see your shifts and which have been paid.</li>
-						</ol>
-					</div>
-					<p class="muted">Volunteers are welcome to log their time too. It helps the club see and thank everyone who pitches in.</p>
+					<p class="pitch">Log the time you spend helping the club.</p>
+					<ul class="quick-list">
+						<li>Date, times and what you did</li>
+						<li>Within 14 days of the shift</li>
+						<li>See which shifts are paid</li>
+					</ul>
+					<p class="note">Paid helpers: finish your onboarding checklist, including the federal <strong>TD1</strong> form, before your first shift.</p>
+					<details class="more">
+						<summary>More details</summary>
+						<p>Times are in 5-minute steps, and a photo can be added. Volunteers are welcome to log their time too, or to note work done that isn’t an issue. Ask the club coordinator if you’re unsure what onboarding is missing.</p>
+					</details>
 					<a class="app-link app-link-secondary" href="/work-log/">Open Work Log</a>
 				</section>
 			</div>
@@ -355,8 +408,8 @@
 						<span class="badge badge-draft">Rules are drafts</span>
 					</div>
 					<h2 id="photo-contest-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Photo Contest</h2>
-					<p>Share your best shots of life at City View: great rallies, sunny afternoons, league nights and the people who make the club special. Members submit photos, vote for their favourites, and the winners are featured by the club.</p>
-					<p class="muted">Planned after the Task Tracker. The rules below are early drafts for discussion and will be finalized before the first contest.</p>
+					<p class="pitch">Share your best shots of life at City View. Members vote, and the winners are featured by the club.</p>
+					<p class="muted">The rules below are drafts and will be finalized before the first contest.</p>
 
 					<div class="drafts">
 						<details class="draft">
@@ -385,7 +438,7 @@
 							</ol>
 						</details>
 					</div>
-					<span class="app-link app-link-disabled" aria-disabled="true">Stage 2: coming after the Task Tracker</span>
+					<span class="app-link app-link-disabled" aria-disabled="true">Coming in stage 2</span>
 				</section>
 			</section>
 		</main>
