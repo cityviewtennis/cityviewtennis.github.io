@@ -25,6 +25,9 @@ const relatedList = document.querySelector('#related-list');
 const workLogMessage = document.querySelector('#work-log-message');
 const recentLogs = document.querySelector('#recent-logs');
 const recentLogsMessage = document.querySelector('#recent-logs-message');
+const unpaidWork = document.querySelector('#unpaid-work');
+const unpaidGroups = document.querySelector('#unpaid-groups');
+const unpaidMessage = document.querySelector('#unpaid-message');
 let submissionId;
 
 const attachments = createAttachmentPicker({
@@ -150,19 +153,73 @@ function renderLog(user, log) {
 	return entry;
 }
 
-async function loadRecentLogs(user) {
+function renderUnpaidGroup(user, group) {
+	const entry = element('article', 'log-card');
+	const name = group.name || group.email || group.uid;
+	const label = group.email && group.email !== name ? `${name} (${group.email})` : name;
+	const count = group.logs.length;
+	const total = `${count} ${count === 1 ? 'log' : 'logs'}, ${group.minutes} min`;
+	const details = element('details');
+	details.append(element('summary', '', `${label} — ${total}`));
+	const logs = element('ul', 'log-list');
+	for (const log of group.logs) {
+		const item = element('li');
+		const date = formatDate(log.date);
+		item.append(
+			element('p', 'muted small', `${log.number ? `${log.number} · ` : ''}${date} · ${log.minutes} min`),
+			element('p', 'log-description', log.description),
+		);
+		logs.append(item);
+	}
+	details.append(logs);
+	const button = element('button', 'button button-secondary', 'Mark all as paid');
+	button.type = 'button';
+	button.setAttribute('aria-label', `Mark all logs for ${label} as paid`);
+	button.addEventListener('click', async () => {
+		if (!window.confirm(`Mark ${total} as paid for ${label}? This records payment; it does not send money.`)) return;
+		for (const action of unpaidGroups.querySelectorAll('button')) action.disabled = true;
+		setMessage(unpaidMessage, 'Recording payment…');
+		let notice;
+		try {
+			const result = await requestBackend(user, 'markLogsPaid', {
+				uid: group.uid, logIds: group.logs.map((log) => log.id),
+			});
+			if (result.marked !== count) throw new Error('The server did not confirm the expected number of paid logs.');
+			notice = { text: `Marked ${total} as paid for ${label}.`, kind: 'success' };
+		} catch (error) {
+			notice = { text: errorMessage(error, 'Could not confirm payment status.'), kind: 'error' };
+		}
+		if (auth.currentUser === user) await loadRecentLogs(user, notice);
+	});
+	entry.append(details, button);
+	return entry;
+}
+
+async function loadRecentLogs(user, paymentNotice) {
 	recentLogs.replaceChildren();
+	unpaidGroups.replaceChildren();
+	setMessage(unpaidMessage, unpaidWork.hidden ? '' : 'Loading…');
 	setMessage(recentLogsMessage, 'Loading…');
 	try {
 		const result = await requestBackend(user, 'listLogs');
 		if (!Array.isArray(result.logs)) throw new Error('The server returned an invalid log list.');
-		if (auth.currentUser?.uid !== user.uid) return;
+		if (auth.currentUser !== user) return;
 		showRelatedOptions(result.related);
 		setMessage(recentLogsMessage, result.logs.length ? '' : 'No logs yet.');
 		recentLogs.replaceChildren(...result.logs.map((log) => renderLog(user, log)));
+		const groups = result.unpaidGroups;
+		unpaidWork.hidden = !Array.isArray(groups);
+		if (!unpaidWork.hidden) {
+			unpaidGroups.replaceChildren(...groups.map((group) => renderUnpaidGroup(user, group)));
+			setMessage(unpaidMessage, paymentNotice?.text ?? (groups.length ? '' : 'No unpaid work.'), paymentNotice?.kind);
+		}
 	} catch (error) {
-		if (auth.currentUser?.uid === user.uid) {
+		if (auth.currentUser === user) {
 			setMessage(recentLogsMessage, errorMessage(error, 'Could not load work logs.'), 'error');
+			if (!unpaidWork.hidden) {
+				const message = 'Could not refresh unpaid work. Reload the page to check current payment status.';
+				setMessage(unpaidMessage, paymentNotice ? `${paymentNotice.text} ${message}` : message, 'error');
+			}
 		}
 	}
 }
@@ -219,6 +276,9 @@ setupAccount({
 		resetWorkLogForm();
 		setMessage(workLogMessage, '');
 		recentLogs.replaceChildren();
+		unpaidWork.hidden = true;
+		unpaidGroups.replaceChildren();
+		setMessage(unpaidMessage, '');
 		showRelatedOptions([]);
 		setMessage(recentLogsMessage, '');
 		if (user) loadRecentLogs(user);

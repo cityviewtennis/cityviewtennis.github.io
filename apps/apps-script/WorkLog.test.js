@@ -22,6 +22,14 @@ function setup() {
 		constructor(name) { this.name = name; this.rows = []; this.rules = []; }
 		getName() { return this.name; }
 		getDataRange() { return { getValues: () => this.rows }; }
+		getRangeList(cells) {
+			return { setValue: (value) => {
+				for (const address of cells) {
+					const [, column, row] = /^([A-Z])(\d+)$/.exec(address);
+					this.getRange(Number(row), column.charCodeAt(0) - 64).setValue(value);
+				}
+			} };
+		}
 		getConditionalFormatRules() { return this.rules; }
 		setConditionalFormatRules(rules) { this.rules = rules; }
 		getRange(row, column, rowCount, columnCount) {
@@ -70,6 +78,7 @@ function setup() {
 		},
 		LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
 		SpreadsheetApp: {
+			openById: () => spreadsheet,
 			flush() {},
 			BooleanCriteria: { CUSTOM_FORMULA: 'formula' },
 			newConditionalFormatRule() {
@@ -124,6 +133,7 @@ function setup() {
 	}
 	return {
 		context, spreadsheet, files, folders, sheets, log, create,
+		recent: (uid, at = new Date(now)) => context.listRecent_(context.allRows_(spreadsheet), uid, at),
 		setTime: (value) => { now = new Date(value).getTime(); },
 	};
 }
@@ -178,11 +188,11 @@ test('creates yearly tabs and keeps deletion and visibility restricted to the ow
 	assert.equal(Object.hasOwn(log, 'email'), false);
 	assert.equal(app.files.length, 2);
 	assert.throws(() => app.context.deleteLog_(app.spreadsheet, 'other-user', id(1)), /not found/);
-	assert.equal(app.context.listRecent_(app.spreadsheet, 'other-user', new Date('2027-01-03T17:00:00Z')).length, 0);
+	assert.equal(app.recent('other-user').length, 0);
 	app.context.deleteLog_(app.spreadsheet, user.localId, id(1));
 	assert.equal(app.sheets[0].rows[1][13], 'DELETED');
 	assert.equal(app.files[0].trashed, false);
-	assert.equal(app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z')).length, 0);
+	assert.equal(app.recent(user.localId).length, 0);
 });
 
 test('daily limits include deleted entries and retries do not duplicate them', () => {
@@ -223,12 +233,53 @@ test('history combines four recent logs with all unpaid logs, excluding spam and
 		app.create(i + 1, { workDate });
 		app.spreadsheet.getSheetByName(workDate.slice(0, 4)).rows.at(-1)[13] = status;
 	}
-	const logs = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
+	const logs = app.recent(user.localId);
 	assert.deepEqual(Array.from(logs, (log) => [log.id, log.paid]), [
 		[id(7), true], [id(6), true], [id(5), false], [id(4), true], [id(2), false],
 	]);
 	assert.throws(() => app.context.deleteLog_(app.spreadsheet, user.localId, id(7)), /Paid logs cannot be deleted/);
 	assert.equal(app.spreadsheet.getSheetByName('2027').rows[2][13], 'PAID');
+});
+
+test('only the verified owner can see grouped unpaid logs or mark them paid', () => {
+	const app = setup();
+	const other = { ...user, localId: 'user-2', email: 'other@example.test' };
+	const owner = { email: 'owner@example.test', emailVerified: true, localId: 'owner' };
+	const config = { ownerEmail: owner.email, adminEmails: [owner.email, other.email] };
+	const actions = app.context.workLogActions_();
+	app.setTime('2026-12-01T17:00:00Z');
+	app.create(1, { workDate: '2026-12-01' });
+	app.sheets[0].rows[1][13] = 'ACTIVE';
+	app.setTime('2027-01-03T17:00:00Z');
+	app.create(2, { endTime: '10:00' });
+	app.create(3, { hourType: 'VOLUNTEER' });
+	app.create(4, {}, other);
+	app.create(5, {}, other);
+	app.sheets[1].rows.at(-1)[13] = 'PAID';
+	app.setTime('2027-01-04T17:00:00Z');
+	app.create(6, { workDate: '2027-01-04' }, other);
+	app.sheets[1].rows.at(-1)[13] = 'SPAM';
+	app.create(7, { workDate: '2027-01-04' }, other);
+	app.context.deleteLog_(app.spreadsheet, other.localId, id(7));
+
+	const request = { uid: user.localId, logIds: [id(1), id(2)] };
+	for (const actor of [{ ...other, emailVerified: true }, { ...owner, emailVerified: false }]) {
+		assert.equal(Object.hasOwn(actions.listLogs({}, { user: actor, config }), 'unpaidGroups'), false);
+		assert.throws(() => actions.markLogsPaid(request, { user: actor, config }), /Only the owner/);
+	}
+	const ctx = { user: owner, config };
+	const groups = actions.listLogs({}, ctx).unpaidGroups;
+	assert.deepEqual(Array.from(groups, (group) => [group.uid, group.minutes, Array.from(group.logs, (log) => log.id)]), [
+		[user.localId, 135, [id(2), id(1)]], [other.localId, 90, [id(4)]],
+	]);
+	assert.throws(() => actions.markLogsPaid({ ...request, logIds: [id(1)] }, ctx), /unpaid logs changed/);
+	assert.throws(() => actions.markLogsPaid({ ...request, logIds: [id(1), id(4)] }, ctx), /unpaid logs changed/);
+	assert.equal(app.sheets[0].rows[1][13], 'ACTIVE');
+	assert.equal(actions.markLogsPaid(request, ctx).marked, 2);
+	assert.equal(app.sheets[0].rows[1][13], 'PAID');
+	assert.equal(app.recent(user.localId).find((log) => log.id === id(2)).paid, true);
+	assert.deepEqual(app.sheets[1].rows.slice(1).map((row) => row[13]), ['PAID', '', '', 'PAID', 'SPAM', 'DELETED']);
+	assert.deepEqual(Array.from(actions.listLogs({}, ctx).unpaidGroups, (group) => group.uid), [other.localId]);
 });
 
 test('an empty sheet with the old column layout gets the new headers and one gray DELETED rule', () => {
@@ -242,7 +293,7 @@ test('an empty sheet with the old column layout gets the new headers and one gra
 	const oldRule = app.context.SpreadsheetApp.newConditionalFormatRule()
 		.whenFormulaSatisfied('=$L2="DELETED"').setRanges([sheet.getRange('A2:O')]).build();
 	sheet.rules = [oldRule, otherRule];
-	assert.equal(app.context.listRecent_(app.spreadsheet, user.localId, new Date()).length, 0);
+	assert.equal(app.recent(user.localId).length, 0);
 	app.context.configureYearSheet_(sheet);
 	app.context.configureYearSheet_(sheet);
 	assert.deepEqual(sheet.rows[0].slice(0, 5), ['Log ID', 'User UID', 'Display Name', 'Email', 'Work Date']);
@@ -272,7 +323,7 @@ test('hour type and related items are saved, and volunteer logs never wait for p
 	});
 	const row = app.spreadsheet.getSheetByName('2026').rows[1];
 	assert.deepEqual(Array.from(row.slice(16)), ['VOLUNTEER', 'TT-2027-00001-00, ISS-2027-00002']);
-	const logs = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
+	const logs = app.recent(user.localId);
 	assert.deepEqual(Array.from(logs, (log) => log.id), [id(6), id(5), id(4), id(3), id(2)],
 		'the unpaid paid-hours log stays listed; the older volunteer log drops off like a paid one');
 });
@@ -282,7 +333,7 @@ test('a sheet with rows from before Hour Type and Related To is upgraded in plac
 	app.create(1);
 	const sheet = app.spreadsheet.getSheetByName('2027');
 	sheet.rows = sheet.rows.map((values) => values.slice(0, 16));
-	const [log] = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
+	const [log] = app.recent(user.localId, new Date('2027-01-03T17:00:00Z'));
 	assert.deepEqual([log.hourType, log.related.length], ['PAID', 0]);
 	app.context.configureYearSheet_(sheet);
 	assert.deepEqual(Array.from(sheet.rows[0].slice(15)), ['Attachments (JSON)', 'Hour Type', 'Related To']);
@@ -335,7 +386,7 @@ test('log numbers count up per work year, continue from the highest and survive 
 	app.setTime('2027-01-04T17:00:00Z');
 	assert.equal(app.create(3, { workDate: '2026-12-31' }).number, 'WL-2026-00001');
 	assert.equal(app.create(4, { workDate: '2027-01-04' }).number, 'WL-2027-00043');
-	const listed = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-04T17:00:00Z'));
+	const listed = app.recent(user.localId, new Date('2027-01-04T17:00:00Z'));
 	assert.deepEqual(Array.from(listed, (log) => log.number).sort(), [
 		'WL-2026-00001', 'WL-2027-00041', 'WL-2027-00042', 'WL-2027-00043',
 	]);

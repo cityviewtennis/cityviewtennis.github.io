@@ -19,10 +19,18 @@ const DELETED_ROW_FORMULA = `=$${String.fromCharCode(65 + LOG.status)}2="DELETED
 
 function workLogActions_() {
 	return {
-		listLogs: (request, { user, config }) => ({
-			logs: listRecent_(SpreadsheetApp.openById(config.spreadsheetId), user.localId, new Date()),
-			related: relatedOptionsOrNull_(user, config),
-		}),
+		listLogs: (request, { user, config }) => {
+			const rows = allRows_(SpreadsheetApp.openById(config.spreadsheetId));
+			return {
+				logs: listRecent_(rows, user.localId, new Date()),
+				related: relatedOptionsOrNull_(user, config),
+				...(isOwner_(user, config) ? { unpaidGroups: unpaidWorkGroups_(rows) } : {}),
+			};
+		},
+		markLogsPaid: (request, { user, config }) => {
+			if (!isOwner_(user, config)) throw new UserError('Only the owner can mark work logs paid.');
+			return { marked: markLogsPaid_(SpreadsheetApp.openById(config.spreadsheetId), request.uid, request.logIds) };
+		},
 		createLog: (request, { user, config }) => {
 			const log = validateLog_(request.log);
 			checkRelated_(user, config, log.related);
@@ -170,10 +178,10 @@ function publicLog_(row) {
 	};
 }
 
-function listRecent_(spreadsheet, uid, now) {
+function listRecent_(rows, uid, now) {
 	const today = today_(now);
 	const earliest = new Date(Date.parse(`${today}T00:00:00Z`) - 27 * DAY_MS).toISOString().slice(0, 10);
-	const visible = allRows_(spreadsheet)
+	const visible = rows
 		.filter(({ values }) => values[LOG.uid] === uid && ['', 'PAID'].includes(status_(values)))
 		.sort((a, b) => String(b.values[LOG.submittedAt]).localeCompare(String(a.values[LOG.submittedAt])));
 	const recent = new Set(visible
@@ -182,6 +190,57 @@ function listRecent_(spreadsheet, uid, now) {
 	return visible
 		.filter((row) => awaitingPayment_(row.values) || recent.has(row))
 		.map(publicLog_);
+}
+
+function unpaidWorkGroups_(rows) {
+	const groups = new Map();
+	const unpaid = rows.filter(({ values }) => values[LOG.uid] && awaitingPayment_(values))
+		.sort((a, b) => String(b.values[LOG.submittedAt]).localeCompare(String(a.values[LOG.submittedAt])));
+	for (const { values } of unpaid) {
+		const uid = String(values[LOG.uid]);
+		if (!groups.has(uid)) {
+			groups.set(uid, {
+				uid, name: String(values[LOG.displayName] || ''), email: String(values[LOG.email] || ''),
+				minutes: 0, logs: [],
+			});
+		}
+		const group = groups.get(uid);
+		const minutes = Number(values[LOG.minutes]);
+		group.minutes += minutes;
+		group.logs.push({
+			id: String(values[LOG.id]), number: String(values[LOG.number] || ''),
+			date: String(values[LOG.workDate]), description: String(values[LOG.description]), minutes,
+		});
+	}
+	return [...groups.values()].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+}
+
+function markLogsPaid_(spreadsheet, uid, logIds) {
+	if (typeof uid !== 'string' || !uid || !Array.isArray(logIds) || !logIds.length
+		|| logIds.some((id) => typeof id !== 'string' || !id)) {
+		throw new UserError('Choose a user and their unpaid logs.');
+	}
+	const selected = new Set(logIds);
+	const lock = LockService.getScriptLock();
+	lock.waitLock(30000);
+	try {
+		const rows = allRows_(spreadsheet)
+			.filter(({ values }) => String(values[LOG.uid]) === uid && awaitingPayment_(values));
+		if (rows.length !== selected.size || rows.some(({ values }) => !selected.delete(String(values[LOG.id])))) {
+			throw new UserError('The unpaid logs changed. Review the current list before marking them paid.');
+		}
+		const ranges = new Map();
+		const column = String.fromCharCode(65 + LOG.status);
+		for (const { sheet, rowNumber } of rows) {
+			if (!ranges.has(sheet)) ranges.set(sheet, []);
+			ranges.get(sheet).push(`${column}${rowNumber}`);
+		}
+		for (const [sheet, cells] of ranges) sheet.getRangeList(cells).setValue('PAID');
+		SpreadsheetApp.flush();
+		return rows.length;
+	} finally {
+		lock.releaseLock();
+	}
 }
 
 function sheetForYear_(spreadsheet, year) {

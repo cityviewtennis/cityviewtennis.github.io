@@ -88,6 +88,13 @@ logs plus
 the four newest visible logs for work dated within the last 28 Toronto calendar
 dates, without duplicates and with newest submissions first.
 
+The verified club owner can open **Unpaid work by user** in Work Log to
+review all unpaid paid-hour logs across years, grouped by account with total
+minutes. After paying someone, use **Mark all as paid** on their group and
+confirm. This updates only that account's listed logs; it does not send money.
+If the unpaid list changes before confirmation, review the refreshed list and
+try again. Other admins cannot use this view.
+
 After updating the script, run `configureExistingYearSheets` once from the
 Apps Script editor. Year tabs that have no logs yet get the current header row
 (Log ID, User UID, Display Name, Email, Work Date, Start Time, End Time,
@@ -98,7 +105,7 @@ hold logs, because the new columns are at the end. A tab that
 still holds logs in an older column layout is left unchanged and reports
 "unexpected headers". It also keeps one gray conditional-formatting rule for
 `DELETED` rows. New logs record the email returned by Firebase, when available;
-emails are not returned to the browser. Attachments (JSON) lists each file's
+emails appear only in the owner's unpaid work view. Attachments (JSON) lists each file's
 name before its Drive ID.
 
 Each log is **paid** or **volunteer** hours (a switch, paid by default), saved
