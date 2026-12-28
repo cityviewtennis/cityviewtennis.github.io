@@ -1,5 +1,7 @@
 import {
 	GoogleAuthProvider,
+	OAuthProvider,
+	linkWithCredential,
 	onAuthStateChanged,
 	sendEmailVerification,
 	signInWithEmailAndPassword,
@@ -18,8 +20,8 @@ const authMessages = {
 	'auth/invalid-credential': 'The sign-in credentials were rejected.',
 	'auth/invalid-email': 'Enter a valid email address.',
 	'auth/operation-not-allowed': 'This sign-in method is not enabled in Firebase.',
-	'auth/popup-blocked': 'Allow pop-ups for this site, then try Google sign-in again.',
-	'auth/popup-closed-by-user': 'Google sign-in was cancelled.',
+	'auth/popup-blocked': 'Allow pop-ups for this site, then try signing in again.',
+	'auth/popup-closed-by-user': 'Sign-in was cancelled.',
 	'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
 	'auth/requires-recent-login': 'Sign out and sign in again, then retry.',
 	'auth/unauthorized-domain': 'Add this hostname to Firebase Authentication authorized domains.',
@@ -43,6 +45,18 @@ export function setupAccount({ onUserChanged }) {
 	const message = document.querySelector('#message');
 	const signInButton = signInForm.querySelector('button[type="submit"]');
 	const googleProvider = new GoogleAuthProvider();
+	const microsoftProvider = new OAuthProvider('microsoft.com');
+	microsoftProvider.setCustomParameters({ prompt: 'select_account' });
+	const microsoftSignInButton = element('button', 'button button-microsoft button-block', '');
+	microsoftSignInButton.type = 'button';
+	microsoftSignInButton.innerHTML = '<svg class="ms-logo" viewBox="0 0 21 21" aria-hidden="true">'
+		+ '<path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/>'
+		+ '<path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>'
+		+ '<span>Continue with Microsoft</span>';
+	googleSignInButton.after(microsoftSignInButton);
+	// Set when Microsoft sign-in hits an email that already has an account; linked after the
+	// user signs in the usual way, so both methods open the same account.
+	let pendingMicrosoft = null;
 
 	// The backend only trusts verified emails, so unverified accounts can't be matched to their
 	// tasks, issues or admin rights until they verify.
@@ -114,6 +128,20 @@ export function setupAccount({ onUserChanged }) {
 	function setSignInBusy(isBusy) {
 		signInButton.disabled = isBusy;
 		googleSignInButton.disabled = isBusy;
+		microsoftSignInButton.disabled = isBusy;
+	}
+
+	async function linkPendingMicrosoft(user) {
+		if (!pendingMicrosoft) return;
+		const { credential, email } = pendingMicrosoft;
+		pendingMicrosoft = null;
+		if (user.email?.toLowerCase() !== email) return;
+		try {
+			await linkWithCredential(user, credential);
+			message.textContent = 'Microsoft sign-in is now linked to this account.';
+		} catch (error) {
+			if (error?.code !== 'auth/provider-already-linked') showError(error);
+		}
 	}
 
 	signInForm.addEventListener('submit', async (event) => {
@@ -121,8 +149,9 @@ export function setupAccount({ onUserChanged }) {
 		message.textContent = '';
 		setSignInBusy(true);
 		try {
-			await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+			const { user } = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
 			passwordInput.value = '';
+			await linkPendingMicrosoft(user);
 		} catch (error) {
 			showError(error);
 		} finally {
@@ -134,9 +163,31 @@ export function setupAccount({ onUserChanged }) {
 		message.textContent = '';
 		setSignInBusy(true);
 		try {
-			await signInWithPopup(auth, googleProvider);
+			const { user } = await signInWithPopup(auth, googleProvider);
+			await linkPendingMicrosoft(user);
 		} catch (error) {
 			showError(error);
+		} finally {
+			setSignInBusy(false);
+		}
+	});
+
+	microsoftSignInButton.addEventListener('click', async () => {
+		message.textContent = '';
+		setSignInBusy(true);
+		try {
+			await signInWithPopup(auth, microsoftProvider);
+		} catch (error) {
+			const credential = OAuthProvider.credentialFromError(error);
+			const email = error?.customData?.email?.toLowerCase();
+			if (error?.code === 'auth/account-exists-with-different-credential' && credential && email) {
+				pendingMicrosoft = { credential, email };
+				emailInput.value = email;
+				message.textContent = `${email} already has a club account. Sign in once with Google, `
+					+ 'or with your email and password, and Microsoft will be linked to it for next time.';
+			} else {
+				showError(error);
+			}
 		} finally {
 			setSignInBusy(false);
 		}

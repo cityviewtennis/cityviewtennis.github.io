@@ -130,8 +130,9 @@ quick picking. Statuses:
 Reporters see their own open issues, assignees see issues assigned to them, and
 admins see every open issue, newest first. Admins are the owner, the admins on
 the Task Tracker **Team** list and any `ADMIN_EMAILS`, matched by verified
-Google email. Only verified reporter emails are stored and notified
-(Google sign-in emails are verified; email/password accounts are not, so those
+sign-in email. Only verified reporter emails are stored and notified
+(Google sign-in emails are verified; Microsoft ones may not be; email/password
+accounts are not until the user verifies, so those
 reporters aren't emailed). Emails are sent from the script owner's account with
 `MailApp`; run `testEmailPermission` once in the editor to grant the permission
 (it sends nothing). If an email fails, the change is kept and the app says the
@@ -247,3 +248,15 @@ files in `/static/`). One-time GitHub setup:
    site's domain.
 
 The build fails with a clear error if a variable is missing.
+
+### Sign-in methods
+
+Firebase **Authentication ? Sign-in method** has Google, Microsoft and
+Email/Password turned on (`shared/account.js`). Microsoft uses an app
+registration in the Azure portal (Microsoft Entra ID, any organization plus
+personal accounts) with the redirect URI
+`https://cvtc-apps.firebaseapp.com/__/auth/handler`. Its client secret expires
+after at most 24 months; create a new one and paste it into Firebase before
+then. Firebase links accounts that use the same email: if a Microsoft sign-in
+hits an email that already signs in another way, the app asks the user to sign
+in that way once and then links Microsoft to the same account.
