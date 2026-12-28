@@ -251,8 +251,43 @@ test('an empty sheet with the old column layout gets the new headers and one gra
 	assert.equal(sheet.rules[1], otherRule);
 	assert.equal(sheet.rules[0].getBooleanCondition().getCriteriaValues()[0], '=$N2="DELETED"');
 	assert.equal(sheet.rules[0].getBooleanCondition().getBackground(), '#eeeeee');
-	assert.equal(sheet.rules[0].getRanges()[0].getA1Notation(), 'A2:P');
+	assert.equal(sheet.rules[0].getRanges()[0].getA1Notation(), 'A2:R');
 	assert.equal(app.create(1).number, 'WL-2027-00001');
+});
+
+test('hour type and related items are saved, and volunteer logs never wait for payment', () => {
+	const app = setup();
+	assert.equal(app.log(1).hourType, 'PAID');
+	assert.throws(() => app.log(1, { hourType: 'FREE' }), /paid or volunteer/);
+	assert.throws(() => app.log(1, { related: ['=HYPERLINK()'] }), /Invalid related/);
+	assert.deepEqual(Array.from(app.log(1, { related: ['TT-2027-00001-00', 'TT-2027-00001-00'] }).related), ['TT-2027-00001-00']);
+
+	const days = ['2026-12-28', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'];
+	days.forEach((workDate, i) => {
+		app.setTime(new Date(Date.parse(`${workDate}T17:00:00Z`) + i * 60000).toISOString());
+		const overrides = i === 0 ? { hourType: 'VOLUNTEER', related: ['TT-2027-00001-00', 'ISS-2027-00002'] } : {};
+		const log = app.create(i + 1, { workDate, ...overrides });
+		if (i === 0) assert.deepEqual([log.hourType, Array.from(log.related)], ['VOLUNTEER', ['TT-2027-00001-00', 'ISS-2027-00002']]);
+		if (i >= 2) app.spreadsheet.getSheetByName(workDate.slice(0, 4)).rows.at(-1)[13] = 'PAID';
+	});
+	const row = app.spreadsheet.getSheetByName('2026').rows[1];
+	assert.deepEqual(Array.from(row.slice(16)), ['VOLUNTEER', 'TT-2027-00001-00, ISS-2027-00002']);
+	const logs = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
+	assert.deepEqual(Array.from(logs, (log) => log.id), [id(6), id(5), id(4), id(3), id(2)],
+		'the unpaid paid-hours log stays listed; the older volunteer log drops off like a paid one');
+});
+
+test('a sheet with rows from before Hour Type and Related To is upgraded in place', () => {
+	const app = setup();
+	app.create(1);
+	const sheet = app.spreadsheet.getSheetByName('2027');
+	sheet.rows = sheet.rows.map((values) => values.slice(0, 16));
+	const [log] = app.context.listRecent_(app.spreadsheet, user.localId, new Date('2027-01-03T17:00:00Z'));
+	assert.deepEqual([log.hourType, log.related.length], ['PAID', 0]);
+	app.context.configureYearSheet_(sheet);
+	assert.deepEqual(Array.from(sheet.rows[0].slice(15)), ['Attachments (JSON)', 'Hour Type', 'Related To']);
+	assert.equal(sheet.rows[1][0], id(1));
+	assert.equal(app.create(2, { hourType: 'VOLUNTEER' }).hourType, 'VOLUNTEER');
 });
 
 test('a sheet that still has rows in another column layout is left unchanged', () => {

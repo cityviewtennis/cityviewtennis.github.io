@@ -37,8 +37,8 @@ set the following Script Properties:
 
 Deploy it as a web app, executing as the owner and allowing access to anyone
 (these settings are in `apps-script/appsscript.json`). The owner must authorize
-the requested Google permissions. Sign in to the local app and use **Check
-connection** before testing with a dummy log.
+the requested Google permissions. Sign in to the local app and submit a dummy log to
+check the connection.
 
 After changing the script, publish it with [clasp](https://github.com/google/clasp)
 from `apps-script/` (`.clasp.json` links the project; `.claspignore` uploads only
@@ -83,20 +83,33 @@ number in that year's sheet. Logs created before numbering have no number.
 Logs are appended to a sheet named for the work year. The coordinator manages
 payment and moderation in the private sheet's Status column: blank is unpaid
 (legacy `ACTIVE` also counts as unpaid), `PAID` prevents deletion in the app,
-and `SPAM` hides the log from the app. The history shows all unpaid logs plus
+and `SPAM` hides the log from the app. The history shows all unpaid paid-hour
+logs plus
 the four newest visible logs for work dated within the last 28 Toronto calendar
 dates, without duplicates and with newest submissions first.
 
 After updating the script, run `configureExistingYearSheets` once from the
 Apps Script editor. Year tabs that have no logs yet get the current header row
 (Log ID, User UID, Display Name, Email, Work Date, Start Time, End Time,
-Minutes, Description, Log No., Supervisor, …, Attachments (JSON)); the same
-happens automatically on the next submission. A tab that
+Minutes, Description, Log No., Supervisor, …, Attachments (JSON), Hour Type,
+Related To); the same happens automatically on the next submission. Tabs from
+before Hour Type and Related To were added get those two headers even when they
+hold logs, because the new columns are at the end. A tab that
 still holds logs in an older column layout is left unchanged and reports
 "unexpected headers". It also keeps one gray conditional-formatting rule for
 `DELETED` rows. New logs record the email returned by Firebase, when available;
 emails are not returned to the browser. Attachments (JSON) lists each file's
 name before its Drive ID.
+
+Each log is **paid** or **volunteer** hours (a switch, paid by default), saved
+in **Hour Type** as `PAID` or `VOLUNTEER`; blank (older logs) means paid.
+Volunteer logs never wait for payment: they aren't listed as unpaid in the
+history or counted on the hub dashboard. When the user has pending issues
+(reported or assigned to them) or open tasks assigned to them, the form lists
+each with a switch under "This work log is related to:", showing its number and
+the first 30 characters of the description or title. Chosen numbers are saved
+in **Related To**, comma-separated; the server checks they are still the
+user's open items.
 
 Deletion marks a row as `DELETED`; attachments remain in the private Drive
 folder. The app displays attachment

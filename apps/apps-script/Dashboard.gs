@@ -28,7 +28,7 @@ function dashboard_(user, config) {
 	const unpaid = dashboardCount_('work logs', () => {
 		if (!config.spreadsheetId) return null;
 		const rows = allRows_(SpreadsheetApp.openById(config.spreadsheetId))
-			.filter(({ values }) => values[LOG.uid] === user.localId && status_(values) === '');
+			.filter(({ values }) => values[LOG.uid] === user.localId && awaitingPayment_(values));
 		return { count: rows.length, minutes: rows.reduce((sum, { values }) => sum + (Number(values[LOG.minutes]) || 0), 0) };
 	});
 	return {

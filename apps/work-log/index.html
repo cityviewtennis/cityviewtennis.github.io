@@ -96,10 +96,22 @@
 							<label for="supervisor">Supervisor <span class="muted">(optional)</span></label>
 							<input id="supervisor" maxlength="100" autocomplete="off">
 						</div>
-						<label class="checkbox">
-							<input id="pre-scheduled" type="checkbox">
-							<span>This shift was pre-scheduled</span>
-						</label>
+						<div class="switch-group">
+							<label class="switch">
+								<input id="pre-scheduled" type="checkbox" role="switch">
+								<span class="switch-track" aria-hidden="true"></span>
+								<span class="switch-text">This shift was pre-scheduled</span>
+							</label>
+							<label class="switch">
+								<input id="paid-hours" type="checkbox" role="switch" checked>
+								<span class="switch-track" aria-hidden="true"></span>
+								<span class="switch-text"><span id="hour-type-label">Paid hours</span><small id="hour-type-hint">Turn off for volunteer hours</small></span>
+							</label>
+						</div>
+						<fieldset id="related-section" class="related-section" hidden>
+							<legend>This work log is related to:</legend>
+							<div id="related-list" class="switch-group"></div>
+						</fieldset>
 						<div class="field">
 							<span class="label">Photos or files <span class="muted">(up to 3, 5 MB each)</span></span>
 							<div class="attach-buttons">
@@ -126,12 +138,6 @@
 					<p id="recent-logs-message" class="message" role="status" aria-live="polite"></p>
 				</section>
 
-				<details class="troubleshooting">
-					<summary>Troubleshooting</summary>
-					<p class="muted small">Check access to the configured spreadsheet and Drive folder.</p>
-					<button id="check-connection-button" type="button" class="button button-ghost">Check connection</button>
-					<p id="connection-message" class="message" role="status" aria-live="polite"></p>
-				</details>
 			</div>
 
 			<p id="message" class="message" role="status" aria-live="polite"></p>

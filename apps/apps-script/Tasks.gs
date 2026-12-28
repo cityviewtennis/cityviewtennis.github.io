@@ -160,15 +160,20 @@ function issueSummaries_(config) {
 		.filter(({ closed }) => !closed)
 		.sort((a, b) => String(b.values[ISSUE.number]).localeCompare(String(a.values[ISSUE.number])))
 		.map(({ values }) => {
-			const text = String(values[ISSUE.description] ?? '').replace(/\s+/g, ' ').trim();
 			const status = String(values[ISSUE.status]);
 			return {
 				number: String(values[ISSUE.number]),
 				status,
 				pending: LINKABLE_ISSUE_STATUSES.includes(status),
-				summary: text.length > ISSUE_SUMMARY_LENGTH ? `${text.slice(0, ISSUE_SUMMARY_LENGTH)}…` : text,
+				summary: summaryText_(values[ISSUE.description]),
 			};
 		});
+}
+
+// The first 30 characters of a description or title, on one line.
+function summaryText_(value) {
+	const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+	return text.length > ISSUE_SUMMARY_LENGTH ? `${text.slice(0, ISSUE_SUMMARY_LENGTH)}…` : text;
 }
 
 // New links must be pending issues; links the task already has are kept as they are.

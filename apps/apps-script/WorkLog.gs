@@ -2,13 +2,17 @@ const MAX_BACKLOG_DAYS = 14;
 const HEADERS = [
 	'Log ID', 'User UID', 'Display Name', 'Email', 'Work Date', 'Start Time', 'End Time',
 	'Minutes', 'Description', 'Log No.', 'Supervisor', 'Pre-scheduled', 'Submitted At (UTC)',
-	'Status', 'Deleted At (UTC)', 'Attachments (JSON)',
+	'Status', 'Deleted At (UTC)', 'Attachments (JSON)', 'Hour Type', 'Related To',
 ];
 const LOG = {
 	id: 0, uid: 1, displayName: 2, email: 3, workDate: 4, startTime: 5, endTime: 6,
 	minutes: 7, description: 8, number: 9, supervisor: 10, preScheduled: 11, submittedAt: 12,
-	status: 13, deletedAt: 14, attachments: 15,
+	status: 13, deletedAt: 14, attachments: 15, hourType: 16, related: 17,
 };
+// Sheets created before Hour Type and Related To were added; those columns were appended, so old rows still line up.
+const LEGACY_HEADER_COUNT = 16;
+const HOUR_TYPES = ['PAID', 'VOLUNTEER'];
+const MAX_RELATED = 10;
 const STATUS_INDEX = LOG.status;
 const LAST_COLUMN = String.fromCharCode(64 + HEADERS.length);
 const DELETED_ROW_FORMULA = `=$${String.fromCharCode(65 + LOG.status)}2="DELETED"`;
@@ -17,9 +21,11 @@ function workLogActions_() {
 	return {
 		listLogs: (request, { user, config }) => ({
 			logs: listRecent_(SpreadsheetApp.openById(config.spreadsheetId), user.localId, new Date()),
+			related: relatedOptionsOrNull_(user, config),
 		}),
 		createLog: (request, { user, config }) => {
 			const log = validateLog_(request.log);
+			checkRelated_(user, config, log.related);
 			const attachments = validateAttachments_(request.attachments);
 			const spreadsheet = SpreadsheetApp.openById(config.spreadsheetId);
 			return { log: createLog_(spreadsheet, config.folderId, user, log, attachments) };
@@ -54,6 +60,13 @@ function validateLog_(input, now = new Date()) {
 		throw new UserError('End time can’t be in the future.');
 	}
 	if (typeof input.preScheduled !== 'boolean') throw new UserError('Invalid pre-scheduled value.');
+	const hourType = input.hourType ?? 'PAID';
+	if (!HOUR_TYPES.includes(hourType)) throw new UserError('Choose paid or volunteer hours.');
+	const related = input.related ?? [];
+	if (!Array.isArray(related) || related.some((number) => typeof number !== 'string' || !/^[A-Z]+-\d{4}-\d{5}(-\d{2})?$/.test(number))) {
+		throw new UserError('Invalid related issue or task.');
+	}
+	if (related.length > MAX_RELATED) throw new UserError(`Choose up to ${MAX_RELATED} related issues or tasks.`);
 	return {
 		id: input.id,
 		workDate: input.workDate,
@@ -63,7 +76,51 @@ function validateLog_(input, now = new Date()) {
 		description: requiredText_(input.description, 'Description', 2000),
 		supervisor: optionalText_(input.supervisor, 'Supervisor', 100),
 		preScheduled: input.preScheduled,
+		hourType,
+		related: [...new Set(related)],
 	};
+}
+
+// The user's pending issues (reported or assigned) and open tasks assigned to them, which a work log can be related to.
+function relatedOptions_(user, config) {
+	const viewer = { uid: user.localId, email: verifiedEmail_(user) };
+	const newestFirst = (a, b) => b.number.localeCompare(a.number);
+	const tasks = config.tasksSpreadsheetId ? taskRows_(tasksSpreadsheet_(config))
+		.filter(({ values }) => !TASK_FINAL_STATUSES.includes(String(values[TASK.status] ?? '')) && isTaskAssignee_(values, viewer))
+		.map(({ values }) => ({ kind: 'task', number: String(values[TASK.number]), summary: summaryText_(values[TASK.title]) }))
+		.sort(newestFirst) : [];
+	const issues = config.issuesSpreadsheetId ? issueRows_(issuesSpreadsheet_(config))
+		.filter(({ closed, values }) => !closed && LINKABLE_ISSUE_STATUSES.includes(String(values[ISSUE.status]))
+			&& (values[ISSUE.reporterUid] === viewer.uid || isAssignee_(values, viewer)))
+		.map(({ values }) => ({ kind: 'issue', number: String(values[ISSUE.number]), summary: summaryText_(values[ISSUE.description]) }))
+		.sort(newestFirst) : [];
+	return [...tasks, ...issues];
+}
+
+// The work log form still works when the issue or task sheets can't be read; it just offers no related items.
+function relatedOptionsOrNull_(user, config) {
+	try {
+		return relatedOptions_(user, config);
+	} catch (error) {
+		console.error('Work log: could not list related issues and tasks.', error?.stack || String(error));
+		return null;
+	}
+}
+
+function checkRelated_(user, config, related) {
+	if (!related.length) return;
+	const open = new Set(relatedOptions_(user, config).map(({ number }) => number));
+	const closed = related.find((number) => !open.has(number));
+	if (closed) throw new UserError(`${closed} is no longer one of your open issues or tasks. Reload the page and try again.`);
+}
+
+function isVolunteer_(values) {
+	return String(values[LOG.hourType] ?? '').trim().toUpperCase() === 'VOLUNTEER';
+}
+
+// Logs still waiting for payment: active paid-hour logs.
+function awaitingPayment_(values) {
+	return status_(values) === '' && !isVolunteer_(values);
 }
 
 function allRows_(spreadsheet) {
@@ -82,7 +139,7 @@ function allRows_(spreadsheet) {
 }
 
 function validateHeaders_(headers) {
-	if (HEADERS.some((header, i) => headers?.[i] !== header)) {
+	if (HEADERS.some((header, i) => headers?.[i] !== header && (i < LEGACY_HEADER_COUNT || headers?.[i]))) {
 		throw new UserError('A year worksheet has unexpected headers. Contact the coordinator.');
 	}
 }
@@ -108,6 +165,8 @@ function publicLog_(row) {
 		paid: status_(value) === 'PAID',
 		attachments: JSON.parse(value[LOG.attachments] || '[]').map((file) => ({ name: file.name })),
 		number: String(value[LOG.number] ?? ''),
+		hourType: isVolunteer_(value) ? 'VOLUNTEER' : 'PAID',
+		related: String(value[LOG.related] ?? '').split(',').map((number) => number.trim()).filter(Boolean),
 	};
 }
 
@@ -121,7 +180,7 @@ function listRecent_(spreadsheet, uid, now) {
 		.filter(({ values }) => String(values[LOG.workDate]) >= earliest && String(values[LOG.workDate]) <= today)
 		.slice(0, 4));
 	return visible
-		.filter((row) => status_(row.values) === '' || recent.has(row))
+		.filter((row) => awaitingPayment_(row.values) || recent.has(row))
 		.map(publicLog_);
 }
 
@@ -224,6 +283,8 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 			values[LOG.description] = log.description;
 			values[LOG.supervisor] = log.supervisor;
 			values[LOG.preScheduled] = log.preScheduled;
+			values[LOG.hourType] = log.hourType;
+			values[LOG.related] = log.related.join(', ');
 			values[LOG.submittedAt] = now.toISOString();
 			values[LOG.attachments] = JSON.stringify(created);
 			values[LOG.number] = number;

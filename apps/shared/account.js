@@ -9,8 +9,6 @@ import {
 	signOut,
 	updateProfile,
 } from 'firebase/auth';
-import { requestBackend } from './backend.js';
-import { assertConnectionResult } from './connection-result.js';
 import { element } from './dom.js';
 import { auth } from './firebase.js';
 
@@ -27,7 +25,7 @@ const authMessages = {
 	'auth/unauthorized-domain': 'Add this hostname to Firebase Authentication authorized domains.',
 };
 
-// Wires the sign-in card, profile card and troubleshooting section that every app page shares,
+// Wires the sign-in card and profile card that every app page shares,
 // then calls onUserChanged(user or null) whenever the signed-in user changes.
 export function setupAccount({ onUserChanged }) {
 	const signedOutView = document.querySelector('#signed-out-view');
@@ -40,8 +38,6 @@ export function setupAccount({ onUserChanged }) {
 	const displayNameForm = document.querySelector('#display-name-form');
 	const displayNameInput = document.querySelector('#display-name');
 	const signOutButton = document.querySelector('#sign-out-button');
-	const checkConnectionButton = document.querySelector('#check-connection-button');
-	const connectionMessage = document.querySelector('#connection-message');
 	const message = document.querySelector('#message');
 	const signInButton = signInForm.querySelector('button[type="submit"]');
 	const googleProvider = new GoogleAuthProvider();
@@ -224,23 +220,6 @@ export function setupAccount({ onUserChanged }) {
 		}
 	});
 
-	checkConnectionButton.addEventListener('click', async () => {
-		connectionMessage.textContent = '';
-		checkConnectionButton.disabled = true;
-		try {
-			const user = auth.currentUser;
-			if (!user) throw new Error('Sign in before checking the connection.');
-			assertConnectionResult(await requestBackend(user, 'checkConnection'));
-			if (auth.currentUser?.uid === user.uid) {
-				connectionMessage.textContent = 'Connected to the spreadsheets and Drive folder.';
-			}
-		} catch (error) {
-			connectionMessage.textContent = error instanceof Error ? error.message : 'Connection check failed.';
-		} finally {
-			checkConnectionButton.disabled = false;
-		}
-	});
-
 	onAuthStateChanged(
 		auth,
 		(user) => {
@@ -249,7 +228,6 @@ export function setupAccount({ onUserChanged }) {
 			const displayName = user?.displayName ?? '';
 			displayNameInput.value = displayName;
 			signedInDisplayName.textContent = displayName || 'Choose a display name';
-			connectionMessage.textContent = '';
 			showVerifyNote(user);
 			onUserChanged(user);
 		},

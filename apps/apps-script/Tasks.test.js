@@ -224,7 +224,10 @@ test('the hub dashboard counts pending issues, open tasks and unpaid work logs f
 	const log = (uid, status, minutes) => Object.assign(new Array(HEADERS.length).fill(''), {
 		[LOG.id]: `log-${uid}-${minutes}`, [LOG.uid]: uid, [LOG.status]: status, [LOG.minutes]: minutes,
 	});
-	const rows = [HEADERS, log('helper-1', '', 90), log('helper-1', 'ACTIVE', 30), log('helper-1', 'PAID', 60), log('admin-1', '', 45)];
+	const rows = [
+		HEADERS, log('helper-1', '', 90), log('helper-1', 'ACTIVE', 30), log('helper-1', 'PAID', 60), log('admin-1', '', 45),
+		Object.assign(log('helper-1', '', 15), { [LOG.hourType]: 'VOLUNTEER' }),
+	];
 	app.books.worklog = { getSheets: () => [{ getName: () => '2027', getDataRange: () => ({ getValues: () => rows }) }] };
 	const dashboard = (actor, extra = {}) => JSON.parse(JSON.stringify(app.c.dashboard_(actor, { ...config, ...extra })));
 
@@ -237,6 +240,29 @@ test('the hub dashboard counts pending issues, open tasks and unpaid work logs f
 	assert.equal(dashboard(stranger).issues, 2, 'reporters count their own pending issues');
 	assert.equal(dashboard({ ...helper, emailVerified: false }).tasks, 0, 'unverified emails match no tasks');
 	assert.equal(dashboard(admin, { tasksSpreadsheetId: 'missing' }).tasks, null, 'an unreadable sheet gives no count');
+});
+
+test('a work log can relate only to the user\u2019s pending issues and open tasks', () => {
+	const app = setup();
+	app.report(1, 'Court 3 net is torn near the post again.');
+	app.report(2, 'Gate latch');
+	app.create({ n: 1, title: 'Replace the court 3 net and the posts', assigneeEmail: 'helper@example.test' });
+	app.create({ n: 2, assigneeEmail: 'helper@example.test' });
+	app.complete('TT-2027-00002-00');
+	app.create({ n: 3 });
+	const options = (actor, extra = {}) => JSON.parse(JSON.stringify(app.c.relatedOptions_(actor, { ...config, ...extra })));
+
+	assert.deepEqual(options(helper), [{ kind: 'task', number: 'TT-2027-00001-00', summary: 'Replace the court 3 net and th\u2026' }]);
+	assert.deepEqual(options(stranger), [
+		{ kind: 'issue', number: 'ISS-2027-00002', summary: 'Gate latch' },
+		{ kind: 'issue', number: 'ISS-2027-00001', summary: 'Court 3 net is torn near the p\u2026' },
+	]);
+	assert.deepEqual(options({ ...helper, emailVerified: false }), []);
+	assert.equal(app.c.relatedOptionsOrNull_(helper, { ...config, tasksSpreadsheetId: 'missing' }), null);
+
+	app.c.checkRelated_(helper, config, ['TT-2027-00001-00']);
+	assert.throws(() => app.c.checkRelated_(helper, config, ['TT-2027-00002-00']), /no longer one of your open/);
+	assert.throws(() => app.c.checkRelated_(helper, config, ['ISS-2027-00001']), /no longer one of your open/);
 });
 
 test('admins edit open tasks and cancelling a main task cancels its open subtasks', () => {

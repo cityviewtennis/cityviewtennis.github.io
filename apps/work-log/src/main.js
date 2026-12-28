@@ -17,6 +17,11 @@ const workMinutes = document.querySelector('#work-minutes');
 const descriptionInput = document.querySelector('#work-description');
 const supervisorInput = document.querySelector('#supervisor');
 const preScheduledInput = document.querySelector('#pre-scheduled');
+const paidHoursInput = document.querySelector('#paid-hours');
+const hourTypeLabel = document.querySelector('#hour-type-label');
+const hourTypeHint = document.querySelector('#hour-type-hint');
+const relatedSection = document.querySelector('#related-section');
+const relatedList = document.querySelector('#related-list');
 const workLogMessage = document.querySelector('#work-log-message');
 const recentLogs = document.querySelector('#recent-logs');
 const recentLogsMessage = document.querySelector('#recent-logs-message');
@@ -63,11 +68,37 @@ endTimeInput.addEventListener('input', updateMinutes);
 workDateInput.addEventListener('change', updateMinutes);
 openPickerOnClick([workDateInput, startTimeInput, endTimeInput]);
 
+function updateHourType() {
+	hourTypeLabel.textContent = paidHoursInput.checked ? 'Paid hours' : 'Volunteer hours';
+	hourTypeHint.textContent = paidHoursInput.checked ? 'Turn off for volunteer hours' : 'Turn on for paid hours';
+}
+paidHoursInput.addEventListener('change', updateHourType);
+
+// One switch per pending issue or open task of the user, all off to start.
+function showRelatedOptions(options) {
+	const items = Array.isArray(options) ? options : [];
+	relatedList.replaceChildren(...items.map(({ number, summary }) => {
+		const label = element('label', 'switch');
+		const input = element('input');
+		input.type = 'checkbox';
+		input.setAttribute('role', 'switch');
+		input.value = number;
+		const text = element('span', 'switch-text');
+		text.append(element('span', 'related-number', number), element('small', '', summary));
+		const track = element('span', 'switch-track');
+		track.setAttribute('aria-hidden', 'true');
+		label.append(input, track, text);
+		return label;
+	}));
+	relatedSection.hidden = !items.length;
+}
+
 function resetWorkLogForm() {
 	refreshDateLimits();
 	workLogForm.reset();
 	attachments.reset();
 	updateMinutes();
+	updateHourType();
 }
 
 function renderLog(user, log) {
@@ -79,12 +110,15 @@ function renderLog(user, log) {
 		element('p', 'log-date', formatDate(log.workDate)),
 		element('p', 'muted small', `${log.startTime}–${log.endTime} · ${formatDuration(log.minutes)}`),
 	);
-	header.append(when, element('span', `badge ${log.paid ? 'badge-paid' : 'badge-unpaid'}`, log.paid ? 'Paid' : 'Not paid'));
+	const volunteer = log.hourType === 'VOLUNTEER';
+	const badge = volunteer ? ['badge-volunteer', 'Volunteer'] : log.paid ? ['badge-paid', 'Paid'] : ['badge-unpaid', 'Not paid'];
+	header.append(when, element('span', `badge ${badge[0]}`, badge[1]));
 	entry.append(header, element('p', 'log-description', log.description));
 
 	const meta = [];
 	if (log.supervisor) meta.push(`Supervisor: ${log.supervisor}`);
 	if (log.preScheduled) meta.push('Pre-scheduled');
+	if (Array.isArray(log.related) && log.related.length) meta.push(`Related to ${log.related.join(', ')}`);
 	if (Array.isArray(log.attachments) && log.attachments.length) {
 		meta.push(`${log.attachments.length} attachment${log.attachments.length > 1 ? 's' : ''}`);
 	}
@@ -123,6 +157,7 @@ async function loadRecentLogs(user) {
 		const result = await requestBackend(user, 'listLogs');
 		if (!Array.isArray(result.logs)) throw new Error('The server returned an invalid log list.');
 		if (auth.currentUser?.uid !== user.uid) return;
+		showRelatedOptions(result.related);
 		setMessage(recentLogsMessage, result.logs.length ? '' : 'No logs yet.');
 		recentLogs.replaceChildren(...result.logs.map((log) => renderLog(user, log)));
 	} catch (error) {
@@ -159,6 +194,8 @@ workLogForm.addEventListener('submit', async (event) => {
 			description: descriptionInput.value,
 			supervisor: supervisorInput.value,
 			preScheduled: preScheduledInput.checked,
+			hourType: paidHoursInput.checked ? 'PAID' : 'VOLUNTEER',
+			related: [...relatedList.querySelectorAll('input:checked')].map((input) => input.value),
 		};
 		const result = await requestBackend(user, 'createLog', { log, attachments: await attachments.read() });
 		if (!result.log || result.log.id !== submissionId) throw new Error('The server returned an invalid submission response.');
@@ -182,6 +219,7 @@ setupAccount({
 		resetWorkLogForm();
 		setMessage(workLogMessage, '');
 		recentLogs.replaceChildren();
+		showRelatedOptions([]);
 		setMessage(recentLogsMessage, '');
 		if (user) loadRecentLogs(user);
 	},
