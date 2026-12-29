@@ -380,7 +380,7 @@ function saveAttachments_(rootFolderId, appName, year, number, attachments, now)
 		const folders = {};
 		for (const [index, attachment] of attachments.entries()) {
 			const kind = attachment.type.startsWith('image/') ? 'Photos' : 'Files';
-			folders[kind] ??= timed_('drive folder', () => attachmentFolder_(rootFolderId, appName, year, kind));
+			if (!folders[kind]) folders[kind] = timed_('drive folder', () => attachmentFolder_(rootFolderId, appName, year, kind));
 			const sequence = attachments.length > 1 ? `_${index + 1}` : '';
 			const name = `${number}_${stamp}${sequence}_${attachment.name}`;
 			const file = timed_('drive file', () => folders[kind].createFile(Utilities.newBlob(attachment.bytes, attachment.type, name)));
