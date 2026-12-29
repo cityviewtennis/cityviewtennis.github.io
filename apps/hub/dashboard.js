@@ -7,8 +7,9 @@ function hours(minutes) {
 
 // Turns the backend counts into tiles. A null count means that sheet couldn't be read.
 export function dashboardView(result) {
-	const { isAdmin, emailVerified, issues, tasks, unpaidLogs, unpaidMinutes } = result;
-	const all = [issues, tasks, unpaidLogs];
+	const { isAdmin, emailVerified, issues, tasks, unpaidLogs, unpaidMinutes, boardMember, boardItems } = result;
+	// The board count only exists for board members.
+	const all = [issues, tasks, unpaidLogs, ...(boardMember ? [boardItems] : [])];
 	const counts = all.filter(Number.isInteger);
 	const partial = counts.length < all.length;
 	const note = emailVerified ? '' : 'Verify your email to see tasks and issues assigned to you. Open any app to send the verification email.';
@@ -37,6 +38,9 @@ export function dashboardView(result) {
 			label: `Unpaid work ${plural(unpaidLogs, 'log', 'logs')}`,
 			detail: hours(unpaidMinutes ?? 0),
 		});
+	}
+	if (boardMember && boardItems > 0) {
+		tiles.push({ id: 'board', count: boardItems, label: `Your open board ${plural(boardItems, 'item', 'items')}`, detail: 'Board Projects' });
 	}
 	for (const tile of tiles) tile.label = tile.label.charAt(0).toUpperCase() + tile.label.slice(1);
 	return { tiles, empty: false, failed: false, partial, note };

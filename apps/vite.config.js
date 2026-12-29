@@ -14,6 +14,7 @@ export default defineConfig({
 				workLog: resolve(root, 'work-log/index.html'),
 				issues: resolve(root, 'issues/index.html'),
 				tasks: resolve(root, 'tasks/index.html'),
+				board: resolve(root, 'board/index.html'),
 			},
 		},
 	},

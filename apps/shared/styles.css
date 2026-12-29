@@ -675,6 +675,40 @@ details[open] > summary { margin-bottom: 0.75rem; }
 
 .gantt-cancelled { background: #b0b7bf; }
 
+.gantt-onhold { background: #8e6bb5; }
+
+.badge-onhold { background: #f1ebf8; color: #6b4a92; }
+
+.gantt-grid { position: relative; }
+
+.gantt-links { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; overflow: visible; }
+
+.gantt-link { fill: none; stroke-width: 1.5; }
+
+.gantt-link.gantt-link-ok { stroke: #5b6670; }
+
+.gantt-link.gantt-link-late { stroke: var(--red); stroke-dasharray: 4 3; }
+
+path.gantt-link-ok:not(.gantt-link) { fill: #5b6670; }
+
+path.gantt-link-late:not(.gantt-link) { fill: var(--red); }
+
+.progress-row { display: flex; align-items: center; gap: 0.6rem; }
+
+.progress { flex: 1; height: 0.5rem; overflow: hidden; background: var(--background); border-radius: 999px; }
+
+.progress-fill { display: block; height: 100%; background: var(--green); border-radius: inherit; }
+
+.warning-note {
+	padding: 0.45rem 0.7rem;
+	font-size: 0.88rem;
+	color: var(--red);
+	background: #fdecea;
+	border-radius: 8px;
+}
+
+.item-links { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0; padding: 0; list-style: none; font-size: 0.92rem; }
+
 .gantt-bar.gantt-summary { top: 0.85rem; height: 0.7rem; border-radius: 2px; background: var(--text); }
 
 .gantt-overdue { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--red); }

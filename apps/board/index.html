@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<meta name="robots" content="noindex">
+		<title>Board Projects · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<a href="/" class="app-home" title="Back to the Operations Hub">
+				<img src="/logo-96.png" alt="City View Tennis Club Operations Hub" class="app-logo" width="48" height="48">
+			</a>
+			<div>
+				<h1>Board Projects</h1>
+				<p class="app-subtitle">City View Tennis Club</p>
+			</div>
+		</header>
+		<nav class="app-nav" aria-label="Club links">
+			<a href="/">&larr; Operations Hub</a>
+			<a href="https://www.cityviewtennis.ca" target="_blank" rel="noopener">Club website</a>
+		</nav>
+
+		<main class="app-main app-main-wide">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">For City View Tennis Club board members.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Shown with your notes.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+
+				<p id="board-status" class="message" role="status" aria-live="polite"></p>
+
+				<section id="board-denied" class="card" hidden>
+					<h2>Board members only</h2>
+					<p class="muted">This page is for City View Tennis Club board members. If you are on the board, sign in with the email address the club has for you.</p>
+				</section>
+
+				<section id="item-form-card" class="card" hidden>
+					<h2 id="item-form-title">New project</h2>
+					<form id="item-form" class="stack" novalidate>
+						<div class="field">
+							<label for="item-parent">Belongs to</label>
+							<select id="item-parent">
+								<option value="">New project</option>
+							</select>
+							<p class="hint">Pick a project to add this as one of its tasks.</p>
+						</div>
+						<div class="field">
+							<label for="item-title">Title</label>
+							<input id="item-title" type="text" maxlength="100" autocomplete="off" required
+								placeholder="For example: Resurface courts 1 and 2">
+						</div>
+						<div class="field">
+							<label for="item-details">Details <span class="muted">(optional)</span></label>
+							<textarea id="item-details" rows="5" maxlength="4000"
+								placeholder="Goal, scope, budget, anything the board should know."></textarea>
+						</div>
+						<div class="field">
+							<label for="item-owner">Owner <span class="muted">(optional)</span></label>
+							<select id="item-owner"></select>
+							<p class="hint">They get an email when it’s assigned to them, unless they assign it themselves.</p>
+						</div>
+						<div class="time-row">
+							<div class="field">
+								<label for="item-start">Start</label>
+								<input id="item-start" type="date" required>
+							</div>
+							<div class="field">
+								<label for="item-due">Due</label>
+								<input id="item-due" type="date" required>
+							</div>
+						</div>
+						<div class="time-row">
+							<div class="field">
+								<label for="item-status">Status</label>
+								<select id="item-status">
+									<option value="NOT_STARTED">Not started</option>
+									<option value="IN_PROGRESS">In progress</option>
+									<option value="ON_HOLD">On hold</option>
+									<option value="DONE">Done</option>
+									<option value="CANCELLED">Cancelled</option>
+								</select>
+							</div>
+							<div class="field">
+								<label for="item-progress">Progress %</label>
+								<input id="item-progress" type="number" min="0" max="100" step="5" inputmode="numeric" value="0">
+							</div>
+						</div>
+						<fieldset id="item-deps-field" class="field fieldset-plain">
+							<legend class="label">Starts after <span class="muted">(optional)</span></legend>
+							<div id="item-deps" class="check-list"></div>
+							<p id="item-deps-empty" class="muted small">Nothing else to depend on yet.</p>
+						</fieldset>
+						<div class="field">
+							<label for="item-links">Links <span class="muted">(optional, up to 5, one per line)</span></label>
+							<textarea id="item-links" rows="2" maxlength="2600" autocomplete="off"
+								placeholder="https://docs.google.com/…"></textarea>
+							<p class="hint">Google Docs, Sheets or Drive folders; people still need access to open them.</p>
+						</div>
+						<div id="item-attachments-field" class="field">
+							<span class="label">Photos or files <span class="muted">(up to 3; photos are resized for you, other files 5 MB max)</span></span>
+							<div class="attach-buttons">
+								<label class="button button-secondary">
+									Take photo
+									<input id="item-camera-input" type="file" accept="image/*" capture="environment" class="visually-hidden">
+								</label>
+								<label class="button button-secondary">
+									Choose files
+									<input id="item-attachments" type="file" multiple class="visually-hidden">
+								</label>
+							</div>
+							<ul id="item-attachment-list" class="attachment-list"></ul>
+						</div>
+						<button id="item-submit" type="submit" class="button button-primary button-block">Create project</button>
+						<button id="item-cancel-edit" type="button" class="button button-ghost button-block" hidden>Stop editing</button>
+						<p id="item-message" class="message" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+
+				<section id="gantt-card" class="card card-wide" hidden>
+					<h2>Schedule</h2>
+					<p class="muted small">A project’s dark bar spans its tasks. Arrows show what starts after what; red means it’s planned to start before the item it depends on is due. Tap a bar to jump to the item.</p>
+					<label class="check-item gantt-toggle">
+						<input id="gantt-include-done" type="checkbox">
+						<span>Show done and cancelled items</span>
+					</label>
+					<div id="gantt" class="gantt"></div>
+					<p id="gantt-empty" class="muted small" hidden>No open items to show.</p>
+					<ul class="gantt-legend" aria-label="Legend">
+						<li><span class="gantt-swatch gantt-pending"></span>Not started</li>
+						<li><span class="gantt-swatch gantt-started"></span>In progress</li>
+						<li><span class="gantt-swatch gantt-onhold"></span>On hold</li>
+						<li><span class="gantt-swatch gantt-completed"></span>Done</li>
+						<li><span class="gantt-swatch gantt-cancelled"></span>Cancelled</li>
+						<li><span class="gantt-swatch gantt-summary-swatch"></span>Project with tasks</li>
+						<li><span class="gantt-swatch gantt-overdue-swatch"></span>Overdue</li>
+						<li><span class="gantt-swatch gantt-today-swatch"></span>Today</li>
+					</ul>
+				</section>
+
+				<section id="items-card" class="card card-wide" hidden>
+					<h2>Projects</h2>
+					<p class="muted small">Newest first, with tasks under their project. Every board member can edit everything.</p>
+					<div id="item-list" class="log-list"></div>
+					<p id="item-list-message" class="message" role="status" aria-live="polite"></p>
+				</section>
+
+				<section id="members-card" class="card" hidden>
+					<h2>Board members</h2>
+					<p id="members-hint" class="muted small"></p>
+					<ul id="member-list" class="team-list"></ul>
+					<form id="member-form" class="stack team-form" novalidate hidden>
+						<h3 class="team-heading">Add a board member</h3>
+						<div class="field">
+							<label for="member-email">Email</label>
+							<input id="member-email" type="email" autocomplete="off" maxlength="254" required>
+							<p class="hint">The email they sign in with. Adding someone sends no email.</p>
+						</div>
+						<div class="field">
+							<label for="member-name">Name <span class="muted">(optional)</span></label>
+							<input id="member-name" type="text" autocomplete="off" maxlength="60">
+						</div>
+						<button type="submit" class="button button-primary">Add</button>
+					</form>
+					<p id="member-message" class="message" role="status" aria-live="polite"></p>
+				</section>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

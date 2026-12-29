@@ -29,3 +29,11 @@ test('an unreadable count is never reported as all caught up', () => {
 	const noLogs = dashboardView({ ...base, unpaidLogs: undefined });
 	assert.deepEqual([noLogs.empty, noLogs.partial, noLogs.tiles.map(({ id }) => id)], [false, true, ['issues']]);
 });
+
+test('board members see their open board items; others never get a board tile', () => {
+	const member = dashboardView({ ...base, boardMember: true, boardItems: 2 });
+	assert.deepEqual(member.tiles.map(({ id, label }) => [id, label]), [['issues', 'Your pending issues'], ['board', 'Your open board items']]);
+	assert.equal(dashboardView({ ...base, boardMember: true, boardItems: 0 }).empty, true);
+	assert.equal(dashboardView({ ...base, boardMember: true, boardItems: null }).partial, true);
+	assert.equal(dashboardView({ ...base, boardItems: 5 }).empty, true);
+});

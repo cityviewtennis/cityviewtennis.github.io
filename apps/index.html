@@ -181,7 +181,7 @@
 			.provider-logo { width: 1.4rem; height: 1.4rem; flex: none; }
 			.provider-logo.icon { color: var(--green); }
 
-			.dashboard[hidden], .stat[hidden], .dashboard-empty[hidden], .dashboard-note[hidden] { display: none; }
+			.dashboard[hidden], .stat[hidden], .dashboard-empty[hidden], .dashboard-note[hidden], .app-card[hidden] { display: none; }
 			.dashboard-empty { display: grid; gap: 0.5rem; }
 			.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
 			.stat {
@@ -388,6 +388,10 @@
 						<span class="stat-count"></span>
 						<span class="stat-label"></span>
 					</a>
+					<a class="stat" id="stat-board" href="/board/" hidden>
+						<span class="stat-count"></span>
+						<span class="stat-label"></span>
+					</a>
 				</div>
 				<div class="dashboard-empty" id="dashboard-empty" hidden>
 					<p><strong>You&rsquo;re all caught up.</strong> This dashboard shows what needs your attention:</p>
@@ -451,6 +455,18 @@
 						<p>Times are in 5-minute steps, and a photo can be added. Volunteers are welcome to log their time too, or to note work done that isn’t an issue. Ask the club coordinator if you’re unsure what onboarding is missing.</p>
 					</details>
 					<a class="app-link app-link-secondary" href="/work-log/">Open Work Log</a>
+				</section>
+
+				<section id="board-card" class="app-card app-card-plum" aria-labelledby="board-title" hidden>
+					<div class="badges"><span class="badge">Board members</span></div>
+					<h2 id="board-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9"/><path d="M8 10h10"/><path d="M6 15h7"/><path d="M11 20h9"/></svg>Board Projects</h2>
+					<p class="pitch">Plan and follow the board’s projects.</p>
+					<ul class="quick-list">
+						<li>Projects and their tasks, with owners</li>
+						<li>Progress, notes, links and a schedule</li>
+						<li>Only board members can see it</li>
+					</ul>
+					<a class="app-link app-link-secondary" href="/board/">Open Board Projects</a>
 				</section>
 			</div>
 

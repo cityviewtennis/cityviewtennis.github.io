@@ -31,6 +31,16 @@ function dashboard_(user, config) {
 			.filter(({ values }) => values[LOG.uid] === user.localId && awaitingPayment_(values));
 		return { count: rows.length, minutes: rows.reduce((sum, { values }) => sum + (Number(values[LOG.minutes]) || 0), 0) };
 	});
+	// Only board members learn that Board Projects exists; for them, count open items they own.
+	let boardMember = false;
+	try {
+		boardMember = isBoardMember_(user, config);
+	} catch (error) {
+		console.error('Dashboard: could not read the board members.', error?.stack || String(error));
+	}
+	const board = boardMember ? dashboardCount_('board items', () => boardItemRows_(boardSpreadsheet_(config))
+		.filter(({ values }) => !BOARD_FINAL_STATUSES.includes(String(values[ITEM.status] ?? ''))
+			&& sameEmail_(values[ITEM.owner], viewer.email)).length) : null;
 	return {
 		isAdmin: viewer.admin,
 		emailVerified: Boolean(viewer.email),
@@ -38,5 +48,6 @@ function dashboard_(user, config) {
 		tasks,
 		unpaidLogs: unpaid?.count ?? null,
 		unpaidMinutes: unpaid?.minutes ?? null,
+		...(boardMember ? { boardMember, boardItems: board } : {}),
 	};
 }

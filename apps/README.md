@@ -30,6 +30,8 @@ set the following Script Properties:
   Tracker reports "not set up yet")
 - `TASKS_SPREADSHEET_ID` (Task Tracker and its **Team** tab of admins and
   frequent helpers)
+- `BOARD_SPREADSHEET_ID` (Board Projects and its **Board** tab of members;
+  until it is set, nobody is a board member)
 - `OWNER_EMAIL` (optional; defaults to `cityviewtennis@gmail.com`; the owner is
   always an admin and is the only one who can add or remove admins)
 - `ADMIN_EMAILS` (optional, comma-separated extra admins that can't be removed
@@ -238,6 +240,15 @@ tasks**, newest first, with subtasks under their main task.
   Completed At) for each linked issue, and shown on that issue's card to its
   reporter. The issue's status doesn't change.
 
+### Notes
+
+Anyone who can see a task can add notes to it, also after it is completed or
+cancelled. Notes are listed under the task, oldest first, with the author's
+display name and time. They are stored in a **Notes** tab of the Task Tracker
+sheet (Record No., Note, Author Email, Author Name, Created At) and can't be
+edited or deleted in the app (`apps-script/Notes.gs`, `shared/notes.js`, shared
+with Board Projects).
+
 ### Schedule (Gantt chart)
 
 The **Schedule** card draws the tasks the viewer can see from their estimated
@@ -249,6 +260,32 @@ Completed and cancelled tasks are hidden unless "Show completed and cancelled
 tasks" is ticked. The task column stays fixed while the timeline scrolls
 sideways, the scale adapts to the date range, and tapping a bar jumps to the
 task in the list. The date logic is in `tasks/src/gantt.js`.
+
+## Board Projects
+
+`/board/` is for board members only. The page itself is public (GitHub Pages
+can't hide it), but the backend returns nothing to anyone else: they see
+"Board members only", and the hub shows the Board Projects card and dashboard
+tile only to members. Admins of the other apps get no access unless they are on
+the board.
+
+- **Members**: the owner (`OWNER_EMAIL`) is always a member and manages the
+  **Board** tab (Email, Name, Added By, Added At) in the app. Adding a member
+  sends no email. Gmail addresses match with or without dots.
+- **Items**: projects (`BP-2027-00001-00`) and their tasks (`-01`, `-02`, ...),
+  stored in a tab per year of the Board Projects sheet. Every member can create
+  and edit everything, including reopening finished items. Fields: title,
+  details, owner (a board member), start and due dates, status (Not started,
+  In progress, On hold, Done, Cancelled), progress % (Done means 100), what it
+  starts after, up to 5 `https://` links, and up to 3 attachments when created
+  (saved to `<Drive folder>/Board/<year>/Photos` or `Files`, with photo previews).
+- **Emails**: an item's owner is emailed when it is assigned to them, unless
+  they assign it themselves.
+- **Dependencies** are finish-to-start and can't form a loop. The Gantt chart
+  draws an arrow from each dependency; a red dashed arrow and a warning on the
+  card mean the item is planned to start on or before its dependency's due date.
+- **Notes** work as in the Task Tracker, in the Board Projects sheet's
+  **Notes** tab.
 
 ## Hub dashboard
 
@@ -265,6 +302,7 @@ Tracker's email sign-in form (`/issues/#email`). One `dashboard` backend call
   the ones assigned to you. Shown only when there are some.
 - **Unpaid work logs**, your own, with total hours. Shown only when there are
   some.
+- **Open board items** you own, for board members only, when there are some.
 
 When every count loads as zero, a short explanation of the dashboard is shown
 instead. A sheet that can't be read gives no count rather than failing the rest,

@@ -43,31 +43,39 @@ function taskParts_(number, prefix = 'TT') {
 	return match ? { year: match[1], base: `${prefix}-${match[1]}-${match[2]}`, sub: Number(match[3]) } : null;
 }
 
-// Tasks live in a tab per year ("2027"), next to the Team tab.
-function taskRows_(spreadsheet) {
+// Tasks live in a tab per year ("2027"), next to the Team tab. Board Projects does the same.
+function yearRows_(spreadsheet, headers, kind) {
 	const rows = [];
 	for (const sheet of spreadsheet.getSheets()) {
 		const name = sheet.getName();
 		if (!/^\d{4}$/.test(name)) continue;
 		const values = timed_('read sheets', () => sheet.getDataRange().getValues());
-		if (TASK_HEADERS.some((header, i) => values[0]?.[i] !== header)) {
-			throw new UserError('A task worksheet has unexpected headers. Contact the coordinator.');
+		if (headers.some((header, i) => values[0]?.[i] !== header)) {
+			throw new UserError(`A ${kind} worksheet has unexpected headers. Contact the coordinator.`);
 		}
 		for (let i = 1; i < values.length; i++) {
-			if (values[i][TASK.number]) rows.push({ sheet, rowNumber: i + 1, year: name, values: values[i] });
+			if (values[i][0]) rows.push({ sheet, rowNumber: i + 1, year: name, values: values[i] });
 		}
 	}
 	return rows;
 }
 
-function taskSheet_(spreadsheet, year) {
+function yearSheet_(spreadsheet, year, headers) {
 	let sheet = spreadsheet.getSheetByName(year);
 	if (!sheet) {
 		sheet = spreadsheet.insertSheet(year);
-		sheet.getRange(1, 1, 1, TASK_HEADERS.length).setValues([TASK_HEADERS]);
+		sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 		sheet.setFrozenRows(1);
 	}
 	return sheet;
+}
+
+function taskRows_(spreadsheet) {
+	return yearRows_(spreadsheet, TASK_HEADERS, 'task');
+}
+
+function taskSheet_(spreadsheet, year) {
+	return yearSheet_(spreadsheet, year, TASK_HEADERS);
 }
 
 function writeTask_(row, values) {

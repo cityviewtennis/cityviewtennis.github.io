@@ -14,7 +14,9 @@ const tiles = {
 	issues: document.querySelector('#stat-issues'),
 	tasks: document.querySelector('#stat-tasks'),
 	logs: document.querySelector('#stat-logs'),
+	board: document.querySelector('#stat-board'),
 };
+const boardCard = document.querySelector('#board-card');
 let request = 0;
 
 // The Google and Microsoft buttons sign in right here; the dashboard then replaces the panel.
@@ -68,11 +70,14 @@ onAuthStateChanged(auth, async (user) => {
 	const current = ++request;
 	signInPanel.hidden = Boolean(user);
 	panel.hidden = !user;
+	boardCard.hidden = true;
 	if (!user) return;
 	reset(user);
 	try {
 		const result = await requestBackend(user, 'dashboard');
-		if (current === request) show(dashboardView(result));
+		if (current !== request) return;
+		boardCard.hidden = result.boardMember !== true;
+		show(dashboardView(result));
 	} catch (error) {
 		console.error(error);
 		if (current === request) show({ tiles: [], empty: false, failed: true, note: '' });

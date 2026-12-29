@@ -20,11 +20,12 @@ export function addDays(date, days) {
 }
 
 // One row per task in list order. A main task's bar spans its own dates and all its shown subtasks.
-export function ganttRows(tasks, { today, includeDone = false }) {
-	const shown = tasks.filter((task) => (includeDone || !DONE.includes(task.status))
+// done lists the statuses that count as finished (hidden unless includeDone, never overdue).
+export function ganttRows(tasks, { today, includeDone = false, done = DONE }) {
+	const shown = tasks.filter((task) => (includeDone || !done.includes(task.status))
 		&& validDate(task.estStartDate) && validDate(task.estCompleteDate));
 	const row = (task, level, start, end, summary) => ({
-		task, level, start, end, summary, overdue: !DONE.includes(task.status) && end < today,
+		task, level, start, end, summary, overdue: !done.includes(task.status) && end < today,
 	});
 	const rows = [];
 	for (const { task, subtasks } of nestTasks(shown)) {

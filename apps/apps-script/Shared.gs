@@ -15,6 +15,7 @@ const DEFAULT_OWNER_EMAIL = 'cityviewtennis@gmail.com';
 function actions_() {
 	return {
 		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(), ...dashboardActions_(),
+		...boardActions_(),
 	};
 }
 
@@ -34,6 +35,7 @@ function loadConfig_(properties) {
 	}
 	config.issuesSpreadsheetId = properties.getProperty('ISSUES_SPREADSHEET_ID') || '';
 	config.tasksSpreadsheetId = properties.getProperty('TASKS_SPREADSHEET_ID') || '';
+	config.boardSpreadsheetId = properties.getProperty('BOARD_SPREADSHEET_ID') || '';
 	config.ownerEmail = emailList_(properties.getProperty('OWNER_EMAIL') || DEFAULT_OWNER_EMAIL)[0];
 	config.fixedAdminEmails = emailList_(properties.getProperty('ADMIN_EMAILS'));
 	// Team admins live in the Task Tracker sheet, so read them only when an admin check needs them.
@@ -83,6 +85,7 @@ function checkConnection_(request, { config }) {
 	DriveApp.getFolderById(config.folderId).getName();
 	if (config.issuesSpreadsheetId) SpreadsheetApp.openById(config.issuesSpreadsheetId).getName();
 	if (config.tasksSpreadsheetId) SpreadsheetApp.openById(config.tasksSpreadsheetId).getName();
+	if (config.boardSpreadsheetId) SpreadsheetApp.openById(config.boardSpreadsheetId).getName();
 	return { verified: true };
 }
 
