@@ -46,6 +46,7 @@ function setup() {
 		}
 		appendRow(values) { this.rows.push(values.map(cell)); }
 		getLastRow() { return this.rows.length; }
+		setFrozenRows() {}
 	}
 	const spreadsheet = {
 		getSheets: () => sheets,
@@ -364,6 +365,27 @@ test('rejects too many or oversized attachments', () => {
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'A'.repeat(7 * 1024 * 1024) }]), /exceeds 5 MB/);
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'not base64' }]), /invalid/);
 	assert.throws(() => app.context.validateAttachments_([{ name: 'a', data: 'YW=j' }]), /invalid/);
+});
+
+test('photo previews are saved in a Thumbnails tab and returned with the log', () => {
+	const app = setup();
+	const thumb = `data:image/jpeg;base64,${'A'.repeat(400)}`;
+	const files = app.context.validateAttachments_([
+		{ name: 'court.jpg', type: 'image/jpeg', data: 'YWJj', thumb },
+		{ name: 'notes.pdf', type: 'application/pdf', data: 'YWJj' },
+	]);
+	const log = app.create(1, {}, user, files);
+	assert.deepEqual(Array.from(log.attachments, (file) => file.thumb ?? ''), [thumb, '']);
+	assert.deepEqual(Array.from(app.spreadsheet.getSheetByName('Thumbnails').rows[1]), ['WL-2027-00001', JSON.stringify([thumb, ''])]);
+	assert.equal(app.create(1, {}, user, files).attachments[0].thumb, thumb, 'a retried submission keeps its preview');
+	const [listed] = app.context.addThumbnails_(app.spreadsheet, app.recent(user.localId));
+	assert.equal(listed.attachments[0].thumb, thumb);
+	assert.equal(listed.attachments[1].thumb, undefined);
+
+	const bad = (value) => () => app.context.validateAttachments_([{ name: 'a.jpg', data: 'YWJj', thumb: value }]);
+	assert.throws(bad('data:image/svg+xml;base64,PHN2Zz4='), /preview is invalid/);
+	assert.throws(bad('javascript:alert(1)'), /preview is invalid/);
+	assert.throws(bad(`data:image/jpeg;base64,${'A'.repeat(14000)}`), /preview is invalid/);
 });
 
 test('stores uploads in app/year/Photos or Files folders, reusing existing folders', () => {

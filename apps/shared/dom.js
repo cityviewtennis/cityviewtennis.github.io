@@ -26,3 +26,20 @@ export function openPickerOnClick(inputs) {
 		});
 	}
 }
+
+// The photo previews of a record's attachments, or null when it has none.
+export function attachmentThumbs(attachments = []) {
+	const previews = attachments.filter((file) => typeof file.thumb === 'string' && file.thumb.startsWith('data:image/jpeg;base64,'));
+	if (!previews.length) return null;
+	const box = element('div', 'thumbs');
+	for (const file of previews) {
+		const image = element('img', 'thumb');
+		image.src = file.thumb;
+		image.alt = `Photo: ${file.name}`;
+		image.width = 72;
+		image.height = 72;
+		image.decoding = 'async';
+		box.append(image);
+	}
+	return box;
+}

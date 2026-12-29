@@ -1,8 +1,9 @@
 import { setupAccount } from '../../shared/account.js';
 import { createAttachmentPicker } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
-import { element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
+import { attachmentThumbs, element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
 import { auth } from '../../shared/firebase.js';
+import { keepPreviews } from '../../shared/previews.js';
 import { formatDate, shiftDate, toTime, torontoNow } from '../../shared/toronto-time.js';
 import { ISSUE_BACKLOG_DAYS, checkReportedOn, checkResolvedOn } from './issue-time.js';
 import '../../shared/styles.css';
@@ -19,12 +20,16 @@ const issueListMessage = document.querySelector('#issue-list-message');
 const assigneeOptions = document.querySelector('#assignee-options');
 const STATUS_LABELS = { OPEN: 'Open', ASSIGNED: 'Assigned', RESOLVED: 'Resolved', COMPLETE: 'Complete' };
 let submissionId;
+// The issues on screen by number, so a saved issue can replace its card.
+let shownIssues = new Map();
 
 const attachments = createAttachmentPicker({
 	fileInput: document.querySelector('#attachments'),
 	cameraInput: document.querySelector('#camera-input'),
 	list: document.querySelector('#attachment-list'),
 	onProblem: (text) => setMessage(issueMessage, text, text ? 'error' : ''),
+	// Issue photos are kept larger, since they often need detail to show the problem.
+	maxPhotoSize: 2400,
 });
 
 function setToNow(dateInput, timeInput) {
@@ -63,7 +68,9 @@ async function runIssueAction(user, button, action, data, done) {
 		const result = await requestBackend(user, action, data);
 		if (auth.currentUser?.uid !== user.uid) return;
 		const emailNote = result.emailSent === false ? ' The notification email could not be sent.' : '';
-		await loadIssues(user);
+		if (action === 'closeIssue') removeIssue(data.issueNumber);
+		else if (result.issue) showSavedIssue(user, result.issue);
+		else await loadIssues(user);
 		setMessage(issueListMessage, `${done}${emailNote}`, emailNote ? 'error' : 'success');
 	} catch (error) {
 		setMessage(issueListMessage, errorMessage(error, 'Could not update the issue.'), 'error');
@@ -125,6 +132,7 @@ function resolveForm(user, issue) {
 
 function renderIssue(user, issue) {
 	const card = element('article', 'log-card');
+	card.id = `issue-${issue.number}`;
 	const header = element('div', 'log-header');
 	const when = element('div');
 	when.append(
@@ -134,6 +142,8 @@ function renderIssue(user, issue) {
 	const status = STATUS_LABELS[issue.status] ?? issue.status;
 	header.append(when, element('span', `badge badge-${issue.status.toLowerCase()}`, status));
 	card.append(header, element('p', 'log-description', issue.description));
+	const thumbs = attachmentThumbs(issue.attachments);
+	if (thumbs) card.append(thumbs);
 	for (const note of issue.taskNotes ?? []) {
 		const line = element('p', 'task-note');
 		line.append(element('strong', '', `Update from task ${note.taskNumber}: `), document.createTextNode(note.notes));
@@ -172,6 +182,25 @@ function renderIssue(user, issue) {
 	return card;
 }
 
+// Shows an issue the server just saved without reloading the list. Update responses carry no
+// task notes or previews, so the ones already shown are kept.
+function showSavedIssue(user, issue) {
+	const previous = shownIssues.get(issue.number);
+	const merged = keepPreviews({ ...issue, taskNotes: issue.taskNotes?.length ? issue.taskNotes : previous?.taskNotes ?? [] }, previous);
+	shownIssues.set(issue.number, merged);
+	const card = renderIssue(user, merged);
+	const existing = document.getElementById(card.id);
+	if (existing) existing.replaceWith(card);
+	else issueList.prepend(card);
+	if (issueListMessage.dataset.tone !== 'error') setMessage(issueListMessage, '');
+}
+
+function removeIssue(number) {
+	shownIssues.delete(number);
+	document.getElementById(`issue-${number}`)?.remove();
+	if (!shownIssues.size) setMessage(issueListMessage, 'No open issues.');
+}
+
 async function loadIssues(user) {
 	issueList.replaceChildren();
 	setMessage(issueListMessage, 'Loading…');
@@ -188,6 +217,7 @@ async function loadIssues(user) {
 			option.value = email;
 			return option;
 		}));
+		shownIssues = new Map(result.issues.map((issue) => [issue.number, issue]));
 		setMessage(issueListMessage, result.issues.length ? '' : 'No open issues.');
 		issueList.replaceChildren(...result.issues.map((issue) => renderIssue(user, issue)));
 	} catch (error) {
@@ -227,7 +257,7 @@ issueForm.addEventListener('submit', async (event) => {
 		if (auth.currentUser?.uid === user.uid) {
 			resetIssueForm();
 			setMessage(issueMessage, `Issue ${result.issue.number} submitted.`, 'success');
-			await loadIssues(user);
+			showSavedIssue(user, result.issue);
 		}
 	} catch (error) {
 		setMessage(issueMessage, errorMessage(error, 'Could not submit the issue.'), 'error');
@@ -243,6 +273,7 @@ setupAccount({
 		resetIssueForm();
 		setMessage(issueMessage, '');
 		issueList.replaceChildren();
+		shownIssues = new Map();
 		setMessage(issueListMessage, '');
 		if (user) loadIssues(user);
 	},

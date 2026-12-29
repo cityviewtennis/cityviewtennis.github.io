@@ -1,11 +1,11 @@
 import { setupAccount } from '../../shared/account.js';
 import { createAttachmentPicker } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
-import { element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
+import { attachmentThumbs, element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
 import { auth } from '../../shared/firebase.js';
 import { formatDate, toTime, torontoNow } from '../../shared/toronto-time.js';
 import { renderGantt } from './gantt-view.js';
-import { checkTaskDates, issueLabel, nestTasks } from './task-list.js';
+import { checkTaskDates, issueLabel, mergeTask, nestTasks } from './task-list.js';
 import '../../shared/styles.css';
 
 const taskFormCard = document.querySelector('#task-form-card');
@@ -229,7 +229,9 @@ async function runTaskAction(user, button, action, data, done) {
 		const result = await requestBackend(user, action, data);
 		if (auth.currentUser?.uid !== user.uid) return;
 		if (editing?.number === data.taskNumber) resetTaskForm();
-		await loadTasks(user);
+		// Cancelling a main task also changes its subtasks, so reload the list then.
+		if (result.task && !result.cancelledSubtasks) showSavedTask(user, result.task);
+		else await loadTasks(user);
 		setMessage(taskListMessage, done(result), 'success');
 	} catch (error) {
 		setMessage(taskListMessage, errorMessage(error, 'Could not update the task.'), 'error');
@@ -268,6 +270,8 @@ function renderTask(user, task) {
 	const status = task.status || 'PENDING';
 	header.append(heading, element('span', `badge badge-${status.toLowerCase()}`, STATUS_LABELS[task.status] ?? task.status));
 	card.append(header, element('p', 'log-description', task.details));
+	const thumbs = attachmentThumbs(task.attachments);
+	if (thumbs) card.append(thumbs);
 
 	const meta = [task.assigneeEmail ? `Assigned to ${task.assigneeEmail}` : 'Not assigned yet', `Planned ${formatPlan(task)}`];
 	if (task.attachments.length) meta.push(`${task.attachments.length} attachment${task.attachments.length > 1 ? 's' : ''}`);
@@ -332,6 +336,19 @@ function renderGroup(user, { task, subtasks }) {
 	return group;
 }
 
+function renderTaskList(user) {
+	setMessage(taskListMessage, state.tasks.length ? '' : 'No tasks yet.');
+	taskList.replaceChildren(...nestTasks(state.tasks).map((group) => renderGroup(user, group)));
+	updateGantt();
+}
+
+// Shows a task the server just saved without reloading the whole list.
+function showSavedTask(user, task) {
+	state = { ...state, tasks: mergeTask(state.tasks, task) };
+	if (!editing) renderParentOptions(parentSelect.value);
+	renderTaskList(user);
+}
+
 async function loadTasks(user) {
 	taskList.replaceChildren();
 	setMessage(taskListMessage, 'Loading…');
@@ -351,9 +368,7 @@ async function loadTasks(user) {
 			renderParentOptions(parentSelect.value);
 			if (state.isAdmin) renderIssueChoices(checkedIssues());
 		}
-		setMessage(taskListMessage, result.tasks.length ? '' : 'No tasks yet.');
-		taskList.replaceChildren(...nestTasks(result.tasks).map((group) => renderGroup(user, group)));
-		updateGantt();
+		renderTaskList(user);
 	} catch (error) {
 		if (auth.currentUser?.uid === user.uid) {
 			setMessage(taskListMessage, errorMessage(error, 'Could not load tasks.'), 'error');
@@ -410,7 +425,7 @@ taskForm.addEventListener('submit', async (event) => {
 		if (result.emailSent === true) done += ` ${result.task.assigneeEmail} has been emailed.`;
 		if (result.emailSent === false) done += ' The assignee email could not be sent.';
 		resetTaskForm();
-		await loadTasks(user);
+		showSavedTask(user, result.task);
 		setMessage(taskMessage, done, result.emailSent === false ? 'error' : 'success');
 	} catch (error) {
 		setMessage(taskMessage, errorMessage(error, 'Could not save the task.'), 'error');

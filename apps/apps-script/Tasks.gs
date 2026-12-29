@@ -187,7 +187,8 @@ function checkTaskLinks_(config, links, existing) {
 
 function listTasks_(user, config) {
 	const viewer = viewer_(user, config);
-	const rows = taskRows_(tasksSpreadsheet_(config));
+	const spreadsheet = tasksSpreadsheet_(config);
+	const rows = taskRows_(spreadsheet);
 	// Assignees see their tasks, plus every subtask of a main task assigned to them.
 	const myMains = new Set(rows.filter(({ values }) => isTaskAssignee_(values, viewer))
 		.map(({ values }) => taskParts_(values[TASK.number]))
@@ -198,6 +199,7 @@ function listTasks_(user, config) {
 			|| myMains.has(taskParts_(values[TASK.number])?.base))
 		.map(({ values }) => publicTask_(values, viewer))
 		.sort(compareTasks_);
+	addThumbnails_(spreadsheet, tasks);
 	if (!viewer.admin) return { tasks, isAdmin: false };
 	let issues = [];
 	try {
@@ -216,7 +218,7 @@ function createTask_(user, config, input, attachments) {
 	const viewer = viewer_(user, config);
 	const { values, created } = saveNewTask_(user, config, input, attachments);
 	const emailSent = created ? notifyAssignee_(values, viewer) : undefined;
-	return { task: publicTask_(values, viewer), emailSent };
+	return { task: withThumbnails_(publicTask_(values, viewer), attachments.map((file) => file.thumb)), emailSent };
 }
 
 // Returns { values, created }; created is false for a retried submission.
@@ -287,6 +289,7 @@ function saveNewTask_(user, config, input, attachments) {
 			writeAttempted = true;
 			sheet.appendRow(sheetValues_(values));
 			SpreadsheetApp.flush();
+			saveThumbnails_(spreadsheet, number, attachments);
 			return { values, created: true };
 		} catch (error) {
 			if (!writeAttempted) trashFiles_(created);

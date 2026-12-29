@@ -57,6 +57,10 @@ Without Drive write permission, submissions with attachments fail with a
 generic error.
 
 The endpoint checks each Firebase ID token against the configured project.
+A verified token is remembered in the script cache (keyed by a hash of the
+token) until it expires, at most an hour, so a user's later requests skip the
+Firebase lookup. A disabled or revoked account therefore keeps working until
+its current token expires.
 Every authenticated user may submit logs, but can list or delete only their
 own. Per UID, the server permits two submissions per Toronto calendar day and
 seven in any rolling 168-hour period, including deleted logs. Multiple accounts
@@ -75,6 +79,21 @@ or `Work Log/<work year>/Files` (anything else); the folders are created
 automatically. File names start with the log number and the Toronto upload
 time, for example `WL-2026-00001_2026-12-26_203340_image.jpg`; when several
 files are uploaded together, a sequence number follows the time (`_1`, `_2`).
+
+Photos are shrunk in the browser before upload (`shared/attachments.js`): to
+at most 2400 pixels on the long side in the Issue Tracker, where detail helps
+show the problem, and 1600 pixels in the Task Tracker and Work Log, saved as
+JPEG. Phone photos up to 40 MB can be picked; other files must be 5 MB or less.
+A photo the browser can't read (for example HEIC on some desktops) is sent
+unchanged. Each photo also gets a 160 x 160 centre-cropped JPEG preview (a data
+URL under 14,000 characters). Drive files are private, so the apps can't show
+them; instead previews are stored in a **Thumbnails** tab of each app's
+spreadsheet (Record No., Thumbnails (JSON), one row per record) and returned
+with the lists, where each card shows them at 72 pixels. Keeping them out of the
+record rows keeps the sheets every request reads small.
+
+After a save, the apps show the record the server returned instead of reloading
+the list; reloading the page always fetches the full list.
 
 Each new log gets a number such as `WL-2026-00001` in the **Log No.** column.
 Numbers restart at 00001 for each work year and continue from the highest
@@ -122,8 +141,8 @@ user's open items.
 
 Deletion marks a row as `DELETED`; attachments remain in the private Drive
 folder. The app displays attachment
-names but does not provide downloads. Limit attachments to three per log and
-5 MiB per file. Do not make the folder public; avoid sensitive personal data
+names and photo previews but does not provide downloads. Limit attachments to three per log and
+5 MiB per file after resizing. Do not make the folder public; avoid sensitive personal data
 and test with dummy files before collecting real records.
 
 ## Issue Tracker
@@ -231,7 +250,10 @@ task in the list. The date logic is in `tasks/src/gantt.js`.
 ## Hub dashboard
 
 Signed-in visitors see a dashboard on the splash page in place of the
-"Signing in takes one tap" panel (`hub/main.js`). One `dashboard` backend call
+"Signing in takes one tap" panel (`hub/main.js`). Signed-out visitors can tap
+**Google** or **Microsoft** in that panel to sign in right there
+(`shared/sign-in.js`, shared with the apps); **Email** opens the Issue
+Tracker's email sign-in form (`/issues/#email`). One `dashboard` backend call
 (`apps-script/Dashboard.gs`) returns three counts:
 
 - **Pending issues** (Open or Assigned): club-wide for admins, otherwise the

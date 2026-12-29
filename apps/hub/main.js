@@ -1,6 +1,7 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../shared/firebase.js';
 import { requestBackend } from '../shared/backend.js';
+import { authErrorMessage, signInWith } from '../shared/sign-in.js';
 import { dashboardView } from './dashboard.js';
 
 const signInPanel = document.querySelector('.sign-in-panel');
@@ -15,6 +16,23 @@ const tiles = {
 	logs: document.querySelector('#stat-logs'),
 };
 let request = 0;
+
+// The Google and Microsoft buttons sign in right here; the dashboard then replaces the panel.
+const providerButtons = [...signInPanel.querySelectorAll('button[data-provider]')];
+const signInMessage = document.querySelector('#sign-in-message');
+for (const button of providerButtons) {
+	button.addEventListener('click', async () => {
+		signInMessage.textContent = '';
+		for (const other of providerButtons) other.disabled = true;
+		try {
+			await signInWith(button.dataset.provider);
+		} catch (error) {
+			signInMessage.textContent = authErrorMessage(error);
+		} finally {
+			for (const other of providerButtons) other.disabled = false;
+		}
+	});
+}
 
 function reset(user) {
 	const firstName = user.displayName?.trim().split(/\s+/)[0];

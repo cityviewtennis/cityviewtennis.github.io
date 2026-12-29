@@ -1,7 +1,7 @@
 import { setupAccount } from '../../shared/account.js';
 import { createAttachmentPicker } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
-import { element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
+import { attachmentThumbs, element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
 import { auth } from '../../shared/firebase.js';
 import { formatDate } from '../../shared/toronto-time.js';
 import {
@@ -117,6 +117,8 @@ function renderLog(user, log) {
 	const badge = volunteer ? ['badge-volunteer', 'Volunteer'] : log.paid ? ['badge-paid', 'Paid'] : ['badge-unpaid', 'Not paid'];
 	header.append(when, element('span', `badge ${badge[0]}`, badge[1]));
 	entry.append(header, element('p', 'log-description', log.description));
+	const thumbs = attachmentThumbs(log.attachments);
+	if (thumbs) entry.append(thumbs);
 
 	const meta = [];
 	if (log.supervisor) meta.push(`Supervisor: ${log.supervisor}`);
@@ -141,7 +143,14 @@ function renderLog(user, log) {
 			setMessage(recentLogsMessage, '');
 			try {
 				await requestBackend(user, 'deleteLog', { logId: log.id });
-				if (auth.currentUser?.uid === user.uid) await loadRecentLogs(user);
+				if (auth.currentUser?.uid !== user.uid) return;
+				// The owner's unpaid-work summary changes too, so reload it; others just lose the card.
+				if (!unpaidWork.hidden) {
+					await loadRecentLogs(user);
+				} else {
+					entry.remove();
+					if (!recentLogs.children.length) setMessage(recentLogsMessage, 'No logs yet.');
+				}
 			} catch (error) {
 				setMessage(recentLogsMessage, errorMessage(error, 'Could not delete the log.'), 'error');
 				deleteButton.disabled = false;
@@ -260,7 +269,14 @@ workLogForm.addEventListener('submit', async (event) => {
 		if (auth.currentUser?.uid === user.uid) {
 			resetWorkLogForm();
 			setMessage(workLogMessage, 'Work log submitted.', 'success');
-			await loadRecentLogs(user);
+			// The server returns the saved log, so show it without reloading the list
+			// (except for the owner, whose unpaid-work summary changes too).
+			if (!unpaidWork.hidden) {
+				await loadRecentLogs(user);
+			} else {
+				recentLogs.prepend(renderLog(user, result.log));
+				setMessage(recentLogsMessage, '');
+			}
 		}
 	} catch (error) {
 		setMessage(workLogMessage, errorMessage(error, 'Could not submit the work log.'), 'error');

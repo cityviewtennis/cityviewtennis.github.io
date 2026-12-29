@@ -699,3 +699,14 @@ details[open] > summary { margin-bottom: 0.75rem; }
 .gantt-today-swatch { width: 2px; background: var(--red); opacity: 0.5; }
 
 .task-flash { box-shadow: 0 0 0 3px var(--blue); transition: box-shadow 0.3s; }
+
+.thumbs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.thumb {
+	width: 72px;
+	height: 72px;
+	object-fit: cover;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: #eef0f2;
+}

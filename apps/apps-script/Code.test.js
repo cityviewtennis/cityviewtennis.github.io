@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { loadAppsScript } from './load-apps-script.js';
 import { createContext } from 'node:vm';
 import test from 'node:test';
@@ -21,16 +22,28 @@ function setup({ properties = {}, user = {}, status = 200, failFolder = false } 
 		...properties,
 	};
 	let reads = 0;
+	let lookups = 0;
+	const cache = new Map();
 	const context = createContext({
 		console: { error() {} },
 		PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => config[key] }) },
 		UrlFetchApp: {
-			fetch: () => ({
-				getResponseCode: () => status,
-				getContentText: () => JSON.stringify({ users: [{ localId: 'user-1', ...user }] }),
-			}),
+			fetch: () => {
+				lookups++;
+				return {
+					getResponseCode: () => status,
+					getContentText: () => JSON.stringify({ users: [{ localId: 'user-1', ...user }] }),
+				};
+			},
+		},
+		CacheService: {
+			getScriptCache: () => ({ get: (key) => cache.get(key) ?? null, put: (key, value) => cache.set(key, value) }),
 		},
 		Utilities: {
+			DigestAlgorithm: { SHA_256: 'sha256' },
+			Charset: { UTF_8: 'utf8' },
+			computeDigest: (algorithm, value) => [...createHash(algorithm).update(value).digest()],
+			base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
 			base64DecodeWebSafe: (value) => Buffer.from(value, 'base64url'),
 			newBlob: (buffer) => ({ getDataAsString: () => buffer.toString('utf8') }),
 		},
@@ -52,8 +65,23 @@ function setup({ properties = {}, user = {}, status = 200, failFolder = false } 
 		return JSON.parse(context.doPost({ postData: { contents: JSON.stringify({ action, idToken: token }) } }));
 	}
 
-	return { request, getReads: () => reads };
+	return { request, getReads: () => reads, getLookups: () => lookups, cache };
 }
+
+test('a verified sign-in is remembered for its token, so repeat requests skip the lookup', () => {
+	const app = setup();
+	assert.equal(app.request().ok, true);
+	assert.equal(app.request().ok, true);
+	assert.equal(app.getLookups(), 1);
+	assert.ok([...app.cache.keys()].every((key) => key.startsWith('auth:') && !key.includes('header.')), 'the token itself is never a cache key');
+	assert.equal(app.request({ auth_time: Math.floor(Date.now() / 1000) - 30 }).ok, true, 'a new token is looked up');
+	assert.equal(app.getLookups(), 2);
+
+	const rejected = setup({ status: 400 });
+	rejected.request();
+	rejected.request();
+	assert.equal(rejected.getLookups(), 2, 'a failed sign-in is never cached');
+});
 
 test('a verified user can check both configured resources', () => {
 	const app = setup();

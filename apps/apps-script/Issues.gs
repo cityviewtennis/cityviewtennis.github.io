@@ -134,6 +134,7 @@ function listIssues_(spreadsheet, user, config) {
 			&& (viewer.admin || values[ISSUE.reporterUid] === viewer.uid || isAssignee_(values, viewer)))
 		.sort((a, b) => String(b.values[ISSUE.number]).localeCompare(String(a.values[ISSUE.number])))
 		.map(({ values }) => publicIssue_(values, viewer, taskNotes));
+	addThumbnails_(spreadsheet, issues);
 	const assignees = viewer.admin
 		? emailList_([...teamEmails_(config, 'HELPER'), ...assigneeEmails_(spreadsheet)].join(',')) : [];
 	return { issues, isAdmin: viewer.admin, assignees };
@@ -146,7 +147,8 @@ function createIssue_(spreadsheet, folderId, user, config, issue, attachments) {
 	try {
 		const rows = issueRows_(spreadsheet);
 		const duplicate = rows.find(({ values }) => values[ISSUE.id] === issue.id && values[ISSUE.reporterUid] === user.localId);
-		if (duplicate) return publicIssue_(duplicate.values, viewer);
+		const thumbs = attachments.map((file) => file.thumb);
+		if (duplicate) return withThumbnails_(publicIssue_(duplicate.values, viewer), thumbs);
 		if (rows.some(({ values }) => values[ISSUE.id] === issue.id)) throw new UserError('Invalid submission ID.');
 
 		const now = new Date();
@@ -182,7 +184,8 @@ function createIssue_(spreadsheet, folderId, user, config, issue, attachments) {
 			writeAttempted = true;
 			sheet.appendRow(sheetValues_(values));
 			SpreadsheetApp.flush();
-			return publicIssue_(values, viewer);
+			saveThumbnails_(spreadsheet, number, attachments);
+			return withThumbnails_(publicIssue_(values, viewer), thumbs);
 		} catch (error) {
 			if (!writeAttempted) trashFiles_(created);
 			if (writeAttempted) throw new UserError('Could not confirm submission. Retry without changing the form.');

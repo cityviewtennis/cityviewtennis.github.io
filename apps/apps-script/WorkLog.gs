@@ -20,9 +20,10 @@ const DELETED_ROW_FORMULA = `=$${String.fromCharCode(65 + LOG.status)}2="DELETED
 function workLogActions_() {
 	return {
 		listLogs: (request, { user, config }) => {
-			const rows = allRows_(SpreadsheetApp.openById(config.spreadsheetId));
+			const spreadsheet = SpreadsheetApp.openById(config.spreadsheetId);
+			const rows = allRows_(spreadsheet);
 			return {
-				logs: listRecent_(rows, user.localId, new Date()),
+				logs: addThumbnails_(spreadsheet, listRecent_(rows, user.localId, new Date())),
 				related: relatedOptionsOrNull_(user, config),
 				...(isOwner_(user, config) ? { unpaidGroups: unpaidWorkGroups_(rows) } : {}),
 			};
@@ -307,7 +308,7 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 		const duplicate = rows.find(({ values }) => values[LOG.id] === log.id && values[LOG.uid] === user.localId);
 		if (duplicate) {
 			if (!['', 'PAID'].includes(status_(duplicate.values))) throw new UserError('This submission is no longer available.');
-			return publicLog_(duplicate);
+			return withThumbnails_(publicLog_(duplicate), attachments.map((file) => file.thumb));
 		}
 		if (rows.some(({ values }) => values[LOG.id] === log.id)) throw new UserError('Invalid submission ID.');
 
@@ -353,7 +354,8 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 			sheet.appendRow(values.map((value, i) => (typeof value === 'string' && value
 				&& i !== LOG.id && i !== LOG.attachments ? textCell_(value) : value)));
 			SpreadsheetApp.flush();
-			return publicLog_({ values });
+			saveThumbnails_(spreadsheet, number, attachments);
+			return withThumbnails_(publicLog_({ values }), attachments.map((file) => file.thumb));
 		} catch (error) {
 			if (!writeAttempted) trashFiles_(created);
 			if (writeAttempted) throw new UserError('Could not confirm submission. Retry without changing the form.');

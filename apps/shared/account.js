@@ -1,29 +1,13 @@
 import {
-	GoogleAuthProvider,
-	OAuthProvider,
-	linkWithCredential,
 	onAuthStateChanged,
 	sendEmailVerification,
 	signInWithEmailAndPassword,
-	signInWithPopup,
 	signOut,
 	updateProfile,
 } from 'firebase/auth';
 import { element } from './dom.js';
 import { auth } from './firebase.js';
-
-const authMessages = {
-	'auth/account-exists-with-different-credential': 'This email is already linked to another sign-in method.',
-	'auth/cancelled-popup-request': 'Another sign-in window is already open.',
-	'auth/invalid-credential': 'The sign-in credentials were rejected.',
-	'auth/invalid-email': 'Enter a valid email address.',
-	'auth/operation-not-allowed': 'This sign-in method is not enabled in Firebase.',
-	'auth/popup-blocked': 'Allow pop-ups for this site, then try signing in again.',
-	'auth/popup-closed-by-user': 'Sign-in was cancelled.',
-	'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
-	'auth/requires-recent-login': 'Sign out and sign in again, then retry.',
-	'auth/unauthorized-domain': 'Add this hostname to Firebase Authentication authorized domains.',
-};
+import { MICROSOFT_LOGO, authErrorMessage, linkPendingMicrosoft, signInWith } from './sign-in.js';
 
 // Wires the sign-in card and profile card that every app page shares,
 // then calls onUserChanged(user or null) whenever the signed-in user changes.
@@ -40,19 +24,10 @@ export function setupAccount({ onUserChanged }) {
 	const signOutButton = document.querySelector('#sign-out-button');
 	const message = document.querySelector('#message');
 	const signInButton = signInForm.querySelector('button[type="submit"]');
-	const googleProvider = new GoogleAuthProvider();
-	const microsoftProvider = new OAuthProvider('microsoft.com');
-	microsoftProvider.setCustomParameters({ prompt: 'select_account' });
 	const microsoftSignInButton = element('button', 'button button-microsoft button-block', '');
 	microsoftSignInButton.type = 'button';
-	microsoftSignInButton.innerHTML = '<svg class="ms-logo" viewBox="0 0 21 21" aria-hidden="true">'
-		+ '<path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/>'
-		+ '<path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>'
-		+ '<span>Continue with Microsoft</span>';
+	microsoftSignInButton.innerHTML = `${MICROSOFT_LOGO}<span>Continue with Microsoft</span>`;
 	googleSignInButton.after(microsoftSignInButton);
-	// Set when Microsoft sign-in hits an email that already has an account; linked after the
-	// user signs in the usual way, so both methods open the same account.
-	let pendingMicrosoft = null;
 
 	// The backend only trusts verified emails, so unverified accounts can't be matched to their
 	// tasks, issues or admin rights until they verify.
@@ -117,8 +92,7 @@ export function setupAccount({ onUserChanged }) {
 	});
 
 	function showError(error) {
-		message.textContent = authMessages[error?.code]
-			?? (error instanceof Error ? error.message : 'Authentication failed.');
+		message.textContent = authErrorMessage(error);
 	}
 
 	function setSignInBusy(isBusy) {
@@ -127,16 +101,17 @@ export function setupAccount({ onUserChanged }) {
 		microsoftSignInButton.disabled = isBusy;
 	}
 
-	async function linkPendingMicrosoft(user) {
-		if (!pendingMicrosoft) return;
-		const { credential, email } = pendingMicrosoft;
-		pendingMicrosoft = null;
-		if (user.email?.toLowerCase() !== email) return;
+	async function providerSignIn(name) {
+		message.textContent = '';
+		setSignInBusy(true);
 		try {
-			await linkWithCredential(user, credential);
-			message.textContent = 'Microsoft sign-in is now linked to this account.';
+			const note = await signInWith(name);
+			if (note) message.textContent = note;
 		} catch (error) {
-			if (error?.code !== 'auth/provider-already-linked') showError(error);
+			if (error?.email) emailInput.value = error.email;
+			showError(error);
+		} finally {
+			setSignInBusy(false);
 		}
 	}
 
@@ -147,7 +122,8 @@ export function setupAccount({ onUserChanged }) {
 		try {
 			const { user } = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
 			passwordInput.value = '';
-			await linkPendingMicrosoft(user);
+			const note = await linkPendingMicrosoft(user);
+			if (note) message.textContent = note;
 		} catch (error) {
 			showError(error);
 		} finally {
@@ -155,39 +131,8 @@ export function setupAccount({ onUserChanged }) {
 		}
 	});
 
-	googleSignInButton.addEventListener('click', async () => {
-		message.textContent = '';
-		setSignInBusy(true);
-		try {
-			const { user } = await signInWithPopup(auth, googleProvider);
-			await linkPendingMicrosoft(user);
-		} catch (error) {
-			showError(error);
-		} finally {
-			setSignInBusy(false);
-		}
-	});
-
-	microsoftSignInButton.addEventListener('click', async () => {
-		message.textContent = '';
-		setSignInBusy(true);
-		try {
-			await signInWithPopup(auth, microsoftProvider);
-		} catch (error) {
-			const credential = OAuthProvider.credentialFromError(error);
-			const email = error?.customData?.email?.toLowerCase();
-			if (error?.code === 'auth/account-exists-with-different-credential' && credential && email) {
-				pendingMicrosoft = { credential, email };
-				emailInput.value = email;
-				message.textContent = `${email} already has a club account. Sign in once with Google, `
-					+ 'or with your email and password, and Microsoft will be linked to it for next time.';
-			} else {
-				showError(error);
-			}
-		} finally {
-			setSignInBusy(false);
-		}
-	});
+	googleSignInButton.addEventListener('click', () => providerSignIn('google'));
+	microsoftSignInButton.addEventListener('click', () => providerSignIn('microsoft'));
 
 	displayNameForm.addEventListener('submit', async (event) => {
 		event.preventDefault();
@@ -229,6 +174,7 @@ export function setupAccount({ onUserChanged }) {
 			displayNameInput.value = displayName;
 			signedInDisplayName.textContent = displayName || 'Choose a display name';
 			showVerifyNote(user);
+			if (!user && window.location.hash === '#email') emailInput.focus();
 			onUserChanged(user);
 		},
 		showError,

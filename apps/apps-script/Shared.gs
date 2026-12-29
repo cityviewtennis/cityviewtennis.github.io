@@ -2,6 +2,10 @@ const FIREBASE_AUTH_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lo
 const TIME_ZONE = 'America/Toronto';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 22 * 1024 * 1024;
+// Three previews plus the JSON around them must fit one cell (50,000 characters).
+const MAX_THUMBNAIL_CHARS = 14000;
+const THUMBNAILS_SHEET = 'Thumbnails';
+const THUMBNAIL_HEADERS = ['Record No.', 'Thumbnails (JSON)'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const APP_URL = 'https://go.cityviewtennis.ca';
 // Used when the OWNER_EMAIL Script property is not set. The owner is always an admin.
@@ -120,6 +124,12 @@ function testEmailPermission() {
 }
 
 function authenticate_(idToken, config) {
+	const cacheKey = authCacheKey_(idToken);
+	const cached = cacheKey && readCache_(cacheKey);
+	if (cached) {
+		const user = JSON.parse(cached);
+		if (!user.disabled && validTokenClaims_(idToken, user, config.projectId)) return user;
+	}
 	const response = UrlFetchApp.fetch(FIREBASE_AUTH_URL + encodeURIComponent(config.apiKey), {
 		method: 'post',
 		contentType: 'application/json',
@@ -131,26 +141,62 @@ function authenticate_(idToken, config) {
 	if (!user || user.disabled || !validTokenClaims_(idToken, user, config.projectId)) {
 		throw new UserError('Unable to verify your sign-in. Please sign in again.');
 	}
+	// Remembering a verified token until it expires (at most an hour) skips the lookup on the
+	// user's next requests. A disabled or revoked account keeps working until then.
+	const expiresIn = (tokenClaims_(idToken)?.exp ?? 0) - Math.floor(Date.now() / 1000);
+	if (cacheKey && expiresIn > 60) writeCache_(cacheKey, JSON.stringify(user), Math.min(expiresIn, 3600));
 	return user;
 }
 
-function validTokenClaims_(token, user, projectId) {
+// A hash of the token, so the cache never holds the token itself.
+function authCacheKey_(idToken) {
+	try {
+		const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idToken, Utilities.Charset.UTF_8);
+		return `auth:${Utilities.base64EncodeWebSafe(digest)}`;
+	} catch (error) {
+		return '';
+	}
+}
+
+// The cache only saves time; when it fails, requests still work.
+function readCache_(key) {
+	try {
+		return CacheService.getScriptCache().get(key);
+	} catch (error) {
+		return null;
+	}
+}
+
+function writeCache_(key, value, seconds) {
+	try {
+		CacheService.getScriptCache().put(key, value, seconds);
+	} catch (error) {
+		console.error('Could not cache a verified sign-in.');
+	}
+}
+
+function tokenClaims_(token) {
 	try {
 		const parts = token.split('.');
-		if (parts.length !== 3) return false;
+		if (parts.length !== 3) return null;
 		const payload = parts[1] + '='.repeat((4 - parts[1].length % 4) % 4);
-		const claims = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(payload)).getDataAsString());
-		const now = Math.floor(Date.now() / 1000);
-		const validSince = Number(user.validSince || 0);
-		return claims.aud === projectId
-			&& claims.iss === `https://securetoken.google.com/${projectId}`
-			&& claims.sub === user.localId
-			&& typeof claims.exp === 'number' && claims.exp > now
-			&& typeof claims.auth_time === 'number' && claims.auth_time <= now
-			&& Number.isFinite(validSince) && claims.auth_time >= validSince;
+		return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(payload)).getDataAsString());
 	} catch (error) {
-		return false;
+		return null;
 	}
+}
+
+function validTokenClaims_(token, user, projectId) {
+	const claims = tokenClaims_(token);
+	if (!claims) return false;
+	const now = Math.floor(Date.now() / 1000);
+	const validSince = Number(user.validSince || 0);
+	return claims.aud === projectId
+		&& claims.iss === `https://securetoken.google.com/${projectId}`
+		&& claims.sub === user.localId
+		&& typeof claims.exp === 'number' && claims.exp > now
+		&& typeof claims.auth_time === 'number' && claims.auth_time <= now
+		&& Number.isFinite(validSince) && claims.auth_time >= validSince;
 }
 
 function validUuid_(value) {
@@ -198,8 +244,70 @@ function validateAttachments_(input) {
 		if (bytes.length > MAX_FILE_BYTES) throw new UserError('Each file must be at most 5 MB.');
 		const type = typeof file.type === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(file.type)
 			? file.type : 'application/octet-stream';
-		return { name, type, bytes };
+		return { name, type, bytes, thumb: validThumbnail_(file.thumb) };
 	});
+}
+
+// A photo preview is a small JPEG data URL made in the browser; it is only ever shown as an image.
+function validThumbnail_(value) {
+	if (value === undefined || value === null || value === '') return '';
+	const prefix = 'data:image/jpeg;base64,';
+	if (typeof value !== 'string' || value.length > MAX_THUMBNAIL_CHARS || !value.startsWith(prefix)
+		|| !validBase64_(value.slice(prefix.length))) {
+		throw new UserError('A photo preview is invalid. Remove the photo and add it again.');
+	}
+	return value;
+}
+
+// Previews live in a Thumbnails tab rather than the records' own rows, so the sheets that every
+// request reads stay small. One row per record: its number and a JSON list matching its attachments.
+function saveThumbnails_(spreadsheet, number, attachments) {
+	const thumbs = attachments.map((file) => file.thumb || '');
+	if (!thumbs.some(Boolean)) return;
+	try {
+		let sheet = spreadsheet.getSheetByName(THUMBNAILS_SHEET);
+		if (!sheet) {
+			sheet = spreadsheet.insertSheet(THUMBNAILS_SHEET);
+			sheet.getRange(1, 1, 1, THUMBNAIL_HEADERS.length).setValues([THUMBNAIL_HEADERS]);
+			sheet.setFrozenRows(1);
+		}
+		sheet.appendRow([textCell_(number), textCell_(JSON.stringify(thumbs))]);
+	} catch (error) {
+		// The record and its files are saved; only the preview is lost.
+		console.error('Could not save photo previews.', error?.stack || String(error));
+	}
+}
+
+function thumbnailMap_(spreadsheet) {
+	const map = new Map();
+	try {
+		const sheet = spreadsheet.getSheetByName(THUMBNAILS_SHEET);
+		if (!sheet) return map;
+		const values = sheet.getDataRange().getValues();
+		for (let i = 1; i < values.length; i++) {
+			if (values[i][0]) map.set(String(values[i][0]), JSON.parse(String(values[i][1] || '[]')));
+		}
+	} catch (error) {
+		console.error('Could not read photo previews.', error?.stack || String(error));
+	}
+	return map;
+}
+
+// Adds previews to a public record's attachments, matched by position.
+function withThumbnails_(record, thumbs) {
+	if (!Array.isArray(thumbs)) return record;
+	record.attachments.forEach((file, index) => {
+		if (typeof thumbs[index] === 'string' && thumbs[index]) file.thumb = thumbs[index];
+	});
+	return record;
+}
+
+// Reads the Thumbnails tab only when some record has attachments.
+function addThumbnails_(spreadsheet, records) {
+	if (!records.some((record) => record.attachments.length)) return records;
+	const map = thumbnailMap_(spreadsheet);
+	for (const record of records) withThumbnails_(record, map.get(record.number));
+	return records;
 }
 
 // A repeated-group regex overflows the V8 stack on multi-megabyte uploads.

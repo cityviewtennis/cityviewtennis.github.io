@@ -1,3 +1,5 @@
+import { keepPreviews } from '../../shared/previews.js';
+
 // Groups tasks (already sorted newest main task first, subtasks after their main task)
 // into { task, subtasks }. A subtask whose main task isn't in the list stands alone.
 export function nestTasks(tasks) {
@@ -26,4 +28,18 @@ export function checkTaskDates({ estStartDate, estStartTime, estCompleteDate }) 
 	if (!estCompleteDate) return 'Enter the estimated complete date.';
 	if (estCompleteDate < estStartDate) return 'The estimated complete date can’t be before the start date.';
 	return null;
+}
+
+// Same order as the server: newest main task first, then its subtasks in number order.
+function compareTasks(a, b) {
+	const base = (number) => number.slice(0, -3);
+	if (base(a.number) !== base(b.number)) return base(b.number).localeCompare(base(a.number));
+	return a.number.localeCompare(b.number);
+}
+
+// Adds a saved task to the list or replaces its old copy, keeping the shown photo previews.
+export function mergeTask(tasks, task) {
+	const previous = tasks.find((existing) => existing.number === task.number);
+	const others = tasks.filter((existing) => existing !== previous);
+	return [...others, keepPreviews(task, previous)].sort(compareTasks);
 }
