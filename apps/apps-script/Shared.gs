@@ -52,6 +52,7 @@ function loadConfig_(properties) {
 
 function doPost(event) {
 	let action = 'Unknown';
+	const started = Date.now();
 	try {
 		if (!event?.postData || event.postData.length > MAX_REQUEST_BYTES) {
 			throw new UserError('Request is too large or invalid.');
@@ -63,9 +64,13 @@ function doPost(event) {
 			throw new UserError('Invalid request.');
 		}
 		action = request.action;
+		requestTimings_ = [];
 		const config = loadConfig_(PropertiesService.getScriptProperties());
-		const user = authenticate_(request.idToken, config);
-		return jsonResponse_({ ok: true, action, ...handlers[action](request, { user, config }) });
+		const user = timed_('sign-in check', () => authenticate_(request.idToken, config));
+		const result = handlers[action](request, { user, config });
+		// Milliseconds per step inside Apps Script, to see where a slow request spends its time.
+		const timings = [...requestTimings_, `total ${Date.now() - started}`].join(', ');
+		return jsonResponse_({ ok: true, action, ...result, timings });
 	} catch (error) {
 		if (error instanceof UserError) return jsonResponse_({ ok: false, error: error.message });
 		console.error(`${action} request failed.`, error?.stack || String(error));
@@ -82,6 +87,20 @@ function checkConnection_(request, { config }) {
 }
 
 class UserError extends Error {}
+
+let requestTimings_ = [];
+
+// Runs fn and records how long it took under label (repeated labels add up).
+function timed_(label, fn) {
+	const start = Date.now();
+	try {
+		return fn();
+	} finally {
+		const entry = requestTimings_.find((timing) => timing.startsWith(`${label} `));
+		const total = Date.now() - start + (entry ? Number(entry.slice(label.length + 1)) : 0);
+		requestTimings_ = requestTimings_.filter((timing) => timing !== entry).concat(`${label} ${total}`);
+	}
+}
 
 // Only Firebase-verified emails count; anyone can type an unverified address.
 function verifiedEmail_(user) {
@@ -264,6 +283,10 @@ function validThumbnail_(value) {
 function saveThumbnails_(spreadsheet, number, attachments) {
 	const thumbs = attachments.map((file) => file.thumb || '');
 	if (!thumbs.some(Boolean)) return;
+	timed_('thumbnails', () => savePreviewRow_(spreadsheet, number, thumbs));
+}
+
+function savePreviewRow_(spreadsheet, number, thumbs) {
 	try {
 		let sheet = spreadsheet.getSheetByName(THUMBNAILS_SHEET);
 		if (!sheet) {
@@ -353,13 +376,14 @@ function saveAttachments_(rootFolderId, appName, year, number, attachments, now)
 	if (!attachments.length) return [];
 	const created = [];
 	try {
-		const yearFolder = childFolder_(childFolder_(DriveApp.getFolderById(rootFolderId), appName), year);
 		const stamp = Utilities.formatDate(now, TIME_ZONE, 'yyyy-MM-dd_HHmmss');
+		const folders = {};
 		for (const [index, attachment] of attachments.entries()) {
-			const folder = childFolder_(yearFolder, attachment.type.startsWith('image/') ? 'Photos' : 'Files');
+			const kind = attachment.type.startsWith('image/') ? 'Photos' : 'Files';
+			folders[kind] ??= timed_('drive folder', () => attachmentFolder_(rootFolderId, appName, year, kind));
 			const sequence = attachments.length > 1 ? `_${index + 1}` : '';
 			const name = `${number}_${stamp}${sequence}_${attachment.name}`;
-			const file = folder.createFile(Utilities.newBlob(attachment.bytes, attachment.type, name));
+			const file = timed_('drive file', () => folders[kind].createFile(Utilities.newBlob(attachment.bytes, attachment.type, name)));
 			created.push({ name, id: file.getId() });
 		}
 	} catch (error) {
@@ -367,6 +391,28 @@ function saveAttachments_(rootFolderId, appName, year, number, attachments, now)
 		throw error;
 	}
 	return created;
+}
+
+// Finding <root>/<app>/<year>/<kind> takes four Drive calls, so its ID is remembered for six hours.
+function attachmentFolder_(rootFolderId, appName, year, kind) {
+	const key = `folder:${rootFolderId}:${appName}:${year}:${kind}`;
+	const cachedId = readCache_(key);
+	if (cachedId) {
+		try {
+			const folder = DriveApp.getFolderById(cachedId);
+			if (!folder.isTrashed()) return folder;
+		} catch (error) {
+			// Deleted or no longer accessible: look it up again below.
+		}
+	}
+	const root = DriveApp.getFolderById(rootFolderId);
+	const folder = childFolder_(childFolder_(childFolder_(root, appName), year), kind);
+	try {
+		writeCache_(key, folder.getId(), 21600);
+	} catch (error) {
+		// Caching only saves time.
+	}
+	return folder;
 }
 
 function trashFiles_(files) {

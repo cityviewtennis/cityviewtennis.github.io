@@ -66,7 +66,7 @@ function issueRows_(spreadsheet) {
 	for (const sheet of spreadsheet.getSheets()) {
 		const match = /^(\d{4})( Closed)?$/.exec(sheet.getName());
 		if (!match) continue;
-		const values = sheet.getDataRange().getValues();
+		const values = timed_('read sheets', () => sheet.getDataRange().getValues());
 		if (ISSUE_HEADERS.some((header, i) => values[0]?.[i] !== header)) {
 			throw new UserError('An issue worksheet has unexpected headers. Contact the coordinator.');
 		}
@@ -183,7 +183,7 @@ function createIssue_(spreadsheet, folderId, user, config, issue, attachments) {
 			values[ISSUE.attachments] = JSON.stringify(created);
 			writeAttempted = true;
 			sheet.appendRow(sheetValues_(values));
-			SpreadsheetApp.flush();
+			timed_('write sheet', () => SpreadsheetApp.flush());
 			saveThumbnails_(spreadsheet, number, attachments);
 			return withThumbnails_(publicIssue_(values, viewer), thumbs);
 		} catch (error) {

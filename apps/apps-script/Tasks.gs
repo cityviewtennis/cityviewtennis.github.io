@@ -47,7 +47,7 @@ function taskRows_(spreadsheet) {
 	for (const sheet of spreadsheet.getSheets()) {
 		const name = sheet.getName();
 		if (!/^\d{4}$/.test(name)) continue;
-		const values = sheet.getDataRange().getValues();
+		const values = timed_('read sheets', () => sheet.getDataRange().getValues());
 		if (TASK_HEADERS.some((header, i) => values[0]?.[i] !== header)) {
 			throw new UserError('A task worksheet has unexpected headers. Contact the coordinator.');
 		}
@@ -288,7 +288,7 @@ function saveNewTask_(user, config, input, attachments) {
 			values[TASK.attachments] = JSON.stringify(created);
 			writeAttempted = true;
 			sheet.appendRow(sheetValues_(values));
-			SpreadsheetApp.flush();
+			timed_('write sheet', () => SpreadsheetApp.flush());
 			saveThumbnails_(spreadsheet, number, attachments);
 			return { values, created: true };
 		} catch (error) {

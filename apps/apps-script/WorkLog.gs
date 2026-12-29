@@ -136,7 +136,7 @@ function allRows_(spreadsheet) {
 	const rows = [];
 	for (const sheet of spreadsheet.getSheets()) {
 		if (!/^\d{4}$/.test(sheet.getName())) continue;
-		const values = sheet.getDataRange().getValues();
+		const values = timed_('read sheets', () => sheet.getDataRange().getValues());
 		// A sheet with only a header row is reformatted on its next use.
 		if (values.length < 2) continue;
 		validateHeaders_(values[0]);
@@ -353,7 +353,7 @@ function createLog_(spreadsheet, folderId, user, log, attachments) {
 			// The Log ID and attachment JSON are generated server-side, so they stay plain values.
 			sheet.appendRow(values.map((value, i) => (typeof value === 'string' && value
 				&& i !== LOG.id && i !== LOG.attachments ? textCell_(value) : value)));
-			SpreadsheetApp.flush();
+			timed_('write sheet', () => SpreadsheetApp.flush());
 			saveThumbnails_(spreadsheet, number, attachments);
 			return withThumbnails_(publicLog_({ values }), attachments.map((file) => file.thumb));
 		} catch (error) {

@@ -15,6 +15,8 @@ function setup() {
 	const sheets = [];
 	const files = [];
 	const folders = [];
+	const lookups = [];
+	const cache = new Map();
 	function cell(value) {
 		return typeof value === 'string' && value.startsWith("'") ? value.slice(1) : value;
 	}
@@ -77,6 +79,7 @@ function setup() {
 			base64Decode: (data) => [...Buffer.from(data, 'base64')],
 			newBlob: (bytes, type, name) => ({ bytes, type, name }),
 		},
+		CacheService: { getScriptCache: () => ({ get: (key) => cache.get(key) ?? null, put: (key, value) => cache.set(key, value) }) },
 		LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
 		SpreadsheetApp: {
 			openById: () => spreadsheet,
@@ -100,14 +103,17 @@ function setup() {
 			},
 		},
 		DriveApp: {
-			getFolderById: () => folder(''),
+			getFolderById: (folderId) => folder(folderId === 'folder' ? '' : folderId),
 			getFileById: (fileId) => ({ setTrashed: (value) => { files.find((file) => file.id === fileId).trashed = value; } }),
 		},
 	});
 	function folder(path) {
 		const child = (name) => (path ? `${path}/${name}` : name);
 		return {
+			getId: () => path,
+			isTrashed: () => false,
 			getFoldersByName: (name) => {
+				lookups.push(child(name));
 				const matches = folders.filter((existing) => existing === child(name));
 				return { hasNext: () => matches.length > 0, next: () => folder(matches.shift()) };
 			},
@@ -133,7 +139,7 @@ function setup() {
 		return context.createLog_(spreadsheet, 'folder', actor, log(number, overrides), attachments);
 	}
 	return {
-		context, spreadsheet, files, folders, sheets, log, create,
+		context, spreadsheet, files, folders, sheets, log, create, lookups,
 		recent: (uid, at = new Date(now)) => context.listRecent_(context.allRows_(spreadsheet), uid, at),
 		setTime: (value) => { now = new Date(value).getTime(); },
 	};
@@ -427,4 +433,14 @@ test('accepts a file just under the 5 MB limit', () => {
 	const data = Buffer.alloc(5 * 1024 * 1024 - 1, 7).toString('base64');
 	const [file] = app.context.validateAttachments_([{ name: 'photo.jpg', type: 'image/jpeg', data }]);
 	assert.equal(file.bytes.length, 5 * 1024 * 1024 - 1);
+});
+
+test('the attachment folder is found once, then remembered', () => {
+	const app = setup();
+	const photo = () => app.context.validateAttachments_([{ name: 'a.jpg', type: 'image/jpeg', data: 'YWJj' }]);
+	app.create(1, {}, user, photo());
+	assert.deepEqual(app.lookups, ['Work Log', 'Work Log/2027', 'Work Log/2027/Photos']);
+	app.create(2, {}, user, photo());
+	assert.equal(app.lookups.length, 3, 'the second upload reuses the cached folder');
+	assert.deepEqual(app.files.map((file) => file.folder), ['Work Log/2027/Photos', 'Work Log/2027/Photos']);
 });
