@@ -269,9 +269,11 @@ can't hide it), but the backend returns nothing to anyone else: they see
 tile only to members. Admins of the other apps get no access unless they are on
 the board.
 
-- **Members**: the owner (`OWNER_EMAIL`) is always a member and manages the
-  **Board** tab (Email, Name, Added By, Added At) in the app. Adding a member
-  sends no email. Gmail addresses match with or without dots.
+- **Members**: the owner (`OWNER_EMAIL`, the club's IT account) can always
+  open the board and is the only one who manages the **Board** tab (Email,
+  Name, Added By, Added At) in the app. It isn't listed as a member or offered
+  as an item owner. Adding a member sends no email. Gmail addresses match with
+  or without dots.
 - **Items**: projects (`BP-2027-00001-00`) and their tasks (`-01`, `-02`, ...),
   stored in a tab per year of the Board Projects sheet. Every member can create
   and edit everything, including reopening finished items. Fields: title,

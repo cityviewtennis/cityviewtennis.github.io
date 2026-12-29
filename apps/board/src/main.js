@@ -47,7 +47,7 @@ const memberEmail = document.querySelector('#member-email');
 const memberName = document.querySelector('#member-name');
 const memberMessage = document.querySelector('#member-message');
 
-const EMPTY = { member: false, isOwner: false, ownerEmail: '', members: [], items: [] };
+const EMPTY = { member: false, isOwner: false, members: [], items: [] };
 let state = EMPTY;
 let editing = null;
 let submissionId;
@@ -76,7 +76,7 @@ function shorten(text, length = 40) {
 }
 
 function people() {
-	return [{ email: state.ownerEmail, name: '' }, ...state.members];
+	return state.members;
 }
 
 function personName(email) {
@@ -333,10 +333,9 @@ function renderMembers(user) {
 	membersCard.hidden = false;
 	memberForm.hidden = !state.isOwner;
 	membersHint.textContent = state.isOwner
-		? 'You are the owner: add or remove board members here. Only people on this list can open Board Projects.'
-		: 'Only people on this list can open Board Projects. The owner manages the list.';
+		? 'Add or remove board members here. Only people on this list can open Board Projects.'
+		: 'Only people on this list can open Board Projects. The club’s IT account manages the list.';
 	memberList.replaceChildren(
-		memberItem({ email: state.ownerEmail, name: state.ownerEmail, note: 'Owner · always a member' }),
 		...state.members.map((member) => memberItem(member, state.isOwner ? async (button) => {
 			if (!window.confirm(`Remove ${member.email} from the board?`)) return;
 			button.disabled = true;
@@ -344,6 +343,7 @@ function renderMembers(user) {
 			if (!ok) button.disabled = false;
 		} : null)),
 	);
+	if (!state.members.length) memberList.append(element('li', 'muted small', 'No board members yet.'));
 }
 
 async function updateMembers(user, action, data, done) {
@@ -351,7 +351,7 @@ async function updateMembers(user, action, data, done) {
 	try {
 		const team = await requestBackend(user, action, data);
 		if (auth.currentUser?.uid !== user.uid) return false;
-		state = { ...state, ownerEmail: team.ownerEmail, members: team.members ?? [] };
+		state = { ...state, members: team.members ?? [] };
 		renderMembers(user);
 		if (!editing) renderOwnerOptions(ownerSelect.value);
 		setMessage(memberMessage, done, 'success');
@@ -390,7 +390,7 @@ async function loadBoard(user) {
 		}
 		if (!Array.isArray(result.items)) throw new Error('The server returned an invalid list.');
 		state = {
-			member: true, isOwner: Boolean(result.isOwner), ownerEmail: result.ownerEmail, members: result.members ?? [], items: result.items,
+			member: true, isOwner: Boolean(result.isOwner), members: result.members ?? [], items: result.items,
 		};
 		formCard.hidden = false;
 		itemsCard.hidden = false;

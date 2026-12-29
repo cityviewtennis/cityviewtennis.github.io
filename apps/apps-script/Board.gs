@@ -80,10 +80,11 @@ function requireBoardMember_(user, config) {
 	return verifiedEmail_(user);
 }
 
-// The owner and the Board tab's members, with the owner first.
+// The Board tab's members. The owner account belongs to the club's IT, not a board member,
+// so it isn't listed or offered as an item owner, though it can open the board and manage members.
 function boardPeople_(config) {
-	const members = boardMembers_(config).filter((member) => !sameEmail_(member.email, config.ownerEmail));
-	return [{ email: config.ownerEmail, name: '', owner: true }, ...members.map(({ email, name }) => ({ email, name }))];
+	return boardMembers_(config).filter((member) => !sameEmail_(member.email, config.ownerEmail))
+		.map(({ email, name }) => ({ email, name }));
 }
 
 function boardItemRows_(spreadsheet) {
@@ -195,8 +196,7 @@ function listBoard_(user, config) {
 }
 
 function boardTeam_(config) {
-	const members = boardMembers_(config).filter((member) => !sameEmail_(member.email, config.ownerEmail));
-	return { ownerEmail: config.ownerEmail, members };
+	return { members: boardPeople_(config) };
 }
 
 function createBoardItem_(user, config, input, attachments) {

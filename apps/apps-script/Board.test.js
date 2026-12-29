@@ -127,6 +127,10 @@ test('numbers projects and their tasks, saves uploads under Board, and emails ne
 	assert.equal(app.create({ n: 3 }).item.number, 'BP-2027-00002-00');
 	assert.equal(app.create({ n: 1 }).item.number, 'BP-2027-00001-00', 'a retried submission returns the same item');
 	assert.throws(() => app.create({ n: 4, ownerEmail: 'yibin@example.test' }), /must be a board member/);
+	assert.throws(() => app.create({ n: 4, ownerEmail: 'cityviewtennis@gmail.com' }), /must be a board member/,
+		'the IT owner account is not offered as an item owner');
+	assert.deepEqual(app.list().members.map((member) => member.email), ['thomask@gmail.com']);
+	assert.equal('ownerEmail' in app.list(thomas), false);
 
 	const updated = app.update('BP-2027-00001-00', { ownerEmail: 'thomask@gmail.com', status: 'DONE', progress: 10 }, thomas);
 	assert.equal(updated.item.progress, 100, 'done means 100%');
