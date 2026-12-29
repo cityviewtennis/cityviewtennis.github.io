@@ -171,7 +171,10 @@ quick picking. Statuses:
 Reporters see their own open issues, assignees see issues assigned to them, and
 admins see every open issue, newest first. Admins are the owner, the admins on
 the Task Tracker **Team** list and any `ADMIN_EMAILS`, matched by verified
-sign-in email. Only verified reporter emails are stored and notified
+sign-in email. Gmail addresses are compared the way Gmail delivers them,
+ignoring dots and any `+tag` in the name (`first.last@gmail.com` matches
+`firstlast@gmail.com`); this applies to admins, the owner, the Team list and
+issue or task assignees. Only verified reporter emails are stored and notified
 (Google sign-in emails are verified; Microsoft ones may not be; email/password
 accounts are not until the user verifies, so those
 reporters aren't emailed). Emails are sent from the script owner's account with

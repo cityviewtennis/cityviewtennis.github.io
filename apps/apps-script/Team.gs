@@ -105,24 +105,24 @@ function withTeamSheet_(config, update) {
 }
 
 function requireAdminRoom_(config, rows, email) {
-	const admins = new Set([config.ownerEmail, ...config.fixedAdminEmails]);
+	const admins = new Set([config.ownerEmail, ...config.fixedAdminEmails].map(emailKey_));
 	rows.slice(1).forEach((row) => {
-		if (String(row[1]).trim().toUpperCase() === 'ADMIN') admins.add(String(row[0]).trim().toLowerCase());
+		if (String(row[1]).trim().toUpperCase() === 'ADMIN') admins.add(emailKey_(row[0]));
 	});
-	if (!admins.has(email) && admins.size >= MAX_ADMINS) {
+	if (!admins.has(emailKey_(email)) && admins.size >= MAX_ADMINS) {
 		throw new UserError(`There can be at most ${MAX_ADMINS} admins, including the owner. Remove one first.`);
 	}
 }
 
 function teamRowIndex_(rows, email, role) {
 	return rows.findIndex((row, i) => i > 0
-		&& String(row[0]).trim().toLowerCase() === email && String(row[1]).trim().toUpperCase() === role);
+		&& sameEmail_(row[0], email) && String(row[1]).trim().toUpperCase() === role);
 }
 
 function addTeamMember_(user, config, member) {
 	const role = teamRole_(user, config, member?.role);
 	const email = validEmail_(member.email, role === 'ADMIN' ? 'admin' : 'helper');
-	if (role === 'ADMIN' && email === config.ownerEmail) throw new UserError('The owner is always an admin.');
+	if (role === 'ADMIN' && sameEmail_(email, config.ownerEmail)) throw new UserError('The owner is always an admin.');
 	const name = optionalText_(member.name ?? '', 'Name', 60);
 	withTeamSheet_(config, (sheet, rows) => {
 		const index = teamRowIndex_(rows, email, role);

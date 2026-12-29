@@ -82,7 +82,7 @@ function linkedIssues_(values) {
 }
 
 function isTaskAssignee_(values, viewer) {
-	return Boolean(viewer.email) && String(values[TASK.assignee] ?? '').trim().toLowerCase() === viewer.email;
+	return Boolean(viewer.email) && sameEmail_(values[TASK.assignee], viewer.email);
 }
 
 function publicTask_(values, viewer) {
@@ -240,7 +240,7 @@ function saveNewTask_(user, config, input, attachments) {
 		const rows = taskRows_(spreadsheet);
 		const duplicate = rows.find(({ values }) => values[TASK.id] === input.id);
 		if (duplicate) {
-			if (duplicate.values[TASK.createdBy] === viewer.email) return { values: duplicate.values, created: false };
+			if (sameEmail_(duplicate.values[TASK.createdBy], viewer.email)) return { values: duplicate.values, created: false };
 			throw new UserError('Invalid submission ID.');
 		}
 		const now = new Date();
@@ -454,7 +454,7 @@ function issueTaskNotes_(spreadsheet) {
 // Skipped when admins assign a task to themselves.
 function notifyAssignee_(values, viewer) {
 	const to = String(values[TASK.assignee] ?? '');
-	if (!to || to === viewer.email) return undefined;
+	if (!to || sameEmail_(to, viewer.email)) return undefined;
 	const start = `${values[TASK.estStartDate]}${values[TASK.estStartTime] ? ` ${values[TASK.estStartTime]}` : ''}`;
 	const links = linkedIssues_(values);
 	return sendEmail_({

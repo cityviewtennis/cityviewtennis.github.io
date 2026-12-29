@@ -373,3 +373,15 @@ test('a hand-edited assignee cell with spaces or capitals still matches', () => 
 	assert.deepEqual(app.list(helper).tasks.map((task) => task.number), ['TT-2027-00001-00']);
 	assert.equal(app.list({ ...helper, emailVerified: false }).tasks.length, 0, 'unverified emails never match');
 });
+
+test('Gmail addresses match with or without dots or a +tag, as Gmail delivers them', () => {
+	const app = setup();
+	const gmailHelper = { localId: 'gmail-1', displayName: 'Pat', email: 'Pat.Smith@gmail.com', emailVerified: true };
+	app.create({ n: 1, assigneeEmail: 'patsmith@gmail.com' });
+	app.create({ n: 2, assigneeEmail: 'pat.smith+club@googlemail.com' });
+	app.create({ n: 3, assigneeEmail: 'pat.smith@example.test' });
+	assert.deepEqual(app.list(gmailHelper).tasks.map((task) => task.number), ['TT-2027-00002-00', 'TT-2027-00001-00']);
+	const dotted = { ...admin, localId: 'owner-2', email: 'city.view.tennis@gmail.com' };
+	assert.equal(app.list(dotted).isAdmin, true, 'the owner matches with dots too');
+	assert.equal(app.c.sameEmail_('a.b@example.test', 'ab@example.test'), false, 'other domains keep their dots');
+});

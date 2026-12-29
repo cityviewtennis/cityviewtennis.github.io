@@ -107,14 +107,27 @@ function verifiedEmail_(user) {
 	return user.emailVerified === true && typeof user.email === 'string' ? user.email.trim().toLowerCase() : '';
 }
 
+// Gmail ignores dots and anything after "+" in the name, so first.last@gmail.com,
+// firstlast@gmail.com and firstlast+club@gmail.com are one inbox and one Google account.
+function emailKey_(value) {
+	const email = String(value ?? '').trim().toLowerCase();
+	const gmail = /^([^@]+)@(?:gmail|googlemail)\.com$/.exec(email);
+	return gmail ? `${gmail[1].split('+')[0].replace(/\./g, '')}@gmail.com` : email;
+}
+
+function sameEmail_(a, b) {
+	const key = emailKey_(a);
+	return Boolean(key) && key === emailKey_(b);
+}
+
 function isAdmin_(user, config) {
 	const email = verifiedEmail_(user);
-	return Boolean(email) && config.adminEmails.includes(email);
+	return Boolean(email) && config.adminEmails.some((admin) => sameEmail_(admin, email));
 }
 
 function isOwner_(user, config) {
 	const email = verifiedEmail_(user);
-	return Boolean(email) && email === config.ownerEmail;
+	return Boolean(email) && sameEmail_(email, config.ownerEmail);
 }
 
 function validEmail_(value, name) {

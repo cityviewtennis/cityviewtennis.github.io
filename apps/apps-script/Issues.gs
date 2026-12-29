@@ -98,7 +98,7 @@ function viewer_(user, config) {
 }
 
 function isAssignee_(values, viewer) {
-	return Boolean(viewer.email) && String(values[ISSUE.assignee] ?? '').trim().toLowerCase() === viewer.email;
+	return Boolean(viewer.email) && sameEmail_(values[ISSUE.assignee], viewer.email);
 }
 
 function publicIssue_(values, viewer, taskNotes = new Map()) {
@@ -261,7 +261,7 @@ function resolveIssue_(spreadsheet, user, config, issueNumber, resolvedDate, res
 	});
 	// The reporter is told it's fixed; admins are copied so they can mark it complete.
 	const reporter = String(values[ISSUE.reporterEmail] || '');
-	const admins = config.adminEmails.filter((email) => email !== viewer.email);
+	const admins = config.adminEmails.filter((email) => !sameEmail_(email, viewer.email));
 	const message = {
 		to: reporter || admins.join(','),
 		subject: `Issue ${issueNumber} has been resolved`,
@@ -335,7 +335,7 @@ function rememberAssignee_(spreadsheet, email, now) {
 		sheet.setFrozenRows(1);
 	}
 	const rows = sheet.getDataRange().getValues();
-	const index = rows.findIndex((row, i) => i > 0 && String(row[0]).toLowerCase() === email);
+	const index = rows.findIndex((row, i) => i > 0 && sameEmail_(row[0], email));
 	const values = sheetValues_([email, now.toISOString()]);
 	if (index > 0) sheet.getRange(index + 1, 1, 1, values.length).setValues([values]);
 	else sheet.appendRow(values);
