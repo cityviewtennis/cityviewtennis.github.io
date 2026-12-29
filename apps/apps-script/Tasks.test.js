@@ -385,3 +385,21 @@ test('Gmail addresses match with or without dots or a +tag, as Gmail delivers th
 	assert.equal(app.list(dotted).isAdmin, true, 'the owner matches with dots too');
 	assert.equal(app.c.sameEmail_('a.b@example.test', 'ab@example.test'), false, 'other domains keep their dots');
 });
+
+test('anyone who can see a task adds notes, listed oldest first under the task', () => {
+	const app = setup();
+	app.create({ n: 1, assigneeEmail: 'helper@example.test' });
+	const added = plainNotes(app.c.addTaskNote_(helper, config, 'TT-2027-00001-00', '  Ordered a new net. '));
+	assert.deepEqual(added.notes.map((note) => `${note.text}|${note.authorEmail}|${note.authorName}`),
+		['Ordered a new net.|helper@example.test|Helper']);
+	app.c.addTaskNote_(admin, config, 'TT-2027-00001-00', 'Thanks!');
+	assert.throws(() => app.c.addTaskNote_(stranger, config, 'TT-2027-00001-00', 'Hi'), /Task not found/);
+	assert.throws(() => app.c.addTaskNote_(helper, config, 'TT-2027-00001-00', ' '), /Note is required/);
+	const [task] = app.list(helper).tasks;
+	assert.deepEqual(task.notes.map((note) => note.text), ['Ordered a new net.', 'Thanks!']);
+	assert.equal(app.books.tasks.getSheetByName('Notes').rows[0][0], 'Record No.');
+});
+
+function plainNotes(value) {
+	return JSON.parse(JSON.stringify(value));
+}

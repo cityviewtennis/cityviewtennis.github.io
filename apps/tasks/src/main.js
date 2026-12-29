@@ -3,6 +3,7 @@ import { createAttachmentPicker } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
 import { attachmentThumbs, element, errorMessage, openPickerOnClick, setMessage } from '../../shared/dom.js';
 import { auth } from '../../shared/firebase.js';
+import { notesSection } from '../../shared/notes.js';
 import { formatDate, toTime, torontoNow } from '../../shared/toronto-time.js';
 import { renderGantt } from './gantt-view.js';
 import { checkTaskDates, issueLabel, mergeTask, nestTasks } from './task-list.js';
@@ -281,6 +282,12 @@ function renderTask(user, task) {
 	if (task.linkedIssues.length) card.append(element('p', 'muted small', `Linked issues: ${task.linkedIssues.join(', ')}`));
 	if (task.internalNotes) card.append(noteLine('Internal notes', task.internalNotes));
 	if (task.publicNotes) card.append(noteLine('Public notes', task.publicNotes));
+	card.append(notesSection(task.notes, async (note) => {
+		const result = await requestBackend(user, 'addTaskNote', { taskNumber: task.number, note });
+		if (!Array.isArray(result.notes)) throw new Error('The server returned an invalid response.');
+		state = { ...state, tasks: state.tasks.map((item) => (item.number === task.number ? { ...item, notes: result.notes } : item)) };
+		return result.notes;
+	}));
 
 	const buttons = element('div', 'task-buttons');
 	if (task.canStart) {

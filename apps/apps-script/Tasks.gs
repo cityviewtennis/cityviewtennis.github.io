@@ -32,13 +32,15 @@ function taskActions_() {
 		completeTask: (request, { user, config }) => completeTask_(
 			user, config, request.taskNumber, request.internalNotes, request.publicNotes,
 		),
+		addTaskNote: (request, { user, config }) => addTaskNote_(user, config, request.taskNumber, request.note),
 	};
 }
 
 // TT-2027-00012-00 is a main task; TT-2027-00012-01 is its first subtask.
-function taskParts_(number) {
-	const match = /^TT-(\d{4})-(\d{5,})-(\d{2})$/.exec(String(number ?? ''));
-	return match ? { year: match[1], base: `TT-${match[1]}-${match[2]}`, sub: Number(match[3]) } : null;
+// Board Projects numbers the same way with BP.
+function taskParts_(number, prefix = 'TT') {
+	const match = new RegExp(`^${prefix}-(\\d{4})-(\\d{5,})-(\\d{2})$`).exec(String(number ?? ''));
+	return match ? { year: match[1], base: `${prefix}-${match[1]}-${match[2]}`, sub: Number(match[3]) } : null;
 }
 
 // Tasks live in a tab per year ("2027"), next to the Team tab.
@@ -185,21 +187,26 @@ function checkTaskLinks_(config, links, existing) {
 	if (invalid) throw new UserError(`${invalid} is not a pending issue.`);
 }
 
-function listTasks_(user, config) {
-	const viewer = viewer_(user, config);
-	const spreadsheet = tasksSpreadsheet_(config);
-	const rows = taskRows_(spreadsheet);
-	// Assignees see their tasks, plus every subtask of a main task assigned to them.
+// Admins see every task; assignees see their tasks, plus every subtask of a main task assigned to them.
+function visibleTaskRows_(rows, viewer) {
+	if (viewer.admin) return rows;
 	const myMains = new Set(rows.filter(({ values }) => isTaskAssignee_(values, viewer))
 		.map(({ values }) => taskParts_(values[TASK.number]))
 		.filter((parts) => parts?.sub === 0)
 		.map((parts) => parts.base));
-	const tasks = rows
-		.filter(({ values }) => viewer.admin || isTaskAssignee_(values, viewer)
-			|| myMains.has(taskParts_(values[TASK.number])?.base))
+	return rows.filter(({ values }) => isTaskAssignee_(values, viewer)
+		|| myMains.has(taskParts_(values[TASK.number])?.base));
+}
+
+function listTasks_(user, config) {
+	const viewer = viewer_(user, config);
+	const spreadsheet = tasksSpreadsheet_(config);
+	const rows = taskRows_(spreadsheet);
+	const tasks = visibleTaskRows_(rows, viewer)
 		.map(({ values }) => publicTask_(values, viewer))
 		.sort(compareTasks_);
 	addThumbnails_(spreadsheet, tasks);
+	addNotes_(spreadsheet, tasks);
 	if (!viewer.admin) return { tasks, isAdmin: false };
 	let issues = [];
 	try {
@@ -425,6 +432,17 @@ function completeTask_(user, config, taskNumber, internalInput, publicInput) {
 		return values;
 	});
 	return { task: publicTask_(values, viewer) };
+}
+
+// Anyone who can see a task may add a note, also after it is completed or cancelled.
+function addTaskNote_(user, config, taskNumber, note) {
+	const viewer = viewer_(user, config);
+	if (!taskParts_(taskNumber)) throw new UserError('Invalid task number.');
+	const spreadsheet = tasksSpreadsheet_(config);
+	const visible = visibleTaskRows_(taskRows_(spreadsheet), viewer)
+		.some(({ values }) => values[TASK.number] === taskNumber);
+	if (!visible) throw new UserError('Task not found.');
+	return { taskNumber, notes: appendNote_(spreadsheet, taskNumber, note, user) };
 }
 
 function taskNotesSheet_(spreadsheet) {

@@ -37,9 +37,10 @@ function compareTasks(a, b) {
 	return a.number.localeCompare(b.number);
 }
 
-// Adds a saved task to the list or replaces its old copy, keeping the shown photo previews.
+// Adds a saved task to the list or replaces its old copy, keeping the shown photo previews and notes.
 export function mergeTask(tasks, task) {
 	const previous = tasks.find((existing) => existing.number === task.number);
 	const others = tasks.filter((existing) => existing !== previous);
-	return [...others, keepPreviews(task, previous)].sort(compareTasks);
+	const merged = { ...keepPreviews(task, previous), notes: task.notes ?? previous?.notes ?? [] };
+	return [...others, merged].sort(compareTasks);
 }

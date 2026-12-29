@@ -569,6 +569,22 @@ details[open] > summary { margin-bottom: 0.75rem; }
 	border-radius: 8px;
 }
 
+.notes { display: grid; gap: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+
+.notes-heading { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+
+.note-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+
+.note-item { padding: 0.45rem 0.65rem; background: var(--background); border-radius: 8px; }
+
+.note-meta { font-size: 0.78rem; color: var(--muted); }
+
+.note-text { font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.note-add summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--green); }
+
+.note-add form { margin-top: 0.5rem; }
+
 .gantt-toggle { margin-top: 0.5rem; padding-left: 0; }
 
 .gantt {
