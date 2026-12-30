@@ -1,8 +1,9 @@
 # City View Tennis Club web apps
 
-Small internal apps for fewer than 10 club volunteers and workers, served by
-GitHub Pages at `https://go.cityviewtennis.ca`. Apps: Work Log and Issue Tracker
-(live), Task Tracker (planned), all reached from the splash page.
+Small internal apps for City View Tennis Club volunteers, workers and board
+members, served by GitHub Pages at `https://go.cityviewtennis.ca`. Live apps:
+Work Log, Issue Tracker, Task Tracker and Board Projects (board members only),
+all reached from the splash page. Planned: Photo Contest.
 
 ## Layout
 - `apps/`: one Vite project (one `package.json`) that builds every page.
@@ -34,6 +35,10 @@ GitHub Pages at `https://go.cityviewtennis.ca`. Apps: Work Log and Issue Tracker
   the Task Tracker sheet), plus optional `ADMIN_EMAILS`. Read admins through
   `config.adminEmails`/`isAdmin_`; it loads the Team tab lazily and caches it.
 - All dates and times use the `America/Toronto` time zone.
+- Firebase project `cvtc-apps` is on the Blaze plan. Its Cloud Storage bucket
+  `gs://cvtc-apps.firebasestorage.app` (created in production mode, so locked
+  until rules are written) is reserved for the planned Photo Contest app; the
+  other apps keep their uploads in Drive.
 
 ## Commands
 Node and npm live in WSL (Ubuntu) through nvm; the system Node is too old.
