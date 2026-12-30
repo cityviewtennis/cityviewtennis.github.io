@@ -4,6 +4,11 @@ import { requestBackend } from '../shared/backend.js';
 import { authErrorMessage, signInWith } from '../shared/sign-in.js';
 import { dashboardView } from './dashboard.js';
 
+// Loaded separately so the AI and App Check code doesn't hold up the rest of the page.
+import('../ask/src/widget.js')
+	.then(({ setupAsk }) => setupAsk(document.querySelector('#ask-club'), { compact: true }))
+	.catch((error) => console.error('Ask the club could not load.', error));
+
 const signInPanel = document.querySelector('.sign-in-panel');
 const panel = document.querySelector('#dashboard');
 const title = document.querySelector('#dashboard-title');

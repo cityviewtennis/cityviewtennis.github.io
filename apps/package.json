@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test apps-script/Code.test.js apps-script/WorkLog.test.js apps-script/Issues.test.js apps-script/Team.test.js apps-script/Tasks.test.js apps-script/Board.test.js work-log/src/work-time.test.js issues/src/issue-time.test.js tasks/src/task-list.test.js tasks/src/gantt.test.js board/src/board-items.test.js hub/dashboard.test.js",
-    "preview": "vite preview"
+    "test": "node --test apps-script/Code.test.js apps-script/WorkLog.test.js apps-script/Issues.test.js apps-script/Team.test.js apps-script/Tasks.test.js apps-script/Board.test.js work-log/src/work-time.test.js issues/src/issue-time.test.js tasks/src/task-list.test.js tasks/src/gantt.test.js board/src/board-items.test.js ask/src/prompt.test.js hub/dashboard.test.js",
+    "preview": "vite preview",
+    "update-pages": "node ask/update-club-pages.js"
   },
   "dependencies": {
     "firebase": "^13.5.1"

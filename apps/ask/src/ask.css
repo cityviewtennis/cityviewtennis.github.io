@@ -1,0 +1,102 @@
+/* "Ask the club": used on the splash page and /ask/, so it doesn't rely on shared/styles.css. */
+.ask-card {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1.1rem 1.2rem;
+	background: #fff;
+	border: 1px solid var(--border, #d6dbe0);
+	border-top: 4px solid var(--green, #0b5d14);
+	border-radius: 14px;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+}
+
+.ask-card h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.25rem; color: var(--green, #0b5d14); }
+
+.ask-card h2 svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ask-intro { margin: 0; color: var(--muted, #5f6b76); }
+
+.ask-form { display: flex; gap: 0.5rem; }
+
+.ask-input {
+	flex: 1;
+	min-width: 0;
+	min-height: 46px;
+	padding: 0 0.85rem;
+	font: inherit;
+	font-size: 1rem;
+	border: 1px solid var(--border, #d6dbe0);
+	border-radius: 10px;
+}
+
+.ask-input:focus { outline: 3px solid rgb(11 93 20 / 25%); border-color: var(--green, #0b5d14); }
+
+.ask-send {
+	min-height: 46px;
+	padding: 0 1.1rem;
+	font: inherit;
+	font-weight: 700;
+	color: #fff;
+	cursor: pointer;
+	background: var(--green, #0b5d14);
+	border: 0;
+	border-radius: 10px;
+}
+
+.ask-send:disabled { opacity: 0.6; cursor: default; }
+
+.ask-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.ask-chips[hidden] { display: none; }
+
+.ask-chip {
+	padding: 0.4rem 0.75rem;
+	font: inherit;
+	font-size: 0.88rem;
+	color: var(--green-dark, #084a10);
+	cursor: pointer;
+	background: var(--green-tint, #e7f2e8);
+	border: 0;
+	border-radius: 999px;
+}
+
+.ask-thread { display: grid; gap: 1rem; }
+
+.ask-thread:empty { display: none; }
+
+.ask-entry { display: grid; gap: 0.5rem; }
+
+.ask-question {
+	justify-self: end;
+	max-width: 85%;
+	margin: 0;
+	padding: 0.5rem 0.8rem;
+	color: #fff;
+	background: var(--green, #0b5d14);
+	border-radius: 14px 14px 4px 14px;
+	overflow-wrap: anywhere;
+}
+
+.ask-answer {
+	display: grid;
+	gap: 0.45rem;
+	max-width: 95%;
+	padding: 0.65rem 0.85rem;
+	background: #f3f5f4;
+	border-radius: 14px 14px 14px 4px;
+	overflow-wrap: anywhere;
+}
+
+.ask-answer p, .ask-list { margin: 0; }
+
+.ask-list { padding-left: 1.2rem; display: grid; gap: 0.2rem; }
+
+.ask-sources { font-size: 0.85rem; color: var(--muted, #5f6b76); }
+
+.ask-error { color: #b42318; }
+
+.ask-more { font-size: 0.92rem; font-weight: 600; color: var(--green, #0b5d14); }
+
+.ask-status:empty { display: none; }
+
+.ask-note { margin: 0; font-size: 0.8rem; color: var(--muted, #5f6b76); }

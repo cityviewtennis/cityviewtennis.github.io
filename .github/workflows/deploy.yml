@@ -34,6 +34,11 @@ jobs:
         working-directory: apps
         run: npm test
 
+      - name: Refresh club pages for Ask the club
+        working-directory: apps
+        # Keeps the committed copy if the club website can't be reached.
+        run: npm run update-pages || echo "::warning::Could not refresh the club pages; using the saved copy."
+
       - name: Build apps
         working-directory: apps
         env:
@@ -42,9 +47,10 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_APPS_SCRIPT_URL: ${{ vars.VITE_APPS_SCRIPT_URL }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ vars.VITE_RECAPTCHA_SITE_KEY }}
         run: |
           missing=0
-          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_APPS_SCRIPT_URL; do
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_APPS_SCRIPT_URL VITE_RECAPTCHA_SITE_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Set the $name repository variable (Settings > Secrets and variables > Actions > Variables)."
               missing=1

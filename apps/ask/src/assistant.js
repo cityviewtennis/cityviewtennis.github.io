@@ -1,0 +1,59 @@
+import { GoogleAIBackend, getAI, getGenerativeModel } from 'firebase/ai';
+import { ReCaptchaEnterpriseProvider, initializeAppCheck } from 'firebase/app-check';
+import { app } from '../../shared/firebase.js';
+import pages from './club-pages.json';
+import { HISTORY_TURNS, systemInstruction } from './prompt.js';
+
+export { pages };
+
+// Fast and low-cost; answers are short and come from about 13,000 characters of club text.
+const MODEL = 'gemini-3.8-flash';
+let model;
+
+// App Check proves requests come from this site (reCAPTCHA Enterprise, invisible).
+// Firebase AI Logic rejects requests without it once enforcement is on in the console.
+function getModel() {
+	if (model) return model;
+	const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+	// On localhost, reCAPTCHA may not run (for example in an editor's built-in browser), so the
+	// dev server uses a debug token registered under App Check > Apps > Manage debug tokens.
+	if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
+	if (siteKey) {
+		initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true });
+	} else {
+		console.warn('VITE_RECAPTCHA_SITE_KEY is not set; Ask the club runs without App Check.');
+	}
+	const ai = getAI(app, { backend: new GoogleAIBackend() });
+	model = getGenerativeModel(ai, {
+		model: MODEL,
+		systemInstruction: systemInstruction(pages),
+		generationConfig: { temperature: 0.2, maxOutputTokens: 600 },
+	});
+	return model;
+}
+
+// A conversation: ask(question, onText) streams the answer, calling onText with the text so far.
+export function createConversation() {
+	const history = [];
+	return {
+		async ask(question, onText) {
+			const chat = getModel().startChat({ history: history.slice(-HISTORY_TURNS * 2) });
+			const result = await chat.sendMessageStream(question);
+			let text = '';
+			for await (const chunk of result.stream) {
+				text += chunk.text();
+				onText(text);
+			}
+			history.push({ role: 'user', parts: [{ text: question }] }, { role: 'model', parts: [{ text }] });
+			return text;
+		},
+	};
+}
+
+export function friendlyError(error) {
+	const message = String(error?.message ?? '');
+	if (/app ?check|recaptcha|\b40[13]\b/i.test(message)) return 'We couldn’t confirm this browser. Reload the page and try again.';
+	if (/\b429\b|quota|resource.exhausted|rate.limit/i.test(message)) return 'Lots of questions right now. Please try again in a minute.';
+	if (/network|failed to fetch|offline/i.test(message)) return 'You seem to be offline. Check your connection and try again.';
+	return 'Sorry, the assistant isn’t available right now. Email info@cityviewtennis.ca and we’ll help.';
+}

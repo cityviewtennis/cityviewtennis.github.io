@@ -289,6 +289,43 @@ the board.
 - **Notes** work as in the Task Tracker, in the Board Projects sheet's
   **Notes** tab.
 
+## Ask the club
+
+A public assistant that answers questions about the club from its website:
+a compact box at the top of the splash page (one answer, then "Ask a
+follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
+
+- **Answers** come from Gemini (`gemini-3.8-flash`) through Firebase AI Logic,
+  called from the browser (`ask/src/assistant.js`); there is no Apps Script
+  part. The instructions (`ask/src/prompt.js`) allow answers only from the
+  club pages plus the board's clarifications (which win), in short plain
+  English, ending with a "Sources:" line that the page turns into links.
+  Questions the pages don't cover get info@cityviewtennis.ca and the phone
+  number. Answers are rendered as text and only `https://` links, never HTML.
+- **Club pages**: FAQ, Bookings, Reservation Policies, Code of Conduct and
+  Contact Us, saved as text in `ask/src/club-pages.json` by
+  `npm run update-pages` (WordPress REST API). The deploy workflow refreshes
+  them before each build and keeps the committed copy if the site is down.
+  Membership is password-protected on the website, so it isn't included. To
+  change the clarifications, edit `CLARIFICATIONS` in `ask/src/prompt.js`.
+- **Abuse and cost limits**:
+  - Firebase App Check with reCAPTCHA Enterprise (`VITE_RECAPTCHA_SITE_KEY`, a
+    public key, also a GitHub repository variable). With enforcement on for
+    Firebase AI Logic, requests without a valid token are refused.
+  - The Firebase AI Logic per-user rate limit (Google Cloud console > Firebase
+    AI Logic API > Quotas, "Generate content requests" per minute per user);
+    lower it from the default 100 to about 5.
+  - 20 questions a day per browser (`DAILY_QUESTIONS`), questions up to 300
+    characters, answers up to 600 tokens, and only the last 6 exchanges sent
+    back with each follow-up.
+  - A budget alert on the billing account (it only emails; it doesn't stop
+    charges).
+- **Local development**: reCAPTCHA may not run on `localhost` (for example in
+  an editor's built-in browser), so the dev server uses
+  `VITE_APPCHECK_DEBUG_TOKEN` from `.env.local`. Register that value in the
+  Firebase console under App Check > Apps > (web app) > Manage debug tokens.
+  Keep it private and never set it on GitHub.
+
 ## Hub dashboard
 
 Signed-in visitors see a dashboard on the splash page in place of the

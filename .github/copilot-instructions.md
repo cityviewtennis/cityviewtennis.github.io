@@ -2,8 +2,9 @@
 
 Small internal apps for City View Tennis Club volunteers, workers and board
 members, served by GitHub Pages at `https://go.cityviewtennis.ca`. Live apps:
-Work Log, Issue Tracker, Task Tracker and Board Projects (board members only),
-all reached from the splash page. Planned: Photo Contest.
+Work Log, Issue Tracker, Task Tracker, Board Projects (board members only) and
+the public "Ask the club" assistant (Firebase AI Logic, `apps/ask/`), all
+reached from the splash page. Planned: Photo Contest.
 
 ## Layout
 - `apps/`: one Vite project (one `package.json`) that builds every page.

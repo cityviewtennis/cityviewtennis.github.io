@@ -15,6 +15,7 @@ export default defineConfig({
 				issues: resolve(root, 'issues/index.html'),
 				tasks: resolve(root, 'tasks/index.html'),
 				board: resolve(root, 'board/index.html'),
+				ask: resolve(root, 'ask/index.html'),
 			},
 		},
 	},
