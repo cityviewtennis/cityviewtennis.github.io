@@ -52,6 +52,7 @@ export function createConversation() {
 
 export function friendlyError(error) {
 	const message = String(error?.message ?? '');
+	if (/prepay|credits|billing/i.test(message)) return 'Sorry, the assistant isn’t available right now. Email info@cityviewtennis.ca and we’ll help.';
 	if (/app ?check|recaptcha|\b40[13]\b/i.test(message)) return 'We couldn’t confirm this browser. Reload the page and try again.';
 	if (/\b429\b|quota|resource.exhausted|rate.limit/i.test(message)) return 'Lots of questions right now. Please try again in a minute.';
 	if (/network|failed to fetch|offline/i.test(message)) return 'You seem to be offline. Check your connection and try again.';
