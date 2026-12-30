@@ -9,8 +9,9 @@ export { pages };
 // Fast and low-cost; answers are short and come from about 13,000 characters of club text.
 const MODEL = 'gemini-3.8-flash';
 // The Agent Platform Gemini API (formerly Vertex AI) bills the Blaze plan's Cloud billing
-// account, with no prepaid credits. Montréal is closest to Ottawa and keeps requests in Canada.
-const LOCATION = 'northamerica-northeast1';
+// account, with no prepaid credits. "global" lets Google answer from any region; Montréal
+// (northamerica-northeast1) refused many requests for this model.
+const LOCATION = 'global';
 let model;
 
 // App Check proves requests come from this site (reCAPTCHA Enterprise, invisible).
@@ -40,19 +41,36 @@ function getModel() {
 // A conversation: ask(question, onText) streams the answer, calling onText with the text so far.
 export function createConversation() {
 	const history = [];
+	const send = async (question, onText) => {
+		const chat = getModel().startChat({ history: history.slice(-HISTORY_TURNS * 2) });
+		const result = await chat.sendMessageStream(question);
+		let text = '';
+		for await (const chunk of result.stream) {
+			text += chunk.text();
+			onText(text);
+		}
+		return text;
+	};
 	return {
 		async ask(question, onText) {
-			const chat = getModel().startChat({ history: history.slice(-HISTORY_TURNS * 2) });
-			const result = await chat.sendMessageStream(question);
-			let text = '';
-			for await (const chunk of result.stream) {
-				text += chunk.text();
-				onText(text);
+			let text;
+			try {
+				text = await send(question, onText);
+			} catch (error) {
+				// Gemini sometimes briefly refuses (billing eligibility checks, overloaded servers)
+				// before sending any text; one retry after a short pause usually works.
+				if (!isRetryable(error)) throw error;
+				await new Promise((resolve) => { setTimeout(resolve, 1500); });
+				text = await send(question, onText);
 			}
 			history.push({ role: 'user', parts: [{ text: question }] }, { role: 'model', parts: [{ text }] });
 			return text;
 		},
 	};
+}
+
+function isRetryable(error) {
+	return /eligible paid billing|\b(500|502|503|504)\b|overloaded|unavailable/i.test(String(error?.message ?? ''));
 }
 
 export function friendlyError(error) {
@@ -62,4 +80,22 @@ export function friendlyError(error) {
 	if (/\b429\b|quota|resource.exhausted|rate.limit/i.test(message)) return 'Lots of questions right now. Please try again in a minute.';
 	if (/network|failed to fetch|offline/i.test(message)) return 'You seem to be offline. Check your connection and try again.';
 	return 'Sorry, the assistant isn’t available right now. Email info@cityviewtennis.ca and we’ll help.';
+}
+
+// Records the question for the weekly summary email, without waiting for a reply, so it never
+// slows the answer. Only the published site logs, so local testing doesn't fill the sheet.
+export function logQuestion({ question, answered, sources }) {
+	const url = import.meta.env.VITE_APPS_SCRIPT_URL;
+	if (!import.meta.env.PROD || !url) return;
+	try {
+		fetch(url, {
+			method: 'POST',
+			mode: 'no-cors',
+			keepalive: true,
+			headers: { 'Content-Type': 'text/plain' },
+			body: JSON.stringify({ action: 'logQuestion', question, answered, sources }),
+		}).catch(() => {});
+	} catch {
+		// Logging is optional.
+	}
 }

@@ -14,6 +14,33 @@ export const DAILY_QUESTIONS = 20;
 // Only the latest exchanges are sent back, to keep each request small.
 export const HISTORY_TURNS = 6;
 
+// Example questions the club pages answer; a few are picked at random on each page load.
+export const SUGGESTION_POOL = [
+	'How far ahead can I book a court?',
+	'Can I bring a guest?',
+	'What’s the difference between CV and CR?',
+	'What happens if I miss a booking?',
+	'How much is a family membership?',
+	'Can we book two hours for doubles?',
+	'What is a one-person booking?',
+	'How do I cancel a late booking?',
+	'How do I pay for my membership?',
+	'Are the courts dry right now?',
+	'Where is the club?',
+	'Can I get a refund on my membership?',
+];
+export const SUGGESTIONS_SHOWN = 4;
+
+// count different questions from the pool in random order (random() returns 0 to <1).
+export function pickSuggestions(pool = SUGGESTION_POOL, count = SUGGESTIONS_SHOWN, random = Math.random) {
+	const shuffled = [...pool];
+	for (let i = shuffled.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+	}
+	return shuffled.slice(0, count);
+}
+
 export function systemInstruction(pages, clarifications = CLARIFICATIONS) {
 	return [
 		'You are the "Ask the club" assistant for City View Tennis Club (CVTC), a community tennis club at 60 Fieldrow Street, Ottawa.',

@@ -1,15 +1,8 @@
 import { element, setMessage } from '../../shared/dom.js';
 import { torontoNow } from '../../shared/toronto-time.js';
-import { createConversation, friendlyError, pages } from './assistant.js';
-import { MAX_QUESTION_LENGTH, countQuestion, linkParts, questionsLeft, splitSources } from './prompt.js';
+import { createConversation, friendlyError, logQuestion, pages } from './assistant.js';
+import { MAX_QUESTION_LENGTH, countQuestion, linkParts, pickSuggestions, questionsLeft, splitSources } from './prompt.js';
 import './ask.css';
-
-export const SUGGESTIONS = [
-	'How far ahead can I book a court?',
-	'Can I bring a guest?',
-	'What’s the difference between CV and CR?',
-	'What happens if I miss a booking?',
-];
 
 function link(href, text) {
 	const anchor = element('a', '', text);
@@ -77,7 +70,7 @@ export function setupAsk(root, { compact = false } = {}) {
 	const status = element('p', 'message ask-status');
 	const note = element('p', 'ask-note', 'Answers come from the club website and may be incomplete. For anything about your account, email info@cityviewtennis.ca.');
 
-	for (const text of SUGGESTIONS) {
+	for (const text of pickSuggestions()) {
 		const chip = element('button', 'ask-chip', text);
 		chip.type = 'button';
 		chip.addEventListener('click', () => submit(text));
@@ -107,6 +100,9 @@ export function setupAsk(root, { compact = false } = {}) {
 		try {
 			const text = await conversation.ask(question, (sofar) => renderAnswer(answer, sofar, false));
 			renderAnswer(answer, text || 'Sorry, I don’t have an answer for that. Email info@cityviewtennis.ca.', true);
+			// An answer with sources came from the club website; anything else counts as not answered.
+			const { sources } = splitSources(text || '', pages);
+			logQuestion({ question, answered: sources.length > 0, sources: sources.map((source) => source.title).slice(0, 8) });
 			if (compact) {
 				const more = element('a', 'ask-more', 'Ask a follow-up question →');
 				more.href = '/ask/';

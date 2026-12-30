@@ -60,6 +60,11 @@ function doPost(event) {
 			throw new UserError('Request is too large or invalid.');
 		}
 		const request = JSON.parse(event.postData.contents);
+		// The one action that needs no sign-in: logging an "Ask the club" question.
+		if (request?.action === 'logQuestion') {
+			action = 'logQuestion';
+			return jsonResponse_({ ok: true, ...logQuestion_(request, loadConfig_(PropertiesService.getScriptProperties())) });
+		}
 		if (!request || typeof request.idToken !== 'string') throw new UserError('Invalid request.');
 		const handlers = actions_();
 		if (typeof request.action !== 'string' || !Object.prototype.hasOwnProperty.call(handlers, request.action)) {

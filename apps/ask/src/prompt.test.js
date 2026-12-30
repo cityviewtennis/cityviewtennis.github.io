@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { htmlToText } from '../update-club-pages.js';
-import { DAILY_QUESTIONS, countQuestion, linkParts, questionsLeft, splitSources, systemInstruction } from './prompt.js';
+import {
+	DAILY_QUESTIONS, SUGGESTIONS_SHOWN, SUGGESTION_POOL, countQuestion, linkParts, pickSuggestions, questionsLeft, splitSources, systemInstruction,
+} from './prompt.js';
 
 const pages = [
 	{ title: 'FAQ', url: 'https://cityviewtennis.ca/faq/', text: 'Members can book up to 3 days in advance.' },
@@ -47,4 +49,14 @@ test('counts questions per day on this device', () => {
 test('turns website HTML into readable text with list items and link targets', () => {
 	const html = '<h3>Guests</h3><p>Yes&#8217;s &amp; more.</p><ul><li>Max 3</li><li><a href="https://app.courtreserve.com/">Book</a></li></ul><script>x()</script>';
 	assert.equal(htmlToText(html), '### Guests\nYes’s & more.\n- Max 3\n- Book (https://app.courtreserve.com/)');
+});
+
+test('picks different example questions in random order', () => {
+	const pool = ['a', 'b', 'c', 'd', 'e'];
+	const picked = pickSuggestions(pool, 3, () => 0);
+	assert.equal(picked.length, 3);
+	assert.equal(new Set(picked).size, 3);
+	assert.ok(picked.every((item) => pool.includes(item)));
+	assert.notDeepEqual(pickSuggestions(pool, 5, () => 0), pickSuggestions(pool, 5, () => 0.99));
+	assert.ok(SUGGESTION_POOL.length > SUGGESTIONS_SHOWN);
 });

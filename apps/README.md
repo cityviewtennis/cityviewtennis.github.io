@@ -296,8 +296,8 @@ a compact box at the top of the splash page (one answer, then "Ask a
 follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
 
 - **Answers** come from Gemini (`gemini-3.8-flash`) through Firebase AI Logic
-  with the Agent Platform Gemini API (formerly Vertex AI) in
-  `northamerica-northeast1` (Montréal), billed to the
+  with the Agent Platform Gemini API (formerly Vertex AI) in the `global`
+  location (Montréal refused many requests), billed to the
   Blaze plan's Cloud
   billing account. They are requested from the browser
   (`ask/src/assistant.js`); there is no Apps Script part. The instructions
@@ -306,6 +306,23 @@ follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
   English, ending with a "Sources:" line that the page turns into links.
   Questions the pages don't cover get info@cityviewtennis.ca and the phone
   number. Answers are rendered as text and only `https://` links, never HTML.
+  Court-condition questions point to the webcam on the Bookings page. If Gemini
+  briefly refuses before answering (billing eligibility checks or overloaded
+  servers), the page retries once.
+- **Examples**: four example questions are picked at random from
+  `SUGGESTION_POOL` in `ask/src/prompt.js` on each page load.
+- **Weekly summary** (`apps-script/Ask.gs`): after showing an answer, the
+  published site sends the question to the backend's `logQuestion` action
+  without waiting for a reply, so answers aren't slowed down. It is the only
+  action that needs no sign-in, so it's capped at 500 questions a day. Each
+  question is a row in the **Ask Log** tab of the Work Log spreadsheet (Asked At,
+  Question, Answered, Sources); nothing identifies the person. "Answered" means
+  the answer cited a club page. Every Monday around 8am, `sendAskSummary`
+  emails the owner (`OWNER_EMAIL`) the past week's most asked questions and
+  the ones not answered (grouped when they differ only in case, spacing or
+  punctuation). Run `installAskSummaryTrigger` once from the Apps Script
+  editor to schedule it; it asks for permission to manage triggers. The local
+  dev server doesn't log.
 - **Club pages**: FAQ, Bookings, Reservation Policies, What to Do (membership fees), Code of Conduct and
   Contact Us, saved as text in `ask/src/club-pages.json` by
   `npm run update-pages` (WordPress REST API). The deploy workflow refreshes
