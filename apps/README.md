@@ -296,8 +296,9 @@ a compact box at the top of the splash page (one answer, then "Ask a
 follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
 
 - **Answers** come from Gemini (`gemini-3.8-flash`) through Firebase AI Logic
-  with the Agent Platform Gemini API (formerly Vertex AI) in
-  `northamerica-northeast1` (Montréal), billed to the Blaze plan's Cloud
+  with the Agent Platform Gemini API (formerly Vertex AI) in the `global`
+  location (the Montréal region started refusing this model), billed to the
+  Blaze plan's Cloud
   billing account. They are requested from the browser
   (`ask/src/assistant.js`); there is no Apps Script part. The instructions
   (`ask/src/prompt.js`) allow answers only from the

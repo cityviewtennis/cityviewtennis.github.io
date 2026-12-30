@@ -9,8 +9,9 @@ export { pages };
 // Fast and low-cost; answers are short and come from about 13,000 characters of club text.
 const MODEL = 'gemini-3.8-flash';
 // The Agent Platform Gemini API (formerly Vertex AI) bills the Blaze plan's Cloud billing
-// account, with no prepaid credits.
-const LOCATION = 'northamerica-northeast1';
+// account, with no prepaid credits. "global" lets Google pick a region; the Montréal region
+// (northamerica-northeast1) started refusing this model for the project.
+const LOCATION = 'global';
 let model;
 
 // App Check proves requests come from this site (reCAPTCHA Enterprise, invisible).

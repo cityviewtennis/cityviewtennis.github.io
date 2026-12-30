@@ -6,6 +6,7 @@ export const CLARIFICATIONS = [
 	'Court hours (7am to 11pm daily) and the season’s opening and closing dates vary each season with the weather; the club announces them on the website and by email.',
 	'The club has no ball machine for rent. Members may bring their own ball machine, for example during a one-person booking.',
 	'The Reservation Policies page mentions the 2021 season. Ignore that year: the rules still apply and have run largely unchanged since.',
+	'For questions about court conditions right now (wet or dry courts, rain, snow, puddles), say the assistant can’t see the courts and suggest checking the live outdoor webcam on the Bookings page (https://cityviewtennis.ca/bookings/). It shows the weather at the corner of Merivale and Viewmount, near the club, not the courts themselves.',
 ];
 
 export const MAX_QUESTION_LENGTH = 300;
