@@ -1,4 +1,4 @@
-import { GoogleAIBackend, getAI, getGenerativeModel } from 'firebase/ai';
+import { AgentPlatformBackend, getAI, getGenerativeModel } from 'firebase/ai';
 import { ReCaptchaEnterpriseProvider, initializeAppCheck } from 'firebase/app-check';
 import { app } from '../../shared/firebase.js';
 import pages from './club-pages.json';
@@ -8,6 +8,9 @@ export { pages };
 
 // Fast and low-cost; answers are short and come from about 13,000 characters of club text.
 const MODEL = 'gemini-3.8-flash';
+// The Agent Platform Gemini API (formerly Vertex AI) bills the Blaze plan's Cloud billing
+// account, with no prepaid credits.
+const LOCATION = 'northamerica-northeast1';
 let model;
 
 // App Check proves requests come from this site (reCAPTCHA Enterprise, invisible).
@@ -23,11 +26,13 @@ function getModel() {
 	} else {
 		console.warn('VITE_RECAPTCHA_SITE_KEY is not set; Ask the club runs without App Check.');
 	}
-	const ai = getAI(app, { backend: new GoogleAIBackend() });
+	const ai = getAI(app, { backend: new AgentPlatformBackend(LOCATION) });
 	model = getGenerativeModel(ai, {
 		model: MODEL,
 		systemInstruction: systemInstruction(pages),
-		generationConfig: { temperature: 0.2, maxOutputTokens: 600 },
+		// Thinking tokens count toward maxOutputTokens; LOW thinking is enough to look up rules,
+		// and the cap leaves room for a short answer after it.
+		generationConfig: { temperature: 0.2, maxOutputTokens: 2000, thinkingConfig: { thinkingLevel: 'LOW' } },
 	});
 	return model;
 }

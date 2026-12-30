@@ -295,9 +295,12 @@ A public assistant that answers questions about the club from its website:
 a compact box at the top of the splash page (one answer, then "Ask a
 follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
 
-- **Answers** come from Gemini (`gemini-3.8-flash`) through Firebase AI Logic,
-  called from the browser (`ask/src/assistant.js`); there is no Apps Script
-  part. The instructions (`ask/src/prompt.js`) allow answers only from the
+- **Answers** come from Gemini (`gemini-3.8-flash`) through Firebase AI Logic
+  with the Agent Platform Gemini API (formerly Vertex AI) in
+  `northamerica-northeast1` (Montréal), billed to the Blaze plan's Cloud
+  billing account. They are requested from the browser
+  (`ask/src/assistant.js`); there is no Apps Script part. The instructions
+  (`ask/src/prompt.js`) allow answers only from the
   club pages plus the board's clarifications (which win), in short plain
   English, ending with a "Sources:" line that the page turns into links.
   Questions the pages don't cover get info@cityviewtennis.ca and the phone
@@ -316,8 +319,8 @@ follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
     AI Logic API > Quotas, "Generate content requests" per minute per user);
     lower it from the default 100 to about 5.
   - 20 questions a day per browser (`DAILY_QUESTIONS`), questions up to 300
-    characters, answers up to 600 tokens, and only the last 6 exchanges sent
-    back with each follow-up.
+    characters, low thinking and at most 2,000 output tokens (thinking
+    included), and only the last 6 exchanges sent back with each follow-up.
   - A budget alert on the billing account (it only emails; it doesn't stop
     charges).
 - **Local development**: reCAPTCHA may not run on `localhost` (for example in
