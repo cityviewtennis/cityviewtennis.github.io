@@ -5,8 +5,8 @@ import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const SITE = 'https://cityviewtennis.ca';
-// membership is password-protected on the website, so it can't be read here.
-const SLUGS = ['faq', 'bookings', 'reservation-policies', 'code-of-conduct', 'contact-us'];
+// membership is password-protected on the website, so it can't be read here; what-to-do lists the fees.
+const SLUGS = ['faq', 'bookings', 'reservation-policies', 'what-to-do', 'code-of-conduct', 'contact-us'];
 const OUTPUT = new URL('./src/club-pages.json', import.meta.url);
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' };

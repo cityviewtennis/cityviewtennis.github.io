@@ -305,11 +305,11 @@ follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
   English, ending with a "Sources:" line that the page turns into links.
   Questions the pages don't cover get info@cityviewtennis.ca and the phone
   number. Answers are rendered as text and only `https://` links, never HTML.
-- **Club pages**: FAQ, Bookings, Reservation Policies, Code of Conduct and
+- **Club pages**: FAQ, Bookings, Reservation Policies, What to Do (membership fees), Code of Conduct and
   Contact Us, saved as text in `ask/src/club-pages.json` by
   `npm run update-pages` (WordPress REST API). The deploy workflow refreshes
   them before each build and keeps the committed copy if the site is down.
-  Membership is password-protected on the website, so it isn't included. To
+  Membership is password-protected on the website, so fees come from What to Do instead. To
   change the clarifications, edit `CLARIFICATIONS` in `ask/src/prompt.js`.
 - **Abuse and cost limits**:
   - Firebase App Check with reCAPTCHA Enterprise (`VITE_RECAPTCHA_SITE_KEY`, a
