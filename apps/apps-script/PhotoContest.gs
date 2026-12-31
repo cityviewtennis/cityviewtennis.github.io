@@ -44,10 +44,12 @@ const PHOTO_KEEP_REJECTED_DAYS = 30;
 // The season ends on November 30; December photos count toward the next season.
 const PHOTO_SEASON_LAST_MONTH = 11;
 
-// Matches the page: rating closes at 00:00 on the 6th of the next month, Toronto standard time.
+// Matches the page: rating closes at noon Toronto time on the 6th of the next month.
 function photoRatingDeadline_(month) {
 	const [year, monthNumber] = month.split('-').map(Number);
-	return new Date(Date.UTC(year, monthNumber, 6, 5));
+	const daylight = new Date(Date.UTC(year, monthNumber, 6, 16));
+	const hour = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' }).format(daylight);
+	return Number(hour) === 12 ? daylight : new Date(Date.UTC(year, monthNumber, 6, 17));
 }
 
 function photoSeasonEnd_(month) {
@@ -143,7 +145,63 @@ function photoFromDocument_(document) {
 		updatedAt: value('updatedAt') || document.updateTime,
 		removedAt: value('removedAt'),
 		rejectedAt: value('rejectedAt'),
+		name: value('name'),
+		rejectedBy: value('rejectedBy'),
+		restoreVotes: (fields.restoreVotes?.arrayValue?.values || []).map((vote) => vote.stringValue),
 	};
+}
+
+// Admin reminders: a daily email to the owner and photo admins while photos wait for a decision.
+const PHOTO_CONTEST_URL = 'https://go.cityviewtennis.ca/photo-contest/';
+
+// The reminder for these photos, or null when nothing waits for an admin.
+function photoReviewEmail_(photos) {
+	const waiting = photos.filter((photo) => !photo.removedAt);
+	const pending = waiting.filter((photo) => photo.status === 'pending');
+	const hidden = waiting.filter((photo) => photo.status === 'hidden');
+	const votes = waiting.filter((photo) => photo.status === 'rejected' && photo.restoreVotes.length);
+	const total = pending.length + hidden.length + votes.length;
+	if (!total) return null;
+	const line = (photo) => `- "${photo.title}" by ${photo.name} (${photo.month})`;
+	const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+	return {
+		subject: `Photo Contest: ${plural(total, 'photo')} waiting for an admin`,
+		body: [
+			...(pending.length ? [`Waiting for approval (${pending.length}):`, ...pending.map(line), ''] : []),
+			...(hidden.length ? [`Hidden while under review (${hidden.length}):`, ...hidden.map(line), ''] : []),
+			...(votes.length ? [
+				`Rejected, with a vote to restore that needs a second admin (${votes.length}):`,
+				...votes.map((photo) => `${line(photo)}: rejected by ${photo.rejectedBy}, ${photo.restoreVotes[0]} voted to restore`),
+				'',
+			] : []),
+			`Review them under "Review photos": ${PHOTO_CONTEST_URL}`,
+			'',
+			'You get this as a Photo Contest admin. It comes each morning while photos are waiting.',
+		].join('\n'),
+	};
+}
+
+// Runs daily from the trigger installed by installPhotoReviewReminderTrigger.
+function sendPhotoReviewReminder() {
+	const config = loadConfig_(PropertiesService.getScriptProperties());
+	const api = photoApi_(config.projectId);
+	const message = photoReviewEmail_(api.list('photos').map(photoFromDocument_));
+	if (!message) {
+		console.log('No photos are waiting for an admin.');
+		return;
+	}
+	const admins = api.list('photoAdmins').map((document) => decodeURIComponent(document.name.split('/').pop()));
+	const to = [...new Set([config.ownerEmail, ...admins].filter(Boolean).map((email) => email.toLowerCase()))];
+	if (sendEmail_({ to: to.join(','), ...message })) console.log(`Sent "${message.subject}" to ${to.join(', ')}.`);
+}
+
+// Run once from the editor: checks for waiting photos every day around 8am Toronto time.
+function installPhotoReviewReminderTrigger() {
+	for (const trigger of ScriptApp.getProjectTriggers()) {
+		if (trigger.getHandlerFunction() === 'sendPhotoReviewReminder') ScriptApp.deleteTrigger(trigger);
+	}
+	ScriptApp.newTrigger('sendPhotoReviewReminder').timeBased().everyDays(1).atHour(8).create();
+	console.log('The photo review reminder is scheduled daily around 8am.');
 }
 
 function photoApi_(projectId) {

@@ -221,8 +221,9 @@ rules in `firestore.rules` and `storage.rules` enforce access:
   `comment`, private to the reviewer and photo admins. Each save must also update
   `ratingCounts/{uid}_{month}` in the same batch, which caps a reviewer at 5
   photos per contest month, at most 2 without a comment. Reviewers can't rate
-  their own photos and can change a rating until the deadline: 00:00 on the
-  6th of the next month (Toronto, EST).
+  their own photos and can change a rating until the deadline: noon on the
+  6th of the next month, Toronto time (the rules work out daylight time from
+  the date, since they can't use time zones).
 - Firestore `results/{month}`: the top 6 by average stars (ties broken by more
   ratings, then by an admin's "Move up"). Only photo admins publish, after the
   deadline; publishing again replaces it. Any verified user can read results.
@@ -238,6 +239,10 @@ rules in `firestore.rules` and `storage.rules` enforce access:
   owner's Google access (scopes listed in `appsscript.json`), which security
   rules don't limit. Run `previewPhotoCleanup` in the editor to see what the
   next run would remove, and `installPhotoCleanupTrigger` once to schedule it.
+- A second daily trigger (`sendPhotoReviewReminder`, around 8am) emails the
+  owner and every photo admin while photos are pending, hidden, or rejected
+  with a restore vote waiting for a second admin; it sends nothing otherwise.
+  Run `installPhotoReviewReminderTrigger` once in the editor to schedule it.
 
 Rules commands (run from `apps/`; they need the Firebase CLI, `npm install -g
 firebase-tools`, signed in with `firebase login`):

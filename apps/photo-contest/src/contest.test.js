@@ -26,10 +26,13 @@ test('uploads left and newest-first order', () => {
 });
 
 test('rating closes at the start of the 6th of the next month in Toronto', () => {
-	assert.equal(ratingDeadline('2026-12').toISOString(), '2027-01-06T05:00:00.000Z');
-	assert.equal(ratingDeadline('2027-03').toISOString(), '2027-04-06T05:00:00.000Z');
+	assert.equal(ratingDeadline('2026-12').toISOString(), '2027-01-06T17:00:00.000Z');
+	assert.equal(ratingDeadline('2027-03').toISOString(), '2027-04-06T16:00:00.000Z');
+	// Daylight time ends on the first Sunday of November: Nov 7, 2027, but Nov 1, 2026.
+	assert.equal(ratingDeadline('2027-10').toISOString(), '2027-11-06T16:00:00.000Z');
+	assert.equal(ratingDeadline('2026-10').toISOString(), '2026-11-06T17:00:00.000Z');
 	assert.equal(isRatingOpen('2026-12', new Date('2027-01-06T04:59:00Z')), true);
-	assert.equal(isRatingOpen('2026-12', new Date('2027-01-06T05:00:00Z')), false);
+	assert.equal(isRatingOpen('2026-12', new Date('2027-01-06T17:00:00Z')), false);
 });
 
 test('photos rank by average, then rating count, and equal pairs are tied', () => {

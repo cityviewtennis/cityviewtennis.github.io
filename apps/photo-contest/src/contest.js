@@ -44,10 +44,13 @@ export const RATINGS_PER_MONTH = 5;
 export const BLANK_COMMENTS_PER_MONTH = 2;
 export const WINNERS_PER_MONTH = 6;
 
-// Matches firestore.rules: rating closes at 00:00 on the 6th of the next month, Toronto standard time.
+const torontoHour = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, hour: 'numeric', hourCycle: 'h23' });
+
+// Matches firestore.rules: rating closes at noon Toronto time on the 6th of the next month.
 export function ratingDeadline(month) {
 	const [year, monthNumber] = month.split('-').map(Number);
-	return new Date(Date.UTC(year, monthNumber, 6, 5));
+	const daylight = new Date(Date.UTC(year, monthNumber, 6, 16));
+	return Number(torontoHour.format(daylight)) === 12 ? daylight : new Date(Date.UTC(year, monthNumber, 6, 17));
 }
 
 export function isRatingOpen(month, now = new Date()) {

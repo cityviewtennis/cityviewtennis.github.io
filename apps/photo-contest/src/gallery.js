@@ -35,8 +35,8 @@ const rateSave = document.querySelector('#rate-save');
 let state = null;
 
 const toData = (snapshot) => ({ id: snapshot.id, ...snapshot.data() });
-// The rating deadline is 00:00 on the 6th, so the last full day to rate is the 5th.
-const lastRatingDay = (month) => formatDate(new Date(ratingDeadline(month) - 86400000).toISOString().slice(0, 10));
+// Rating closes at noon on the 6th of the next month; the UTC date of that moment is the 6th too.
+const closingTime = (month) => `noon on ${formatDate(ratingDeadline(month).toISOString().slice(0, 10))}`;
 
 for (let stars = 1; stars <= 5; stars += 1) {
 	const label = element('label');
@@ -74,7 +74,7 @@ function renderSummary() {
 	ratingSummary.textContent = months.map((month) => {
 		const { count, blank } = counterFor(month);
 		return `${monthLabel(month)}: you’ve rated ${count} of ${RATINGS_PER_MONTH} photos`
-			+ `${blank ? ` (${blank} without a comment)` : ''}; rating is open through ${lastRatingDay(month)}.`;
+			+ `${blank ? ` (${blank} without a comment)` : ''}; rating is open until ${closingTime(month)}.`;
 	}).join(' ');
 }
 
@@ -235,7 +235,7 @@ function renderStandings() {
 	const open = isRatingOpen(month);
 	const changed = published && !sameWinners(published.winners, order);
 	let note;
-	if (open) note = `Rating is open through ${lastRatingDay(month)}; you can publish after that.`;
+	if (open) note = `Rating is open until ${closingTime(month)}; you can publish after that.`;
 	else if (!order.length) note = 'No ratings for this month.';
 	else if (!published) note = `Rating closed. The top ${WINNERS_PER_MONTH} in this order become the winners. Use “Move up” to break ties.`;
 	else if (changed) note = `Published ${publishedOn(published)}. You changed the order; publishing again replaces the winners.`;

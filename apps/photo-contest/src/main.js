@@ -47,9 +47,10 @@ let objectUrls = [];
 for (const [value, label] of Object.entries(RETENTION)) {
 	const option = element('option', '', label);
 	option.value = value;
+	// defaultSelected keeps the longest choice as the default after the form resets.
+	option.defaultSelected = value === 'archive';
 	retentionSelect.append(option);
 }
-retentionSelect.value = 'season';
 
 
 function showError(node, error, text) {

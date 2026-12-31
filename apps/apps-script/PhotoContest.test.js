@@ -60,17 +60,37 @@ test('photo files are removed when the uploader’s retention choice says so', (
 		photo('withdrawn', 'archive', '2026-11', 'withdrawn'),
 		photo('done', 'contest', '2026-11', 'removed', { removedAt: '2026-12-02T00:00:00Z' }),
 	];
-	// November rating closes Dec 6 at midnight (05:00Z); contest photos stay 30 days more, to Jan 5.
+	// November rating closes at noon on Dec 6 (17:00Z); contest photos stay 30 days more, to Jan 5.
 	assert.deepEqual(due(photos, {}, '2026-12-02T00:00:00Z'), ['withdrawn:withdrawn']);
 	assert.deepEqual(due(photos, {}, '2026-12-31T12:00:00Z'), ['rejected:rejected', 'voted:rejected', 'withdrawn:withdrawn']);
 	assert.deepEqual(due(photos, {}, '2027-01-05T04:59:00Z'), ['rejected:rejected', 'voted:rejected', 'withdrawn:withdrawn']);
-	assert.deepEqual(due(photos, {}, '2027-01-05T05:00:00Z'), [
+	assert.deepEqual(due(photos, {}, '2027-01-05T17:00:00Z'), [
 		'contest:removed', 'season:removed', 'pending:removed', 'rejected:rejected', 'voted:rejected', 'withdrawn:withdrawn',
 	]);
 	// "Only if it wins" waits for the month's winners to be published.
-	assert.deepEqual(due(photos, { '2026-11': ['won'] }, '2027-01-05T05:00:00Z').filter((id) => /won|lost/.test(id)), ['lost:removed']);
+	assert.deepEqual(due(photos, { '2026-11': ['won'] }, '2027-01-05T17:00:00Z').filter((id) => /won|lost/.test(id)), ['lost:removed']);
 	// December photos belong to the next season, which ends on November 30.
 	assert.equal(c.photoRemovalDate_(photo('december', 'season', '2026-12'), {}).toISOString(), '2027-12-01T05:00:00.000Z');
 	assert.equal(c.photoRemovalDate_(photo('july', 'season', '2027-07'), {}).toISOString(), '2027-12-01T05:00:00.000Z');
 	assert.equal(c.photoRemovalDate_(photo('archive', 'archive'), {}), null);
+});
+
+test('admins get a reminder only while photos wait for a decision', () => {
+	const { c } = setup([]);
+	const photo = (title, status, extra = {}) => ({ title, status, name: 'Ann', month: '2026-12', restoreVotes: [], ...extra });
+	assert.equal(c.photoReviewEmail_([
+		photo('Approved', 'approved'),
+		photo('Rejected', 'rejected', { rejectedBy: 'a@gmail.com' }),
+		photo('Gone', 'pending', { removedAt: '2026-12-30T00:00:00Z' }),
+	]), null);
+	const email = c.photoReviewEmail_([
+		photo('Net', 'pending'),
+		photo('Lob', 'hidden'),
+		photo('Serve', 'rejected', { rejectedBy: 'a@gmail.com', restoreVotes: ['b@gmail.com'] }),
+	]);
+	assert.equal(email.subject, 'Photo Contest: 3 photos waiting for an admin');
+	assert.match(email.body, /Waiting for approval \(1\):\n- "Net" by Ann \(2026-12\)/);
+	assert.match(email.body, /Hidden while under review \(1\):\n- "Lob"/);
+	assert.match(email.body, /"Serve" by Ann \(2026-12\): rejected by a@gmail.com, b@gmail.com voted to restore/);
+	assert.match(email.body, /https:\/\/go\.cityviewtennis\.ca\/photo-contest\//);
 });

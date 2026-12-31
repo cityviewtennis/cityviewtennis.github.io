@@ -96,12 +96,18 @@ service cloud.firestore {
         ));
     }
 
-    // Rating closes at the start of the 6th of the month after the contest month, Toronto standard time.
+    // Rating closes at noon Toronto time on the 6th of the month after the contest month.
     function ratingDeadline(month) {
       let parts = month.split('-');
       let year = int(parts[0]);
       let next = int(parts[1]) + 1;
-      return timestamp.date(next > 12 ? year + 1 : year, next > 12 ? 1 : next, 6) + duration.value(5, 'h');
+      let closeYear = next > 12 ? year + 1 : year;
+      let closeMonth = next > 12 ? 1 : next;
+      // Noon in Toronto: 16:00 UTC in daylight time (April to October, and November 6 when
+      // daylight time ends on Sunday, November 7), otherwise 17:00 UTC. Epoch week offset 259200000 ms = a Sunday.
+      let novemberSeventhIsSunday = timestamp.date(closeYear, 11, 7).toMillis() % 604800000 == 259200000;
+      let daylight = (closeMonth >= 4 && closeMonth <= 10) || (closeMonth == 11 && novemberSeventhIsSunday);
+      return timestamp.date(closeYear, closeMonth, 6) + duration.value(daylight ? 16 : 17, 'h');
     }
 
     function ratingCountPath(month) {
