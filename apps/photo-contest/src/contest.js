@@ -39,3 +39,47 @@ export function uploadsLeft(count) {
 export function newestFirst(photos) {
 	return [...photos].sort((a, b) => (b.createdAt?.toMillis?.() ?? Infinity) - (a.createdAt?.toMillis?.() ?? Infinity));
 }
+
+export const RATINGS_PER_MONTH = 5;
+export const BLANK_COMMENTS_PER_MONTH = 2;
+export const WINNERS_PER_MONTH = 6;
+
+// Matches firestore.rules: rating closes at 00:00 on the 6th of the next month, Toronto standard time.
+export function ratingDeadline(month) {
+	const [year, monthNumber] = month.split('-').map(Number);
+	return new Date(Date.UTC(year, monthNumber, 6, 5));
+}
+
+export function isRatingOpen(month, now = new Date()) {
+	return now < ratingDeadline(month);
+}
+
+export function monthLabel(month) {
+	const [year, monthNumber] = month.split('-').map(Number);
+	return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+		.format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+}
+
+// Rated photos ranked by average stars, then by number of ratings; equal pairs are marked tied
+// so the organizers can break the tie.
+export function rankPhotos(photos, ratings) {
+	const totals = new Map();
+	for (const rating of ratings) {
+		const total = totals.get(rating.photoId) ?? { sum: 0, count: 0 };
+		total.sum += rating.stars;
+		total.count += 1;
+		totals.set(rating.photoId, total);
+	}
+	const ranked = photos
+		.filter((photo) => totals.has(photo.id))
+		.map((photo) => {
+			const { sum, count } = totals.get(photo.id);
+			return { ...photo, average: Math.round((sum / count) * 100) / 100, count };
+		})
+		.sort((a, b) => b.average - a.average || b.count - a.count);
+	return ranked.map((photo, index) => ({
+		...photo,
+		tied: ranked.some((other, otherIndex) => otherIndex !== index
+			&& other.average === photo.average && other.count === photo.count),
+	}));
+}

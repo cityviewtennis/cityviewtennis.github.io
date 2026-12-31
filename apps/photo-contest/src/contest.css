@@ -67,3 +67,40 @@
 }
 
 .contest-gallery figcaption { font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.contest-gallery .contest-rate { width: 100%; min-height: 2.5rem; padding: 0.3rem 0.5rem; }
+
+.contest-dialog {
+	width: min(32rem, calc(100vw - 2rem));
+	max-height: calc(100dvh - 2rem);
+	border: 0;
+	border-radius: 14px;
+	padding: 1.25rem;
+}
+
+.contest-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+
+.contest-stars { display: flex; gap: 0.35rem; }
+
+.contest-stars label { flex: 1; }
+
+.contest-stars input { position: absolute; opacity: 0; pointer-events: none; }
+
+.contest-stars span {
+	display: grid;
+	place-items: center;
+	min-height: 3rem;
+	font-size: 1.6rem;
+	color: #c9ccd1;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.contest-stars span.on { color: #e0a100; }
+
+.contest-stars input:focus-visible + span { outline: 3px solid rgb(11 93 20 / 35%); }
+
+.contest-score { font-weight: 700; color: var(--green); }
+
+.contest-tied { color: var(--red); font-weight: 700; }

@@ -1,7 +1,7 @@
 import {
 	collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore/lite';
-import { deleteObject, getBlob, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import { setupAccount } from '../../shared/account.js';
 import { decodeImage, whiteCanvas } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
@@ -10,6 +10,8 @@ import {
 	DISPLAY_SIZE, MAX_ORIGINAL_BYTES, RETENTION, STATUS, contestMonth, fitWithin, newestFirst, uploadsLeft,
 } from './contest.js';
 import { db, storage } from './data.js';
+import { forgetDisplayUrls, originalUrl, photoFolder, photoImage } from './display.js';
+import { loadGallery, resetGallery } from './gallery.js';
 import '../../shared/styles.css';
 import './contest.css';
 
@@ -33,9 +35,6 @@ const uploadMessage = document.querySelector('#upload-message');
 const myCard = document.querySelector('#my-photos-card');
 const myList = document.querySelector('#my-photos');
 const myEmpty = document.querySelector('#my-photos-empty');
-const galleryCard = document.querySelector('#gallery-card');
-const gallery = document.querySelector('#gallery');
-const galleryEmpty = document.querySelector('#gallery-empty');
 const reviewCard = document.querySelector('#review-card');
 const reviewList = document.querySelector('#review-list');
 const reviewEmpty = document.querySelector('#review-empty');
@@ -53,7 +52,6 @@ for (const [value, label] of Object.entries(RETENTION)) {
 retentionSelect.value = 'season';
 
 const isOwner = (user) => user?.emailVerified === true && user.email?.toLowerCase() === OWNER_EMAIL;
-const photoFolder = (photo) => `photos/${photo.uid}/${photo.id}`;
 
 function showError(node, error, text) {
 	console.error(text, error);
@@ -68,8 +66,9 @@ function resetView() {
 	notMember.hidden = true;
 	uploadForm.hidden = true;
 	myCard.hidden = true;
-	galleryCard.hidden = true;
 	reviewCard.hidden = true;
+	resetGallery();
+	forgetDisplayUrls();
 	setMessage(uploadMessage, '');
 	setMessage(message, '');
 	for (const url of objectUrls) URL.revokeObjectURL(url);
@@ -224,47 +223,6 @@ uploadForm.addEventListener('submit', async (event) => {
 	}
 });
 
-async function displayUrl(photo) {
-	try {
-		const url = URL.createObjectURL(await getBlob(ref(storage, `${photoFolder(photo)}/display.jpg`)));
-		objectUrls.push(url);
-		return url;
-	} catch (error) {
-		console.error(`Could not load the display copy of ${photo.id}`, error);
-		return '';
-	}
-}
-
-async function thumbnail(photo) {
-	const image = element('img', 'contest-thumb');
-	image.alt = photo.title;
-	image.width = 96;
-	image.height = 96;
-	const url = await displayUrl(photo);
-	if (url) image.src = url;
-	return image;
-}
-
-function galleryItem(photo) {
-	const item = element('li');
-	const figure = element('figure');
-	const link = element('a');
-	link.target = '_blank';
-	link.rel = 'noopener';
-	const image = element('img');
-	image.alt = photo.title;
-	image.decoding = 'async';
-	link.append(image);
-	figure.append(link, element('figcaption', '', `${photo.title} · ${photo.name}`));
-	item.append(figure);
-	displayUrl(photo).then((url) => {
-		if (!url) return;
-		image.src = url;
-		link.href = url;
-	});
-	return item;
-}
-
 function actionButton(text, className, onClick) {
 	const button = element('button', `button ${className}`, text);
 	button.type = 'button';
@@ -290,8 +248,7 @@ function photoItem(photo, details, actions) {
 		row.append(...actions);
 		body.append(row);
 	}
-	item.append(element('div'), body);
-	thumbnail(photo).then((image) => item.firstChild.replaceWith(image));
+	item.append(photoImage(photo, 'contest-thumb', 96), body);
 	return item;
 }
 
@@ -346,7 +303,7 @@ function myItem(photo, user, id) {
 
 async function openOriginal(photo) {
 	try {
-		const url = URL.createObjectURL(await getBlob(ref(storage, `${photoFolder(photo)}/original`)));
+		const url = await originalUrl(photo);
 		objectUrls.push(url);
 		window.open(url, '_blank', 'noopener');
 	} catch (error) {
@@ -381,10 +338,10 @@ async function loadPhotos(user, id) {
 
 		const approved = await getDocs(query(collection(db, 'photos'), where('status', '==', 'approved')));
 		if (id !== session) return;
-		const shown = newestFirst(approved.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })));
-		gallery.replaceChildren(...shown.map(galleryItem));
-		galleryEmpty.hidden = shown.length > 0;
-		galleryCard.hidden = false;
+		await loadGallery(user, approved.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })), {
+			isOwner: isOwner(user), isCurrent: () => id === session,
+		});
+		if (id !== session) return;
 
 		if (!isOwner(user)) return;
 		const queue = await getDocs(query(collection(db, 'photos'), where('status', 'in', ['pending', 'hidden', 'approved'])));

@@ -107,8 +107,25 @@
 				</section>
 				<section id="gallery-card" class="card" hidden>
 					<h2>Approved photos</h2>
+					<p id="rating-summary" class="muted small"></p>
 					<p id="gallery-empty" class="muted" hidden>No approved photos yet.</p>
 					<ul id="gallery" class="contest-gallery"></ul>
+				</section>
+				<section id="results-card" class="card" hidden>
+					<h2>Winners</h2>
+					<div id="results" class="stack"></div>
+				</section>
+				<section id="standings-card" class="card" hidden>
+					<h2>Standings</h2>
+					<p class="muted small">Only you can see this. Individual ratings stay private; winners show averages only.</p>
+					<div class="field">
+						<label for="standings-month">Contest month</label>
+						<select id="standings-month"></select>
+					</div>
+					<p id="standings-note" class="muted small"></p>
+					<ol id="standings" class="contest-list"></ol>
+					<button id="publish-button" type="button" class="button button-primary" hidden>Publish winners</button>
+					<p id="standings-message" class="message" role="status" aria-live="polite"></p>
 				</section>
 				<section id="review-card" class="card" hidden>
 					<h2>Review photos</h2>
@@ -120,6 +137,26 @@
 
 			<p id="message" class="message" role="status" aria-live="polite"></p>
 		</main>
+		<dialog id="rate-dialog" class="contest-dialog" aria-labelledby="rate-title">
+			<form id="rate-form" class="stack" method="dialog" novalidate>
+				<h2 id="rate-title">Rate photo</h2>
+				<img id="rate-image" class="contest-preview" alt="">
+				<fieldset class="fieldset-plain">
+					<legend>Stars</legend>
+					<div id="rate-stars" class="contest-stars"></div>
+				</fieldset>
+				<div class="field">
+					<label for="rate-comment">Comment</label>
+					<textarea id="rate-comment" rows="3" maxlength="500" placeholder="What works well, or what could be better?"></textarea>
+					<p id="rate-hint" class="hint"></p>
+				</div>
+				<p id="rate-message" class="message" role="status" aria-live="polite"></p>
+				<div class="time-row">
+					<button id="rate-save" type="submit" value="save" class="button button-primary">Save rating</button>
+					<button type="submit" value="cancel" formnovalidate class="button button-ghost">Cancel</button>
+				</div>
+			</form>
+		</dialog>
 		<script type="module" src="./src/main.js"></script>
 	</body>
 </html>

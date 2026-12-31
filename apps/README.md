@@ -188,8 +188,9 @@ notification could not be sent.
 
 `/photo-contest/` is the Stage 1 pilot: members upload photos, see their own
 photos, change the retention choice or withdraw them, and the owner reviews
-them. Every signed-in user sees an **Approved photos** grid. Ratings and
-results come in Stage 2.
+them. Every signed-in user sees an **Approved photos** grid, rates other
+members' photos, and sees the published **Winners**. The owner sees the
+**Standings** and publishes each month's winners.
 
 Unlike the other apps, photos don't go through Apps Script. The page talks to
 Firebase directly (project `cvtc-apps`, both in `us-east1`), and the security
@@ -210,6 +211,15 @@ rules in `firestore.rules` and `storage.rules` enforce access:
 - Only the owner (`cityviewtennis@gmail.com`, hard-coded in both rules files)
   moderates during the pilot. The second-admin rejection in the draft rules
   comes later.
+- Firestore `ratings/{uid}_{photoId}`: `stars` (1 to 5) and an optional
+  `comment`, private to the reviewer and the owner. Each save must also update
+  `ratingCounts/{uid}_{month}` in the same batch, which caps a reviewer at 5
+  photos per contest month, at most 2 without a comment. Reviewers can't rate
+  their own photos and can change a rating until the deadline: 00:00 on the
+  6th of the next month (Toronto, EST).
+- Firestore `results/{month}`: the top 6 by average stars (ties broken by more
+  ratings, then by the owner's "Move up"). Only the owner publishes, after the
+  deadline; publishing again replaces it. Any verified user can read results.
 - Retention choices are recorded but not yet enforced; withdrawing deletes
   both files.
 

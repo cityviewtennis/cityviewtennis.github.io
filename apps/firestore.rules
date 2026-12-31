@@ -66,6 +66,89 @@ service cloud.firestore {
           && resource.data.status in ['pending', 'approved', 'hidden']);
     }
 
+    // Rating closes at the start of the 6th of the month after the contest month, Toronto standard time.
+    function ratingDeadline(month) {
+      let parts = month.split('-');
+      let year = int(parts[0]);
+      let next = int(parts[1]) + 1;
+      return timestamp.date(next > 12 ? year + 1 : year, next > 12 ? 1 : next, 6) + duration.value(5, 'h');
+    }
+
+    function ratingCountPath(month) {
+      return /databases/$(database)/documents/ratingCounts/$(request.auth.uid + '_' + month);
+    }
+
+    function blankOf(rating) {
+      return rating.comment.size() == 0 ? 1 : 0;
+    }
+
+    function validRating(data) {
+      let photo = get(/databases/$(database)/documents/photos/$(data.photoId)).data;
+      return data.keys().hasOnly(['uid', 'photoId', 'month', 'stars', 'comment', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['uid', 'photoId', 'month', 'stars', 'comment', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.stars is int && data.stars >= 1 && data.stars <= 5
+        && data.comment is string && data.comment.size() <= 500
+        && photo.status == 'approved' && photo.uid != request.auth.uid && photo.month == data.month
+        && request.time < ratingDeadline(data.month)
+        && data.updatedAt == request.time;
+    }
+
+    // ratingCounts tracks how many photos a reviewer rated in a month and how many ratings have no comment.
+    match /ratings/{ratingId} {
+      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn() && validRating(request.resource.data)
+        && ratingId == request.auth.uid + '_' + request.resource.data.photoId
+        && request.resource.data.createdAt == request.time
+        && getAfter(ratingCountPath(request.resource.data.month)).data.count
+          == (exists(ratingCountPath(request.resource.data.month)) ? get(ratingCountPath(request.resource.data.month)).data.count : 0) + 1
+        && getAfter(ratingCountPath(request.resource.data.month)).data.blank
+          == (exists(ratingCountPath(request.resource.data.month)) ? get(ratingCountPath(request.resource.data.month)).data.blank : 0)
+            + blankOf(request.resource.data);
+
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stars', 'comment', 'updatedAt'])
+        && validRating(request.resource.data)
+        && getAfter(ratingCountPath(resource.data.month)).data.count == get(ratingCountPath(resource.data.month)).data.count
+        && getAfter(ratingCountPath(resource.data.month)).data.blank
+          == get(ratingCountPath(resource.data.month)).data.blank + blankOf(request.resource.data) - blankOf(resource.data);
+    }
+
+    // Every counter write names the rating written in the same batch, whose rules check the change.
+    function countsRatingWrite(data) {
+      let rating = getAfter(/databases/$(database)/documents/ratings/$(data.last));
+      return rating.data.uid == request.auth.uid && rating.data.month == data.month && rating.data.updatedAt == request.time;
+    }
+
+    match /ratingCounts/{counterId} {
+      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn() && counterId == request.auth.uid + '_' + request.resource.data.month
+        && request.resource.data.keys().hasOnly(['uid', 'month', 'count', 'blank', 'last'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.count == 1 && request.resource.data.blank in [0, 1]
+        && countsRatingWrite(request.resource.data);
+
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'blank', 'last'])
+        && request.resource.data.count in [resource.data.count, resource.data.count + 1]
+        && request.resource.data.count <= 5
+        && request.resource.data.blank >= 0 && request.resource.data.blank <= 2
+        && countsRatingWrite(request.resource.data);
+    }
+
+    // The owner publishes each month's winners after rating closes.
+    match /results/{month} {
+      allow read: if signedIn();
+      allow create, update: if isOwner() && request.time >= ratingDeadline(month)
+        && request.resource.data.keys().hasOnly(['month', 'winners', 'publishedAt'])
+        && request.resource.data.month == month
+        && request.resource.data.winners is list && request.resource.data.winners.size() <= 6
+        && request.resource.data.publishedAt == request.time;
+      allow delete: if isOwner();
+    }
+
     match /uploadCounts/{counterId} {
       allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
 

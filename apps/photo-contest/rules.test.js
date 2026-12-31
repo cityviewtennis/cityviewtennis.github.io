@@ -126,3 +126,67 @@ test('storage refuses uploads once the monthly cap is used', async () => {
 	await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'uploadCounts', `pat_${month}`), { uid: 'pat', month, count: 30 }));
 	await assertFails(uploadBytes(ref(member('pat').storage(), 'photos/pat/p31/original'), jpeg, { contentType: 'image/jpeg' }));
 });
+
+// Mirrors the page: write the rating and its monthly counter in one batch.
+async function rate(context, uid, photoId, stars, comment, ratingMonth = month) {
+	const db = context.firestore();
+	const counterRef = doc(db, 'ratingCounts', `${uid}_${ratingMonth}`);
+	const ratingRef = doc(db, 'ratings', `${uid}_${photoId}`);
+	let counter;
+	let existing;
+	await env.withSecurityRulesDisabled(async (admin) => {
+		counter = (await getDoc(doc(admin.firestore(), 'ratingCounts', `${uid}_${ratingMonth}`))).data();
+		existing = (await getDoc(doc(admin.firestore(), 'ratings', `${uid}_${photoId}`))).data();
+	});
+	const blank = (counter?.blank ?? 0) + (comment ? 0 : 1) - (existing && !existing.comment ? 1 : 0);
+	const batch = writeBatch(db);
+	batch.set(counterRef, {
+		uid, month: ratingMonth, count: (counter?.count ?? 0) + (existing ? 0 : 1), blank, last: `${uid}_${photoId}`,
+	});
+	batch.set(ratingRef, {
+		uid, photoId, month: ratingMonth, stars, comment,
+		createdAt: existing ? existing.createdAt : serverTimestamp(), updatedAt: serverTimestamp(),
+	});
+	return batch.commit();
+}
+
+test('reviewers rate up to five approved photos a month, not their own, with at most two blank comments', async () => {
+	for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) await seedPhoto(id, 'pat', 'approved');
+	await seedPhoto('mine', 'sam', 'approved');
+	await seedPhoto('waiting', 'pat', 'pending');
+	const sam = member('sam');
+	await assertFails(rate(sam, 'sam', 'mine', 5, 'Nice'));
+	await assertFails(rate(sam, 'sam', 'waiting', 5, 'Nice'));
+	await assertFails(rate(sam, 'sam', 'a', 6, 'Nice'));
+	await assertSucceeds(rate(sam, 'sam', 'a', 5, ''));
+	await assertSucceeds(rate(sam, 'sam', 'b', 4, ''));
+	await assertFails(rate(sam, 'sam', 'c', 3, ''));
+	await assertSucceeds(rate(sam, 'sam', 'c', 3, 'Great light'));
+	await assertSucceeds(rate(sam, 'sam', 'a', 2, 'Changed my mind'));
+	await assertSucceeds(rate(sam, 'sam', 'd', 4, ''));
+	await assertSucceeds(rate(sam, 'sam', 'e', 4, 'Lovely'));
+	await assertFails(rate(sam, 'sam', 'f', 4, 'One too many'));
+	await assertFails(updateDoc(doc(sam.firestore(), 'ratingCounts', `sam_${month}`), { blank: 0, last: 'sam_a' }));
+});
+
+test('ratings are private to the reviewer and the owner', async () => {
+	await seedPhoto('a', 'pat', 'approved');
+	await assertSucceeds(rate(member('sam'), 'sam', 'a', 5, 'Nice'));
+	await assertSucceeds(getDoc(doc(member('sam').firestore(), 'ratings', 'sam_a')));
+	await assertSucceeds(getDoc(doc(owner().firestore(), 'ratings', 'sam_a')));
+	await assertFails(getDoc(doc(member('pat').firestore(), 'ratings', 'sam_a')));
+	await assertSucceeds(getDocs(query(collection(owner().firestore(), 'ratings'), where('month', '==', month))));
+	await assertFails(getDocs(query(collection(member('pat').firestore(), 'ratings'), where('month', '==', month))));
+});
+
+test('rating and publishing follow the deadline; only the owner publishes results', async () => {
+	await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'photos', 'old'), {
+		...newPhoto('pat'), month: '2020-01', status: 'approved', createdAt: new Date(), updatedAt: new Date(),
+	}));
+	await assertFails(rate(member('sam'), 'sam', 'old', 5, 'Late', '2020-01'));
+	const result = { month: '2020-01', winners: [{ photoId: 'old', average: 5, count: 1 }], publishedAt: serverTimestamp() };
+	await assertFails(setDoc(doc(member('sam').firestore(), 'results', '2020-01'), result));
+	await assertSucceeds(setDoc(doc(owner().firestore(), 'results', '2020-01'), result));
+	await assertFails(setDoc(doc(owner().firestore(), 'results', month), { ...result, month }));
+	await assertSucceeds(getDoc(doc(member('sam').firestore(), 'results', '2020-01')));
+});
