@@ -24,7 +24,7 @@ const notMemberEmail = document.querySelector('#not-member-email');
 const groupEmail = document.querySelector('#group-email');
 const uploadForm = document.querySelector('#upload-form');
 const uploadsLeftText = document.querySelector('#uploads-left');
-const fileInput = document.querySelector('#photo-file');
+const fileInputs = [document.querySelector('#photo-camera'), document.querySelector('#photo-file')];
 const preview = document.querySelector('#photo-preview');
 const titleInput = document.querySelector('#photo-title');
 const retentionSelect = document.querySelector('#photo-retention');
@@ -43,6 +43,7 @@ const message = document.querySelector('#message');
 let currentUser = null;
 let session = 0;
 let objectUrls = [];
+let selectedFile = null;
 
 for (const [value, label] of Object.entries(RETENTION)) {
 	const option = element('option', '', label);
@@ -121,7 +122,7 @@ uploadButton.addEventListener('click', async () => {
 
 function closeForm() {
 	uploadForm.reset();
-	retentionSelect.value = 'season';
+	selectedFile = null;
 	preview.hidden = true;
 	preview.removeAttribute('src');
 	uploadForm.hidden = true;
@@ -133,14 +134,19 @@ cancelButton.addEventListener('click', () => {
 	setMessage(uploadMessage, '');
 });
 
-fileInput.addEventListener('change', () => {
-	const file = fileInput.files?.[0];
-	preview.hidden = !file;
-	if (!file) return;
-	const url = URL.createObjectURL(file);
-	objectUrls.push(url);
-	preview.src = url;
-});
+// Either button picks the photo; the latest choice wins.
+for (const input of fileInputs) {
+	input.addEventListener('change', () => {
+		const file = input.files?.[0];
+		if (!file) return;
+		selectedFile = file;
+		for (const other of fileInputs) if (other !== input) other.value = '';
+		const url = URL.createObjectURL(file);
+		objectUrls.push(url);
+		preview.src = url;
+		preview.hidden = false;
+	});
+}
 
 // Drawing on a canvas drops EXIF data, including the location, from the shared copy.
 async function displayCopy(file) {
@@ -166,7 +172,7 @@ function validationProblem(file) {
 uploadForm.addEventListener('submit', async (event) => {
 	event.preventDefault();
 	const user = currentUser;
-	const file = fileInput.files?.[0];
+	const file = selectedFile;
 	const problem = validationProblem(file);
 	if (problem) {
 		setMessage(uploadMessage, problem, 'error');

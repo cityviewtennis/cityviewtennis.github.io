@@ -76,8 +76,17 @@
 					<form id="upload-form" class="stack" novalidate hidden>
 						<p id="uploads-left" class="muted small"></p>
 						<div class="field">
-							<label for="photo-file">Photo</label>
-							<input id="photo-file" type="file" accept="image/*" required>
+							<span class="label">Photo</span>
+							<div class="attach-buttons">
+								<label class="button button-secondary">
+									Take photo
+									<input id="photo-camera" type="file" accept="image/*" capture="environment" class="visually-hidden">
+								</label>
+								<label class="button button-secondary">
+									Choose photo
+									<input id="photo-file" type="file" accept="image/*" class="visually-hidden">
+								</label>
+							</div>
 							<p class="hint">One photo you took at or around the club. Up to 30 MB.</p>
 						</div>
 						<img id="photo-preview" class="contest-preview" alt="Selected photo preview" hidden>
