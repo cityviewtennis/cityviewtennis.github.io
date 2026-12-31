@@ -65,7 +65,7 @@
 					</details>
 				</section>
 				<section id="upload-card" class="card">
-					<h2>Your photos</h2>
+					<h2>Upload</h2>
 					<p id="membership-status" class="muted" role="status" aria-live="polite">Checking whether you can upload…</p>
 					<button id="upload-button" type="button" class="button button-primary button-block" hidden>Upload a photo</button>
 					<div id="not-member" hidden>
@@ -73,6 +73,43 @@
 						<p>If you’re a club member, ask the club to add this email to the mailing list (<span id="group-email"></span>), or sign out and sign in with the email that’s already on it, such as the main member’s email for a family membership.</p>
 						<p class="muted small">After the email is added, reload this page; it can take up to 10 minutes to show.</p>
 					</div>
+					<form id="upload-form" class="stack" novalidate hidden>
+						<p id="uploads-left" class="muted small"></p>
+						<div class="field">
+							<label for="photo-file">Photo</label>
+							<input id="photo-file" type="file" accept="image/*" required>
+							<p class="hint">One photo you took at or around the club. Up to 30 MB.</p>
+						</div>
+						<img id="photo-preview" class="contest-preview" alt="Selected photo preview" hidden>
+						<div class="field">
+							<label for="photo-title">Title</label>
+							<input id="photo-title" type="text" maxlength="80" autocomplete="off" required placeholder="For example: Sunset on court 3">
+						</div>
+						<div class="field">
+							<label for="photo-retention">Keep my photo</label>
+							<select id="photo-retention"></select>
+						</div>
+						<label class="check-item">
+							<input id="photo-rights" type="checkbox" required>
+							<span>I took this photo, it follows the contest rules, and everyone recognizable in it is OK with it being shared with club members.</span>
+						</label>
+						<div class="time-row">
+							<button id="photo-submit" type="submit" class="button button-primary">Submit for approval</button>
+							<button id="photo-cancel" type="button" class="button button-ghost">Cancel</button>
+						</div>
+					</form>
+					<p id="upload-message" class="message" role="status" aria-live="polite"></p>
+				</section>
+				<section id="my-photos-card" class="card" hidden>
+					<h2>Your photos</h2>
+					<p id="my-photos-empty" class="muted" hidden>You haven’t uploaded any photos yet.</p>
+					<ul id="my-photos" class="contest-list"></ul>
+				</section>
+				<section id="review-card" class="card" hidden>
+					<h2>Review photos</h2>
+					<p class="muted small">Only you can see this. Approved photos become visible to signed-in users.</p>
+					<p id="review-empty" class="muted" hidden>Nothing to review.</p>
+					<ul id="review-list" class="contest-list"></ul>
 				</section>
 			</div>
 

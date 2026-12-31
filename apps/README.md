@@ -186,10 +186,44 @@ notification could not be sent.
 
 ## Photo Contest (pilot in progress)
 
-`/photo-contest/` currently has sign-in and the upload-access check; the upload
-button is a placeholder until the pilot adds uploads.
+`/photo-contest/` is the Stage 1 pilot: members upload photos, see their own
+photos, change the retention choice or withdraw them, and the owner reviews
+them. Ratings, the gallery and results come in Stage 2.
 
-Uploads will be limited to members of the `cityviewmembers@googlegroups.com`
+Unlike the other apps, photos don't go through Apps Script. The page talks to
+Firebase directly (project `cvtc-apps`, both in `us-east1`), and the security
+rules in `firestore.rules` and `storage.rules` enforce access:
+
+- Firestore `photos/{id}`: `uid`, `name`, `title`, `month` (Toronto `YYYY-MM`),
+  `retention` (`contest`, `season`, `winner`, `archive`), `status`
+  (`pending`, then `approved`, `hidden` or `rejected`; uploaders may set
+  `withdrawn`), `createdAt`, `updatedAt`. Uploaders and the owner can read a
+  record; any verified signed-in user can read approved ones.
+- Firestore `uploadCounts/{uid}_{month}`: each new photo must take the next
+  slot in the same batch, which caps uploads at 30 per Toronto month.
+- Storage `photos/{uid}/{id}/original` (private to the uploader and the owner)
+  and `display.jpg`, a copy redrawn in the browser at up to 2048 px, which
+  drops EXIF data such as the location. Signed-in users can read the display
+  copy once the photo is approved. Files are uploaded before the record and
+  can't be replaced once it exists.
+- Only the owner (`cityviewtennis@gmail.com`, hard-coded in both rules files)
+  moderates during the pilot. The second-admin rejection in the draft rules
+  comes later.
+- Retention choices are recorded but not yet enforced; withdrawing deletes
+  both files.
+
+Rules commands (run from `apps/`; they need the Firebase CLI, `npm install -g
+firebase-tools`, signed in with `firebase login`):
+
+- `npm run test:rules`: rules tests in `photo-contest/rules.test.js` against
+  the Firestore and Storage emulators (needs Java 25 or later).
+- `npm run deploy:rules`: deploys both rules files. GitHub Actions doesn't.
+
+The bucket allows browser downloads (CORS `GET`) only from the live site and
+`localhost:5234`/`7234`. The Storage service account has the
+`firebaserules.firestoreServiceAgent` role so Storage rules can read Firestore.
+
+Uploads are limited to members of the `cityviewmembers@googlegroups.com`
 Google Group, whatever their email subscription setting. `isPhotoMember_` in
 `PhotoContest.gs` checks the signed-in user's verified email with `GroupsApp`
 `hasUser` and caches the answer per account (6 hours for members, 10 minutes
@@ -197,7 +231,7 @@ for others), because Groups reads are rate-limited. Avoid listing the whole
 group with `getUsers`. The script owner must be in the group; run
 `testMembersGroup` once in the editor to grant the Groups permission.
 
-The Photo Contest page shows the upload button only after a lazy
+The page shows the upload button only after a lazy
 `checkPhotoMember` call, made after the page loads, returns `member: true`.
 Upload actions skip the membership check: photos stay hidden until approved,
 so this check is a convenience, not a security gate. When `member` is false,

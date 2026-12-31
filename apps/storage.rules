@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Photo Contest pilot. Each photo is photos/<uid>/<photoId>/original (private) plus display.jpg,
+// a re-encoded copy without location data that signed-in users can see once approved.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return signedIn() && request.auth.token.email == 'cityviewtennis@gmail.com';
+    }
+
+    function photoPath(photoId) {
+      return /databases/(default)/documents/photos/$(photoId);
+    }
+
+    function monthOf(time) {
+      return string(time.year()) + '-' + (time.month() < 10 ? '0' : '') + string(time.month());
+    }
+
+    // The counter for the current Toronto month (EST); a photo near a DST edge may check last month's counter.
+    function underMonthlyCap() {
+      let counter = /databases/(default)/documents/uploadCounts/$(request.auth.uid + '_' + monthOf(request.time - duration.value(5, 'h')));
+      return !firestore.exists(counter) || firestore.get(counter).data.count < 30;
+    }
+
+    match /photos/{uid}/{photoId}/{file} {
+      allow read: if isOwner()
+        || (signedIn() && request.auth.uid == uid)
+        || (signedIn() && file == 'display.jpg'
+          && firestore.get(photoPath(photoId)).data.uid == uid
+          && firestore.get(photoPath(photoId)).data.status == 'approved');
+
+      // Files go up before the photo record, so they can't be swapped once the record exists.
+      allow create: if signedIn() && request.auth.uid == uid && resource == null
+        && !firestore.exists(photoPath(photoId))
+        && underMonthlyCap()
+        && request.resource.contentType.matches('image/.*')
+        && ((file == 'original' && request.resource.size <= 30 * 1024 * 1024)
+          || (file == 'display.jpg' && request.resource.contentType == 'image/jpeg' && request.resource.size <= 2 * 1024 * 1024));
+
+      allow delete: if isOwner()
+        || (signedIn() && request.auth.uid == uid
+          && (!firestore.exists(photoPath(photoId)) || firestore.get(photoPath(photoId)).data.status == 'withdrawn'));
+    }
+  }
+}

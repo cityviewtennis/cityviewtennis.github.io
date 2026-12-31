@@ -31,7 +31,7 @@ function readDataUrl(blob, name) {
 	});
 }
 
-async function decodeImage(file) {
+export async function decodeImage(file) {
 	if (typeof createImageBitmap === 'function') {
 		try {
 			return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -50,7 +50,7 @@ async function decodeImage(file) {
 	}
 }
 
-function whiteCanvas(width, height) {
+export function whiteCanvas(width, height) {
 	const canvas = document.createElement('canvas');
 	canvas.width = width;
 	canvas.height = height;

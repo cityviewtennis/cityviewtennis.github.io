@@ -1,0 +1,84 @@
+rules_version = '2';
+
+// Photo Contest pilot. Only the owner moderates; uploads are capped at 30 per Toronto month.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return signedIn() && request.auth.token.email == 'cityviewtennis@gmail.com';
+    }
+
+    function monthOf(time) {
+      return string(time.year()) + '-' + (time.month() < 10 ? '0' : '') + string(time.month());
+    }
+
+    // Rules have no time zones, so accept the Toronto month under either EST or EDT.
+    function isTorontoMonth(month) {
+      return month == monthOf(request.time - duration.value(5, 'h'))
+        || month == monthOf(request.time - duration.value(4, 'h'));
+    }
+
+    function counterPath(month) {
+      return /databases/$(database)/documents/uploadCounts/$(request.auth.uid + '_' + month);
+    }
+
+    function validNewPhoto(data) {
+      return data.keys().hasOnly(['uid', 'name', 'title', 'month', 'retention', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['uid', 'name', 'title', 'month', 'retention', 'status', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() <= 40
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.retention in ['contest', 'season', 'winner', 'archive']
+        && data.status == 'pending'
+        && data.createdAt == request.time && data.updatedAt == request.time
+        && isTorontoMonth(data.month);
+    }
+
+    // Each new photo must take the next slot in the uploader's monthly counter, in the same batch.
+    function takesCounterSlot(month) {
+      return getAfter(counterPath(month)).data.count
+        == (exists(counterPath(month)) ? get(counterPath(month)).data.count : 0) + 1;
+    }
+
+    function changes(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /photos/{photoId} {
+      allow read: if isOwner()
+        || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.status == 'approved'));
+
+      allow create: if signedIn() && validNewPhoto(request.resource.data)
+        && takesCounterSlot(request.resource.data.month);
+
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && (
+          (changes(['status', 'updatedAt']) && request.resource.data.status == 'withdrawn'
+            && resource.data.status in ['pending', 'approved', 'hidden'])
+          || (changes(['retention', 'updatedAt']) && request.resource.data.retention in ['contest', 'season', 'winner', 'archive']
+            && resource.data.status in ['pending', 'approved', 'hidden'])
+        )
+        || (isOwner() && changes(['status', 'updatedAt'])
+          && request.resource.data.status in ['approved', 'hidden', 'rejected']
+          && resource.data.status in ['pending', 'approved', 'hidden']);
+    }
+
+    match /uploadCounts/{counterId} {
+      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn() && isTorontoMonth(request.resource.data.month)
+        && counterId == request.auth.uid + '_' + request.resource.data.month
+        && request.resource.data.keys().hasOnly(['uid', 'month', 'count'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.count == 1;
+
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 30;
+    }
+  }
+}
