@@ -188,7 +188,8 @@ notification could not be sent.
 
 `/photo-contest/` is the Stage 1 pilot: members upload photos, see their own
 photos, change the retention choice or withdraw them, and the owner reviews
-them. Ratings, the gallery and results come in Stage 2.
+them. Every signed-in user sees an **Approved photos** grid. Ratings and
+results come in Stage 2.
 
 Unlike the other apps, photos don't go through Apps Script. The page talks to
 Firebase directly (project `cvtc-apps`, both in `us-east1`), and the security

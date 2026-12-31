@@ -33,6 +33,9 @@ const uploadMessage = document.querySelector('#upload-message');
 const myCard = document.querySelector('#my-photos-card');
 const myList = document.querySelector('#my-photos');
 const myEmpty = document.querySelector('#my-photos-empty');
+const galleryCard = document.querySelector('#gallery-card');
+const gallery = document.querySelector('#gallery');
+const galleryEmpty = document.querySelector('#gallery-empty');
 const reviewCard = document.querySelector('#review-card');
 const reviewList = document.querySelector('#review-list');
 const reviewEmpty = document.querySelector('#review-empty');
@@ -65,6 +68,7 @@ function resetView() {
 	notMember.hidden = true;
 	uploadForm.hidden = true;
 	myCard.hidden = true;
+	galleryCard.hidden = true;
 	reviewCard.hidden = true;
 	setMessage(uploadMessage, '');
 	setMessage(message, '');
@@ -220,19 +224,45 @@ uploadForm.addEventListener('submit', async (event) => {
 	}
 });
 
+async function displayUrl(photo) {
+	try {
+		const url = URL.createObjectURL(await getBlob(ref(storage, `${photoFolder(photo)}/display.jpg`)));
+		objectUrls.push(url);
+		return url;
+	} catch (error) {
+		console.error(`Could not load the display copy of ${photo.id}`, error);
+		return '';
+	}
+}
+
 async function thumbnail(photo) {
 	const image = element('img', 'contest-thumb');
 	image.alt = photo.title;
 	image.width = 96;
 	image.height = 96;
-	try {
-		const url = URL.createObjectURL(await getBlob(ref(storage, `${photoFolder(photo)}/display.jpg`)));
-		objectUrls.push(url);
-		image.src = url;
-	} catch (error) {
-		console.error(`Could not load the display copy of ${photo.id}`, error);
-	}
+	const url = await displayUrl(photo);
+	if (url) image.src = url;
 	return image;
+}
+
+function galleryItem(photo) {
+	const item = element('li');
+	const figure = element('figure');
+	const link = element('a');
+	link.target = '_blank';
+	link.rel = 'noopener';
+	const image = element('img');
+	image.alt = photo.title;
+	image.decoding = 'async';
+	link.append(image);
+	figure.append(link, element('figcaption', '', `${photo.title} · ${photo.name}`));
+	item.append(figure);
+	displayUrl(photo).then((url) => {
+		if (!url) return;
+		image.src = url;
+		link.href = url;
+	});
+	return item;
 }
 
 function actionButton(text, className, onClick) {
@@ -348,6 +378,13 @@ async function loadPhotos(user, id) {
 		myList.replaceChildren(...photos.map((photo) => myItem(photo, user, id)));
 		myEmpty.hidden = photos.length > 0;
 		myCard.hidden = false;
+
+		const approved = await getDocs(query(collection(db, 'photos'), where('status', '==', 'approved')));
+		if (id !== session) return;
+		const shown = newestFirst(approved.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })));
+		gallery.replaceChildren(...shown.map(galleryItem));
+		galleryEmpty.hidden = shown.length > 0;
+		galleryCard.hidden = false;
 
 		if (!isOwner(user)) return;
 		const queue = await getDocs(query(collection(db, 'photos'), where('status', 'in', ['pending', 'hidden', 'approved'])));
