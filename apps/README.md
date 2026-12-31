@@ -222,8 +222,18 @@ rules in `firestore.rules` and `storage.rules` enforce access:
 - Firestore `results/{month}`: the top 6 by average stars (ties broken by more
   ratings, then by an admin's "Move up"). Only photo admins publish, after the
   deadline; publishing again replaces it. Any verified user can read results.
-- Retention choices are recorded but not yet enforced; withdrawing deletes
-  both files.
+- Withdrawing deletes both files. A daily Apps Script trigger
+  (`cleanUpPhotos` in `apps-script/PhotoContest.gs`) deletes files the
+  retention choice no longer covers: `contest` 30 days after rating closes,
+  `season` on November 30 (December photos count toward the next season, and
+  never before the contest ends), `winner` with `contest` unless the photo is
+  among that month's published winners (it waits for publishing), and rejected
+  photos 30 days after rejection. It keeps the record, with `status: removed`
+  (rejected and withdrawn ones keep their status) and `removedAt`, so published
+  winners and ratings still make sense. It calls Firestore and Storage with the
+  owner's Google access (scopes listed in `appsscript.json`), which security
+  rules don't limit. Run `previewPhotoCleanup` in the editor to see what the
+  next run would remove, and `installPhotoCleanupTrigger` once to schedule it.
 
 Rules commands (run from `apps/`; they need the Firebase CLI, `npm install -g
 firebase-tools`, signed in with `firebase login`):

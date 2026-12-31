@@ -331,7 +331,8 @@ async function loadPhotos(user, id) {
 		const mine = await getDocs(query(collection(db, 'photos'), where('uid', '==', user.uid)));
 		if (id !== session) return;
 		const photos = newestFirst(mine.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })))
-			.filter((photo) => photo.status !== 'withdrawn');
+			// Withdrawn photos and those the retention cleanup removed have no files left to show.
+			.filter((photo) => !['withdrawn', 'removed'].includes(photo.status) && !photo.removedAt);
 		myList.replaceChildren(...photos.map((photo) => myItem(photo, user, id)));
 		myEmpty.hidden = photos.length > 0;
 		myCard.hidden = false;
