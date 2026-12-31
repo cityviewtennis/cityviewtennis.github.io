@@ -211,8 +211,12 @@ rules in `firestore.rules` and `storage.rules` enforce access:
 - Photo admins are the owner (`cityviewtennis@gmail.com`, hard-coded in both
   rules files) plus the emails in Firestore `photoAdmins/{email}` (lower-case
   email as the ID). Only the owner adds or removes them, on the page's
-  **Photo admins** card. The second-admin rejection in the draft rules comes
-  later.
+  **Photo admins** card.
+- Rejecting records `rejectedBy` (the admin's lower-case email), `rejectedAt`
+  and an empty `restoreVotes`. A rejected photo comes back only when two
+  different admins agree: one adds their email to `restoreVotes` (and may take
+  it back), then another approves, adding theirs. The rejecting admin can be
+  either one.
 - Firestore `ratings/{uid}_{photoId}`: `stars` (1 to 5) and an optional
   `comment`, private to the reviewer and photo admins. Each save must also update
   `ratingCounts/{uid}_{month}` in the same batch, which caps a reviewer at 5

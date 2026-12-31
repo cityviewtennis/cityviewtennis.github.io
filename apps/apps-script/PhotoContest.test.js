@@ -56,15 +56,16 @@ test('photo files are removed when the uploader’s retention choice says so', (
 		photo('archive', 'archive'),
 		photo('pending', 'contest', '2026-11', 'pending'),
 		photo('rejected', 'archive', '2026-11', 'rejected'),
+		photo('voted', 'archive', '2026-11', 'rejected', { rejectedAt: '2026-12-01T12:00:00Z', updatedAt: '2026-12-20T12:00:00Z' }),
 		photo('withdrawn', 'archive', '2026-11', 'withdrawn'),
 		photo('done', 'contest', '2026-11', 'removed', { removedAt: '2026-12-02T00:00:00Z' }),
 	];
 	// November rating closes Dec 6 at midnight (05:00Z); contest photos stay 30 days more, to Jan 5.
 	assert.deepEqual(due(photos, {}, '2026-12-02T00:00:00Z'), ['withdrawn:withdrawn']);
-	assert.deepEqual(due(photos, {}, '2026-12-31T12:00:00Z'), ['rejected:rejected', 'withdrawn:withdrawn']);
-	assert.deepEqual(due(photos, {}, '2027-01-05T04:59:00Z'), ['rejected:rejected', 'withdrawn:withdrawn']);
+	assert.deepEqual(due(photos, {}, '2026-12-31T12:00:00Z'), ['rejected:rejected', 'voted:rejected', 'withdrawn:withdrawn']);
+	assert.deepEqual(due(photos, {}, '2027-01-05T04:59:00Z'), ['rejected:rejected', 'voted:rejected', 'withdrawn:withdrawn']);
 	assert.deepEqual(due(photos, {}, '2027-01-05T05:00:00Z'), [
-		'contest:removed', 'season:removed', 'pending:removed', 'rejected:rejected', 'withdrawn:withdrawn',
+		'contest:removed', 'season:removed', 'pending:removed', 'rejected:rejected', 'voted:rejected', 'withdrawn:withdrawn',
 	]);
 	// "Only if it wins" waits for the month's winners to be published.
 	assert.deepEqual(due(photos, { '2026-11': ['won'] }, '2027-01-05T05:00:00Z').filter((id) => /won|lost/.test(id)), ['lost:removed']);

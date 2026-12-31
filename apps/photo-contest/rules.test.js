@@ -214,3 +214,27 @@ test('only the owner names photo admins, who then moderate, read ratings and see
 	await assertSucceeds(deleteDoc(doc(owner().firestore(), 'photoAdmins', 'ada@gmail.com')));
 	await assertFails(updateDoc(doc(ada.firestore(), 'photos', 'p1'), { status: 'hidden', ...at }));
 });
+
+test('overturning a rejection takes two different admins', async () => {
+	await seedPhoto('p1', 'pat', 'pending');
+	const admin = (name) => env.authenticatedContext(name, { email: `${name}@gmail.com`, email_verified: true }).firestore();
+	await env.withSecurityRulesDisabled(async (context) => {
+		for (const name of ['ada', 'bo']) await setDoc(doc(context.firestore(), 'photoAdmins', `${name}@gmail.com`), { email: `${name}@gmail.com`, addedAt: new Date() });
+	});
+	const photo = (db) => doc(db, 'photos', 'p1');
+	const at = { updatedAt: serverTimestamp() };
+	await assertFails(updateDoc(photo(admin('ada')), { status: 'rejected', ...at }));
+	await assertFails(updateDoc(photo(admin('ada')), { status: 'rejected', rejectedBy: 'bo@gmail.com', rejectedAt: serverTimestamp(), restoreVotes: [], ...at }));
+	await assertSucceeds(updateDoc(photo(admin('ada')), { status: 'rejected', rejectedBy: 'ada@gmail.com', rejectedAt: serverTimestamp(), restoreVotes: [], ...at }));
+	// One admin alone can't bring it back, even after voting.
+	await assertFails(updateDoc(photo(admin('bo')), { status: 'approved', ...at }));
+	await assertFails(updateDoc(photo(admin('bo')), { status: 'approved', restoreVotes: ['bo@gmail.com'], ...at }));
+	await assertFails(updateDoc(photo(admin('bo')), { restoreVotes: ['ada@gmail.com'], ...at }));
+	await assertSucceeds(updateDoc(photo(admin('bo')), { restoreVotes: ['bo@gmail.com'], ...at }));
+	await assertFails(updateDoc(photo(admin('bo')), { status: 'approved', restoreVotes: ['bo@gmail.com', 'bo@gmail.com'], ...at }));
+	await assertFails(updateDoc(photo(admin('ada')), { restoreVotes: [], ...at }));
+	await assertSucceeds(updateDoc(photo(admin('bo')), { restoreVotes: [], ...at }));
+	await assertSucceeds(updateDoc(photo(admin('bo')), { restoreVotes: ['bo@gmail.com'], ...at }));
+	// The admin who rejected it can be the second one.
+	await assertSucceeds(updateDoc(photo(admin('ada')), { status: 'approved', restoreVotes: ['bo@gmail.com', 'ada@gmail.com'], ...at }));
+});

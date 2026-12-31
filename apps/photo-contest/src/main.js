@@ -252,9 +252,9 @@ function photoItem(photo, details, actions) {
 	return item;
 }
 
-async function setStatus(photo, status, user, id) {
+async function setStatus(photo, status, user, id, fields = {}) {
 	try {
-		await updateDoc(doc(db, 'photos', photo.id), { status, updatedAt: serverTimestamp() });
+		await updateDoc(doc(db, 'photos', photo.id), { ...fields, ...(status ? { status } : {}), updatedAt: serverTimestamp() });
 		if (status === 'withdrawn') {
 			await Promise.allSettled(['original', 'display.jpg'].map((name) => deleteObject(ref(storage, `${photoFolder(photo)}/${name}`))));
 		}
@@ -311,17 +311,39 @@ async function openOriginal(photo) {
 	}
 }
 
+// A rejected photo comes back only when two different admins agree: one votes to restore, another approves.
+function rejectedActions(photo, user, id, details) {
+	const me = user.email.toLowerCase();
+	const votes = photo.restoreVotes ?? [];
+	details.push(element('p', 'muted small', photo.rejectedBy ? `Rejected by ${photo.rejectedBy}` : 'Rejected'));
+	if (votes.length === 0) {
+		return [actionButton('Vote to restore', 'button-secondary', () => setStatus(photo, null, user, id, { restoreVotes: [me] }))];
+	}
+	if (votes.includes(me)) {
+		details.push(element('p', 'muted small', 'You voted to restore it; another admin needs to approve it.'));
+		return [actionButton('Cancel my vote', 'button-ghost', () => setStatus(photo, null, user, id, { restoreVotes: [] }))];
+	}
+	details.push(element('p', 'muted small', `${votes.join(', ')} voted to restore it.`));
+	return [actionButton('Approve', 'button-primary', () => setStatus(photo, 'approved', user, id, { restoreVotes: [...votes, me] }))];
+}
+
 function reviewItem(photo, user, id) {
-	const actions = [];
-	if (photo.status !== 'approved') actions.push(actionButton('Approve', 'button-primary', () => setStatus(photo, 'approved', user, id)));
-	if (photo.status !== 'hidden') actions.push(actionButton('Hide', 'button-secondary', () => setStatus(photo, 'hidden', user, id)));
-	actions.push(actionButton('Reject', 'button-ghost button-danger', async () => {
-		if (window.confirm(`Reject “${photo.title}”? The uploader will see it as not accepted.`)) {
-			await setStatus(photo, 'rejected', user, id);
-		}
-	}));
-	actions.push(actionButton('Original', 'button-ghost', () => openOriginal(photo)));
 	const details = [element('p', 'muted small', `${photo.name} · ${photo.month} · ${RETENTION[photo.retention] ?? ''}`)];
+	const actions = [];
+	if (photo.status === 'rejected') {
+		actions.push(...rejectedActions(photo, user, id, details));
+	} else {
+		if (photo.status !== 'approved') actions.push(actionButton('Approve', 'button-primary', () => setStatus(photo, 'approved', user, id)));
+		if (photo.status !== 'hidden') actions.push(actionButton('Hide', 'button-secondary', () => setStatus(photo, 'hidden', user, id)));
+		actions.push(actionButton('Reject', 'button-ghost button-danger', async () => {
+			if (window.confirm(`Reject “${photo.title}”? Bringing it back will need two admins to agree.`)) {
+				await setStatus(photo, 'rejected', user, id, {
+					rejectedBy: user.email.toLowerCase(), rejectedAt: serverTimestamp(), restoreVotes: [],
+				});
+			}
+		}));
+	}
+	actions.push(actionButton('Original', 'button-ghost', () => openOriginal(photo)));
 	return photoItem(photo, details, actions);
 }
 
@@ -350,10 +372,11 @@ async function loadPhotos(user, id) {
 		if (!admin) return;
 		if (isOwner(user)) await loadAdmins(() => id === session);
 		if (id !== session) return;
-		const queue = await getDocs(query(collection(db, 'photos'), where('status', 'in', ['pending', 'hidden', 'approved'])));
+		const queue = await getDocs(query(collection(db, 'photos'), where('status', 'in', ['pending', 'hidden', 'approved', 'rejected'])));
 		if (id !== session) return;
-		const order = { pending: 0, hidden: 1, approved: 2 };
+		const order = { pending: 0, hidden: 1, approved: 2, rejected: 3 };
 		const toReview = newestFirst(queue.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })))
+			.filter((photo) => !photo.removedAt)
 			.sort((a, b) => order[a.status] - order[b.status]);
 		reviewList.replaceChildren(...toReview.map((photo) => reviewItem(photo, user, id)));
 		reviewEmpty.hidden = toReview.length > 0;

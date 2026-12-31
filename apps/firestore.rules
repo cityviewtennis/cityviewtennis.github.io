@@ -14,7 +14,15 @@ service cloud.firestore {
 
     function isAdmin() {
       return isOwner()
-        || (signedIn() && exists(/databases/$(database)/documents/photoAdmins/$(request.auth.token.email.lower())));
+        || (signedIn() && exists(/databases/$(database)/documents/photoAdmins/$(myEmail())));
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function restoreVotes(data) {
+      return data.get('restoreVotes', []);
     }
 
     function monthOf(time) {
@@ -67,9 +75,25 @@ service cloud.firestore {
           || (changes(['retention', 'updatedAt']) && request.resource.data.retention in ['contest', 'season', 'winner', 'archive']
             && resource.data.status in ['pending', 'approved', 'hidden'])
         )
-        || (isAdmin() && changes(['status', 'updatedAt'])
-          && request.resource.data.status in ['approved', 'hidden', 'rejected']
-          && resource.data.status in ['pending', 'approved', 'hidden']);
+        || (isAdmin() && resource.data.status in ['pending', 'approved', 'hidden'] && (
+          (changes(['status', 'updatedAt']) && request.resource.data.status in ['approved', 'hidden'])
+          || (changes(['status', 'updatedAt', 'rejectedBy', 'rejectedAt', 'restoreVotes'])
+            && request.resource.data.status == 'rejected'
+            && request.resource.data.rejectedBy == myEmail()
+            && request.resource.data.rejectedAt == request.time
+            && request.resource.data.restoreVotes == [])
+        ))
+        // Overturning a rejection takes two different admins: one votes to restore, another approves.
+        // The admin who rejected it may be either one.
+        || (isAdmin() && resource.data.status == 'rejected' && resource.data.get('removedAt', null) == null && (
+          (changes(['restoreVotes', 'updatedAt']) && (
+            (restoreVotes(resource.data).size() == 0 && request.resource.data.restoreVotes == [myEmail()])
+            || (restoreVotes(resource.data) == [myEmail()] && request.resource.data.restoreVotes == [])
+          ))
+          || (changes(['status', 'restoreVotes', 'updatedAt']) && request.resource.data.status == 'approved'
+            && restoreVotes(resource.data).size() > 0 && !(myEmail() in restoreVotes(resource.data))
+            && request.resource.data.restoreVotes == restoreVotes(resource.data).concat([myEmail()]))
+        ));
     }
 
     // Rating closes at the start of the 6th of the month after the contest month, Toronto standard time.

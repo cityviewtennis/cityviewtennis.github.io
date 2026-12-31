@@ -61,7 +61,7 @@ function photoSeasonEnd_(month) {
 function photoRemovalDate_(photo, winners) {
 	if (photo.removedAt) return null;
 	if (photo.status === 'withdrawn') return new Date(photo.updatedAt);
-	if (photo.status === 'rejected') return new Date(new Date(photo.updatedAt).getTime() + PHOTO_KEEP_REJECTED_DAYS * DAY_MS);
+	if (photo.status === 'rejected') return new Date(new Date(photo.rejectedAt || photo.updatedAt).getTime() + PHOTO_KEEP_REJECTED_DAYS * DAY_MS);
 	if (!['pending', 'approved', 'hidden'].includes(photo.status) || !/^\d{4}-\d{2}$/.test(photo.month || '')) return null;
 	const contestEnd = new Date(photoRatingDeadline_(photo.month).getTime() + PHOTO_KEEP_AFTER_CLOSE_DAYS * DAY_MS);
 	switch (photo.retention) {
@@ -142,6 +142,7 @@ function photoFromDocument_(document) {
 		status: value('status'),
 		updatedAt: value('updatedAt') || document.updateTime,
 		removedAt: value('removedAt'),
+		rejectedAt: value('rejectedAt'),
 	};
 }
 
