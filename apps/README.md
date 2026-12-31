@@ -187,10 +187,10 @@ notification could not be sent.
 ## Photo Contest (pilot in progress)
 
 `/photo-contest/` is the Stage 1 pilot: members upload photos, see their own
-photos, change the retention choice or withdraw them, and the owner reviews
+photos, change the retention choice or withdraw them, and photo admins review
 them. Every signed-in user sees an **Approved photos** grid, rates other
-members' photos, and sees the published **Winners**. The owner sees the
-**Standings** and publishes each month's winners.
+members' photos, and sees the published **Winners**. Photo admins see the
+**Standings** and publish each month's winners.
 
 Unlike the other apps, photos don't go through Apps Script. The page talks to
 Firebase directly (project `cvtc-apps`, both in `us-east1`), and the security
@@ -199,26 +199,28 @@ rules in `firestore.rules` and `storage.rules` enforce access:
 - Firestore `photos/{id}`: `uid`, `name`, `title`, `month` (Toronto `YYYY-MM`),
   `retention` (`contest`, `season`, `winner`, `archive`), `status`
   (`pending`, then `approved`, `hidden` or `rejected`; uploaders may set
-  `withdrawn`), `createdAt`, `updatedAt`. Uploaders and the owner can read a
+  `withdrawn`), `createdAt`, `updatedAt`. Uploaders and photo admins can read a
   record; any verified signed-in user can read approved ones.
 - Firestore `uploadCounts/{uid}_{month}`: each new photo must take the next
   slot in the same batch, which caps uploads at 30 per Toronto month.
-- Storage `photos/{uid}/{id}/original` (private to the uploader and the owner)
+- Storage `photos/{uid}/{id}/original` (private to the uploader and photo admins)
   and `display.jpg`, a copy redrawn in the browser at up to 2048 px, which
   drops EXIF data such as the location. Signed-in users can read the display
   copy once the photo is approved. Files are uploaded before the record and
   can't be replaced once it exists.
-- Only the owner (`cityviewtennis@gmail.com`, hard-coded in both rules files)
-  moderates during the pilot. The second-admin rejection in the draft rules
-  comes later.
+- Photo admins are the owner (`cityviewtennis@gmail.com`, hard-coded in both
+  rules files) plus the emails in Firestore `photoAdmins/{email}` (lower-case
+  email as the ID). Only the owner adds or removes them, on the page's
+  **Photo admins** card. The second-admin rejection in the draft rules comes
+  later.
 - Firestore `ratings/{uid}_{photoId}`: `stars` (1 to 5) and an optional
-  `comment`, private to the reviewer and the owner. Each save must also update
+  `comment`, private to the reviewer and photo admins. Each save must also update
   `ratingCounts/{uid}_{month}` in the same batch, which caps a reviewer at 5
   photos per contest month, at most 2 without a comment. Reviewers can't rate
   their own photos and can change a rating until the deadline: 00:00 on the
   6th of the next month (Toronto, EST).
 - Firestore `results/{month}`: the top 6 by average stars (ties broken by more
-  ratings, then by the owner's "Move up"). Only the owner publishes, after the
+  ratings, then by an admin's "Move up"). Only photo admins publish, after the
   deadline; publishing again replaces it. Any verified user can read results.
 - Retention choices are recorded but not yet enforced; withdrawing deletes
   both files.

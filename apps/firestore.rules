@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Photo Contest pilot. Only the owner moderates; uploads are capped at 30 per Toronto month.
+// Photo Contest pilot. The owner and the photo admins the owner names moderate and publish winners;
+// uploads are capped at 30 per Toronto month.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -9,6 +10,11 @@ service cloud.firestore {
 
     function isOwner() {
       return signedIn() && request.auth.token.email == 'cityviewtennis@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwner()
+        || (signedIn() && exists(/databases/$(database)/documents/photoAdmins/$(request.auth.token.email.lower())));
     }
 
     function monthOf(time) {
@@ -49,7 +55,7 @@ service cloud.firestore {
     }
 
     match /photos/{photoId} {
-      allow read: if isOwner()
+      allow read: if isAdmin()
         || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.status == 'approved'));
 
       allow create: if signedIn() && validNewPhoto(request.resource.data)
@@ -61,7 +67,7 @@ service cloud.firestore {
           || (changes(['retention', 'updatedAt']) && request.resource.data.retention in ['contest', 'season', 'winner', 'archive']
             && resource.data.status in ['pending', 'approved', 'hidden'])
         )
-        || (isOwner() && changes(['status', 'updatedAt'])
+        || (isAdmin() && changes(['status', 'updatedAt'])
           && request.resource.data.status in ['approved', 'hidden', 'rejected']
           && resource.data.status in ['pending', 'approved', 'hidden']);
     }
@@ -96,7 +102,7 @@ service cloud.firestore {
 
     // ratingCounts tracks how many photos a reviewer rated in a month and how many ratings have no comment.
     match /ratings/{ratingId} {
-      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
 
       allow create: if signedIn() && validRating(request.resource.data)
         && ratingId == request.auth.uid + '_' + request.resource.data.photoId
@@ -122,7 +128,7 @@ service cloud.firestore {
     }
 
     match /ratingCounts/{counterId} {
-      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
 
       allow create: if signedIn() && counterId == request.auth.uid + '_' + request.resource.data.month
         && request.resource.data.keys().hasOnly(['uid', 'month', 'count', 'blank', 'last'])
@@ -138,10 +144,10 @@ service cloud.firestore {
         && countsRatingWrite(request.resource.data);
     }
 
-    // The owner publishes each month's winners after rating closes.
+    // Photo admins publish each month's winners after rating closes.
     match /results/{month} {
       allow read: if signedIn();
-      allow create, update: if isOwner() && request.time >= ratingDeadline(month)
+      allow create, update: if isAdmin() && request.time >= ratingDeadline(month)
         && request.resource.data.keys().hasOnly(['month', 'winners', 'publishedAt'])
         && request.resource.data.month == month
         && request.resource.data.winners is list && request.resource.data.winners.size() <= 6
@@ -149,8 +155,20 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // Only the owner names photo admins; each document ID is the admin's lower-case email.
+    match /photoAdmins/{email} {
+      allow get: if isOwner() || (signedIn() && email == request.auth.token.email.lower());
+      allow list, delete: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['email', 'addedAt'])
+        && request.resource.data.email == email
+        && email == email.lower() && email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && email != 'cityviewtennis@gmail.com'
+        && request.resource.data.addedAt == request.time;
+    }
+
     match /uploadCounts/{counterId} {
-      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
 
       allow create: if signedIn() && isTorontoMonth(request.resource.data.month)
         && counterId == request.auth.uid + '_' + request.resource.data.month

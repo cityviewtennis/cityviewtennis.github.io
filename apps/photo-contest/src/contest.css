@@ -104,3 +104,18 @@
 .contest-score { font-weight: 700; color: var(--green); }
 
 .contest-tied { color: var(--red); font-weight: 700; }
+
+.contest-admins {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.contest-admin {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.25rem 0;
+	overflow-wrap: anywhere;
+}

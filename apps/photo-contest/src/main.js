@@ -10,12 +10,12 @@ import {
 	DISPLAY_SIZE, MAX_ORIGINAL_BYTES, RETENTION, STATUS, contestMonth, fitWithin, newestFirst, uploadsLeft,
 } from './contest.js';
 import { db, storage } from './data.js';
+import { isOwner, isPhotoAdmin, loadAdmins, resetAdmins } from './admins.js';
 import { forgetDisplayUrls, originalUrl, photoFolder, photoImage } from './display.js';
 import { loadGallery, resetGallery } from './gallery.js';
 import '../../shared/styles.css';
 import './contest.css';
 
-const OWNER_EMAIL = 'cityviewtennis@gmail.com';
 
 const membershipStatus = document.querySelector('#membership-status');
 const uploadButton = document.querySelector('#upload-button');
@@ -51,7 +51,6 @@ for (const [value, label] of Object.entries(RETENTION)) {
 }
 retentionSelect.value = 'season';
 
-const isOwner = (user) => user?.emailVerified === true && user.email?.toLowerCase() === OWNER_EMAIL;
 
 function showError(node, error, text) {
 	console.error(text, error);
@@ -68,6 +67,7 @@ function resetView() {
 	myCard.hidden = true;
 	reviewCard.hidden = true;
 	resetGallery();
+	resetAdmins();
 	forgetDisplayUrls();
 	setMessage(uploadMessage, '');
 	setMessage(message, '');
@@ -336,14 +336,19 @@ async function loadPhotos(user, id) {
 		myEmpty.hidden = photos.length > 0;
 		myCard.hidden = false;
 
-		const approved = await getDocs(query(collection(db, 'photos'), where('status', '==', 'approved')));
+		const [approved, admin] = await Promise.all([
+			getDocs(query(collection(db, 'photos'), where('status', '==', 'approved'))),
+			isPhotoAdmin(user),
+		]);
 		if (id !== session) return;
 		await loadGallery(user, approved.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })), {
-			isOwner: isOwner(user), isCurrent: () => id === session,
+			isAdmin: admin, isCurrent: () => id === session,
 		});
 		if (id !== session) return;
 
-		if (!isOwner(user)) return;
+		if (!admin) return;
+		if (isOwner(user)) await loadAdmins(() => id === session);
+		if (id !== session) return;
 		const queue = await getDocs(query(collection(db, 'photos'), where('status', 'in', ['pending', 'hidden', 'approved'])));
 		if (id !== session) return;
 		const order = { pending: 0, hidden: 1, approved: 2 };

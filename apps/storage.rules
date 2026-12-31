@@ -12,6 +12,11 @@ service firebase.storage {
       return signedIn() && request.auth.token.email == 'cityviewtennis@gmail.com';
     }
 
+    function isAdmin() {
+      return isOwner()
+        || (signedIn() && firestore.exists(/databases/(default)/documents/photoAdmins/$(request.auth.token.email.lower())));
+    }
+
     function photoPath(photoId) {
       return /databases/(default)/documents/photos/$(photoId);
     }
@@ -27,7 +32,7 @@ service firebase.storage {
     }
 
     match /photos/{uid}/{photoId}/{file} {
-      allow read: if isOwner()
+      allow read: if isAdmin()
         || (signedIn() && request.auth.uid == uid)
         || (signedIn() && file == 'display.jpg'
           && firestore.get(photoPath(photoId)).data.uid == uid

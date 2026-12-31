@@ -117,7 +117,7 @@
 				</section>
 				<section id="standings-card" class="card" hidden>
 					<h2>Standings</h2>
-					<p class="muted small">Only you can see this. Individual ratings stay private; winners show averages only.</p>
+					<p class="muted small">Only photo admins can see this. Individual ratings stay private; winners show averages only.</p>
 					<div class="field">
 						<label for="standings-month">Contest month</label>
 						<select id="standings-month"></select>
@@ -129,9 +129,23 @@
 				</section>
 				<section id="review-card" class="card" hidden>
 					<h2>Review photos</h2>
-					<p class="muted small">Only you can see this. Approved photos become visible to signed-in users.</p>
+					<p class="muted small">Only photo admins can see this. Approved photos become visible to signed-in users.</p>
 					<p id="review-empty" class="muted" hidden>Nothing to review.</p>
 					<ul id="review-list" class="contest-list"></ul>
+				</section>
+				<section id="admins-card" class="card" hidden>
+					<h2>Photo admins</h2>
+					<p class="muted small">Only you can see this. Photo admins review photos, see the standings and publish winners. They sign in with the email listed here.</p>
+					<p id="admins-empty" class="muted" hidden>No photo admins yet; only you.</p>
+					<ul id="admins-list" class="contest-admins"></ul>
+					<form id="admins-form" class="stack" novalidate>
+						<div class="field">
+							<label for="admins-email">Add a photo admin</label>
+							<input id="admins-email" type="email" autocomplete="off" placeholder="name@example.com">
+						</div>
+						<button type="submit" class="button button-primary">Add admin</button>
+					</form>
+					<p id="admins-message" class="message" role="status" aria-live="polite"></p>
 				</section>
 			</div>
 

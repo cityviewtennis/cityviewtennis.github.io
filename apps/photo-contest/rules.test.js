@@ -4,7 +4,7 @@ import {
 	assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-	doc, getDoc, getDocs, collection, query, where, serverTimestamp, setDoc, updateDoc, writeBatch,
+	deleteDoc, doc, getDoc, getDocs, collection, query, where, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { contestMonth } from './src/contest.js';
@@ -189,4 +189,28 @@ test('rating and publishing follow the deadline; only the owner publishes result
 	await assertSucceeds(setDoc(doc(owner().firestore(), 'results', '2020-01'), result));
 	await assertFails(setDoc(doc(owner().firestore(), 'results', month), { ...result, month }));
 	await assertSucceeds(getDoc(doc(member('sam').firestore(), 'results', '2020-01')));
+});
+
+test('only the owner names photo admins, who then moderate, read ratings and see originals', async () => {
+	const admin = { email: 'ada@gmail.com', addedAt: serverTimestamp() };
+	await seedPhoto('p1', 'pat', 'pending');
+	await env.withSecurityRulesDisabled((context) => uploadBytes(ref(context.storage(), 'photos/pat/p1/original'), jpeg, { contentType: 'image/jpeg' }));
+	const ada = env.authenticatedContext('ada', { email: 'Ada@gmail.com', email_verified: true });
+	const at = { updatedAt: serverTimestamp() };
+	await assertFails(updateDoc(doc(ada.firestore(), 'photos', 'p1'), { status: 'approved', ...at }));
+	await assertFails(setDoc(doc(ada.firestore(), 'photoAdmins', 'ada@gmail.com'), admin));
+	await assertFails(setDoc(doc(owner().firestore(), 'photoAdmins', 'Ada@gmail.com'), { ...admin, email: 'Ada@gmail.com' }));
+	await assertFails(setDoc(doc(owner().firestore(), 'photoAdmins', 'cityviewtennis@gmail.com'), { ...admin, email: 'cityviewtennis@gmail.com' }));
+	await assertSucceeds(setDoc(doc(owner().firestore(), 'photoAdmins', 'ada@gmail.com'), admin));
+	await assertSucceeds(getDoc(doc(ada.firestore(), 'photoAdmins', 'ada@gmail.com')));
+	await assertFails(getDocs(collection(ada.firestore(), 'photoAdmins')));
+	await assertSucceeds(getBytes(ref(ada.storage(), 'photos/pat/p1/original')));
+	await assertSucceeds(updateDoc(doc(ada.firestore(), 'photos', 'p1'), { status: 'approved', ...at }));
+	await assertSucceeds(getDocs(query(collection(ada.firestore(), 'ratings'), where('month', '==', month))));
+	await assertSucceeds(setDoc(doc(ada.firestore(), 'results', '2020-01'), { month: '2020-01', winners: [], publishedAt: serverTimestamp() }));
+	await assertFails(deleteDoc(doc(ada.firestore(), 'results', '2020-01')));
+	await assertSucceeds(deleteDoc(doc(owner().firestore(), 'results', '2020-01')));
+	await assertFails(deleteDoc(doc(ada.firestore(), 'photoAdmins', 'ada@gmail.com')));
+	await assertSucceeds(deleteDoc(doc(owner().firestore(), 'photoAdmins', 'ada@gmail.com')));
+	await assertFails(updateDoc(doc(ada.firestore(), 'photos', 'p1'), { status: 'hidden', ...at }));
 });

@@ -233,12 +233,37 @@ function renderStandings() {
 	}));
 	const published = state.results.find((result) => result.month === month);
 	const open = isRatingOpen(month);
-	standingsNote.textContent = (open
-		? `Rating is open through ${lastRatingDay(month)}; you can publish after that.`
-		: `Rating closed. The top ${WINNERS_PER_MONTH} in this order become the winners. Use “Move up” to break ties.`)
-		+ (published ? ' Already published; publishing again replaces it.' : '')
-		+ (order.length ? '' : ' No ratings yet.');
-	publishButton.hidden = open || order.length === 0;
+	const changed = published && !sameWinners(published.winners, order);
+	let note;
+	if (open) note = `Rating is open through ${lastRatingDay(month)}; you can publish after that.`;
+	else if (!order.length) note = 'No ratings for this month.';
+	else if (!published) note = `Rating closed. The top ${WINNERS_PER_MONTH} in this order become the winners. Use “Move up” to break ties.`;
+	else if (changed) note = `Published ${publishedOn(published)}. You changed the order; publishing again replaces the winners.`;
+	else note = `Published ${publishedOn(published)}. Use “Move up” on a tie to change the order.`;
+	standingsNote.textContent = note;
+	publishButton.textContent = published ? 'Publish again' : 'Publish winners';
+	publishButton.hidden = open || order.length === 0 || (published && !changed);
+}
+
+function sameWinners(winners, order) {
+	const top = order.slice(0, WINNERS_PER_MONTH);
+	return winners.length === top.length && winners.every((winner, index) => winner.photoId === top[index].id);
+}
+
+function publishedOn(result) {
+	const date = result.publishedAt?.toDate?.() ?? result.publishedAt;
+	return date instanceof Date ? `on ${formatDate(date.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }))}` : 'already';
+}
+
+// After the deadline ratings can't change, so the published order only differs by tie-breaks; keep it.
+function publishedOrder(month, ranked) {
+	const published = state.results.find((result) => result.month === month);
+	if (!published) return ranked;
+	const rank = new Map(published.winners.map((winner) => [winner.photoId, winner.rank]));
+	const position = (photo) => rank.get(photo.id) ?? Infinity;
+	return ranked.map((photo, index) => ({ photo, index }))
+		.sort((a, b) => position(a.photo) - position(b.photo) || a.index - b.index)
+		.map(({ photo }) => photo);
 }
 
 async function loadStandings() {
@@ -250,7 +275,7 @@ async function loadStandings() {
 		const ratings = await getDocs(query(collection(db, 'ratings'), where('month', '==', month)));
 		if (state !== id || standingsMonth.value !== month) return;
 		const photos = state.photos.filter((photo) => photo.month === month);
-		state.standing = rankPhotos(photos, ratings.docs.map((snapshot) => snapshot.data()));
+		state.standing = publishedOrder(month, rankPhotos(photos, ratings.docs.map((snapshot) => snapshot.data())));
 		renderStandings();
 	} catch (error) {
 		console.error('Could not load the standings', error);
@@ -270,7 +295,7 @@ publishButton.addEventListener('click', async () => {
 	publishButton.disabled = true;
 	try {
 		await setDoc(doc(db, 'results', month), { month, winners, publishedAt: serverTimestamp() });
-		state.results = [{ month, winners }, ...state.results.filter((result) => result.month !== month)]
+		state.results = [{ month, winners, publishedAt: new Date() }, ...state.results.filter((result) => result.month !== month)]
 			.sort((a, b) => b.month.localeCompare(a.month));
 		renderResults(state.results);
 		renderStandings();
@@ -283,8 +308,8 @@ publishButton.addEventListener('click', async () => {
 	}
 });
 
-// Approved photos with the reviewer's own ratings; the owner also gets the standings.
-export async function loadGallery(user, approved, { isOwner, isCurrent }) {
+// Approved photos with the reviewer's own ratings; photo admins also get the standings.
+export async function loadGallery(user, approved, { isAdmin, isCurrent }) {
 	const [mine, counts, results] = await Promise.all([
 		getDocs(query(collection(db, 'ratings'), where('uid', '==', user.uid))),
 		getDocs(query(collection(db, 'ratingCounts'), where('uid', '==', user.uid))),
@@ -301,7 +326,7 @@ export async function loadGallery(user, approved, { isOwner, isCurrent }) {
 	};
 	renderGallery();
 	renderResults(state.results);
-	if (!isOwner) return;
+	if (!isAdmin) return;
 	const months = [...new Set(state.photos.map((photo) => photo.month))].sort().reverse();
 	standingsMonth.replaceChildren(...months.map((month) => {
 		const option = element('option', '', monthLabel(month));
