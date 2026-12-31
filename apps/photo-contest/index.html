@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<meta name="robots" content="noindex">
+		<title>Photo Contest · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<a href="/" class="app-home" title="Back to the Operations Hub">
+				<img src="/logo-96.png" alt="City View Tennis Club Operations Hub" class="app-logo" width="48" height="48">
+			</a>
+			<div>
+				<h1>Photo Contest</h1>
+				<p class="app-subtitle">City View Tennis Club</p>
+			</div>
+		</header>
+		<nav class="app-nav" aria-label="Club links">
+			<a href="/">&larr; Operations Hub</a>
+			<a href="https://www.cityviewtennis.ca" target="_blank" rel="noopener">Club website</a>
+		</nav>
+
+		<main class="app-main app-main-wide">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">Sign in to take part in the club photo contest.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Shown with your photos.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+				<section id="upload-card" class="card">
+					<h2>Your photos</h2>
+					<p id="membership-status" class="muted" role="status" aria-live="polite">Checking whether you can upload…</p>
+					<button id="upload-button" type="button" class="button button-primary button-block" hidden>Upload a photo</button>
+					<div id="not-member" hidden>
+						<p>Uploads are for members of the City View Members mailing list, and <strong id="not-member-email"></strong> isn’t on it.</p>
+						<p>If you’re a club member, ask the club to add this email to the mailing list (<span id="group-email"></span>), or sign out and sign in with the email that’s already on it, such as the main member’s email for a family membership.</p>
+						<p class="muted small">After the email is added, reload this page; it can take up to 10 minutes to show.</p>
+					</div>
+				</section>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

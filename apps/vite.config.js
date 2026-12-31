@@ -16,6 +16,7 @@ export default defineConfig({
 				tasks: resolve(root, 'tasks/index.html'),
 				board: resolve(root, 'board/index.html'),
 				ask: resolve(root, 'ask/index.html'),
+				photoContest: resolve(root, 'photo-contest/index.html'),
 			},
 		},
 	},

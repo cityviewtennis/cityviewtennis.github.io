@@ -15,7 +15,7 @@ const DEFAULT_OWNER_EMAIL = 'cityviewtennis@gmail.com';
 function actions_() {
 	return {
 		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(), ...dashboardActions_(),
-		...boardActions_(),
+		...boardActions_(), ...photoContestActions_(),
 	};
 }
 

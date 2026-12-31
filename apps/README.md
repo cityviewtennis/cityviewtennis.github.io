@@ -184,6 +184,29 @@ reporters aren't emailed). Emails are sent from the script owner's account with
 (it sends nothing). If an email fails, the change is kept and the app says the
 notification could not be sent.
 
+## Photo Contest (pilot in progress)
+
+`/photo-contest/` currently has sign-in and the upload-access check; the upload
+button is a placeholder until the pilot adds uploads.
+
+Uploads will be limited to members of the `cityviewmembers@googlegroups.com`
+Google Group, whatever their email subscription setting. `isPhotoMember_` in
+`PhotoContest.gs` checks the signed-in user's verified email with `GroupsApp`
+`hasUser` and caches the answer per account (6 hours for members, 10 minutes
+for others), because Groups reads are rate-limited. Avoid listing the whole
+group with `getUsers`. The script owner must be in the group; run
+`testMembersGroup` once in the editor to grant the Groups permission.
+
+The Photo Contest page shows the upload button only after a lazy
+`checkPhotoMember` call, made after the page loads, returns `member: true`.
+Upload actions skip the membership check: photos stay hidden until approved,
+so this check is a convenience, not a security gate. When `member` is false,
+the page explains that uploads need the email in the City View Members group
+and asks club members to have that email added to the mailing list (or to sign
+in with the email already on it, such as the main family member's). A "no" is
+cached for 10 minutes, so a newly added email shows after a reload within that
+time.
+
 ## Task Tracker
 
 `/tasks/` is being built in steps. Step 1 is the **Team** screen:
