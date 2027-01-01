@@ -68,11 +68,7 @@
 					<h2>Upload</h2>
 					<p id="membership-status" class="muted" role="status" aria-live="polite">Checking whether you can upload…</p>
 					<button id="upload-button" type="button" class="button button-primary button-block" hidden>Upload a photo</button>
-					<div id="not-member" hidden>
-						<p>Uploads are for members of the City View Members mailing list, and <strong id="not-member-email"></strong> isn’t on it.</p>
-						<p>If you’re a club member, ask the club to add this email to the mailing list (<span id="group-email"></span>), or sign out and sign in with the email that’s already on it, such as the main member’s email for a family membership.</p>
-						<p class="muted small">After the email is added, reload this page; it can take up to 10 minutes to show.</p>
-					</div>
+					<div id="not-member" hidden></div>
 					<form id="upload-form" class="stack" novalidate hidden>
 						<p id="uploads-left" class="muted small"></p>
 						<div class="field">
@@ -101,7 +97,7 @@
 						</div>
 						<label class="check-item">
 							<input id="photo-rights" type="checkbox" required>
-							<span>I took this photo, it follows the contest rules, and everyone recognizable in it is OK with it being shared with club members.</span>
+							<span>I took this photo, it follows the <a href="#rules">contest rules</a>, and everyone recognizable in it is OK with it being shared with club members.</span>
 						</label>
 						<div class="time-row">
 							<button id="photo-submit" type="submit" class="button button-primary">Submit for approval</button>
@@ -160,6 +156,37 @@
 			</div>
 
 			<p id="message" class="message" role="status" aria-live="polite"></p>
+			<section id="rules" class="card contest-rules">
+				<h2>Rules</h2>
+				<p class="muted small">These rules are drafts and will be finalized before the first contest.</p>
+				<details class="contest-rules-part">
+					<summary>Contest rules</summary>
+					<ol>
+						<li><strong>Who can participate:</strong> anyone signed in to the Club Hub with a verified email can browse and rate approved contest photos. Uploads are open to members of the City View Members Google Group, whatever their email subscription setting. If you're a club member but your sign-in email isn't in the group, ask to have it added to the mailing list, or sign in with the email that's already on it.</li>
+						<li><strong>Entries:</strong> up to 30 photos per eligible uploader per calendar month, taken by you at or around City View Tennis Club during the contest season.</li>
+						<li><strong>Editing:</strong> normal adjustments (crop, light, colour) are fine. No composites or AI-generated images.</li>
+						<li><strong>Details:</strong> give each photo a short title (up to 80 characters), choose how long the club may keep it, and confirm that you took it, that it follows these rules, and that everyone recognizable in it is OK with it being shared with club members. The site posts it under your display name.</li>
+						<li><strong>Dates:</strong> the upload date determines the contest month, even if approval comes later. Rate approved photos until noon on the 6th of the following month, Toronto time. For example, rating for December photos closes at noon on January 6.</li>
+						<li><strong>Ratings:</strong> give 1 to 5 stars to up to five different photos per contest month. You can&rsquo;t rate your own photos. You can edit each rating until the deadline; only your latest rating counts. Up to two ratings per month may be left without a comment; the rest need a short, constructive comment.</li>
+						<li><strong>Review privacy:</strong> individual ratings, comments and reviewer identities are private; only the reviewer and the photo admins can see them. The club may share aggregate scores and selected moderated comments after voting closes, without naming reviewers unless they agree.</li>
+						<li><strong>Winners:</strong> up to six rated photos per month, ranked by average stars, then by number of ratings. The photo admins break any remaining ties and publish the winners after rating closes; everyone signed in can then see them with their average stars and number of ratings. Publishing again replaces the earlier winners. There is no five-rating minimum at launch; the club may introduce one for future contests.</li>
+						<li><strong>Your rights:</strong> you keep the copyright. By entering, you allow the club to display your photo on the Club Hub under these rules. Public use on the club website, social media, newsletters or other channels requires separate permission. Declining it does not affect your contest result.</li>
+					</ol>
+				</details>
+				<details class="contest-rules-part">
+					<summary>Moderation rules</summary>
+					<ol>
+						<li><strong>Review first:</strong> a photo admin (the club account, or a member the club appoints) must approve an entry before it appears in the contest album. Approval is separate from ranking and permission for public use.</li>
+						<li><strong>People in photos:</strong> only include people who are happy to be shown. Identifiable children under 18 need a parent&rsquo;s or guardian&rsquo;s consent, which you confirm when entering.</li>
+						<li><strong>Never allowed:</strong> photos taken in washrooms or change rooms; unsafe, offensive or inappropriate content; private details such as licence plates or personal documents; advertising; and photos taken by someone else.</li>
+						<li><strong>Removal requests:</strong> anyone pictured can ask for a photo to be removed by emailing <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>. We&rsquo;ll take it down promptly.</li>
+						<li><strong>Moderation:</strong> a photo admin can hide an entry while it is under review and restore it after reconsideration, or reject it. Overturning a rejection takes two different admins: one votes to restore the photo and another approves it; the admin who rejected it can be either one.</li>
+						<li><strong>Withdrawing:</strong> you can withdraw your own entry at any time, unless it has been rejected. Withdrawing deletes the photo.</li>
+						<li><strong>Storage and retention:</strong> originals are kept privately in Google Firebase Storage; the album shows smaller display copies. Choose to keep your photo until the contest ends, until the season ends, in the archive only if it wins, or in the archive until you withdraw it or an admin removes it. You can change your choice under &ldquo;Your photos&rdquo;. A contest ends 30 days after its rating closes, and the season ends November 30; after that the photo is deleted automatically, while its title, name and published scores stay. Rejected photos are deleted after 30 days.</li>
+						<li><strong>Member gallery:</strong> the planned broader gallery is for current club members. Monthly winners can be shown to signed-in Hub users, subject to the uploader&rsquo;s retention choice.</li>
+					</ol>
+				</details>
+			</section>
 		</main>
 		<dialog id="rate-dialog" class="contest-dialog" aria-labelledby="rate-title">
 			<form id="rate-form" class="stack" method="dialog" novalidate>

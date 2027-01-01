@@ -5,12 +5,14 @@ members, served by GitHub Pages at `https://go.cityviewtennis.ca`. Live apps:
 Work Log, Issue Tracker, Task Tracker, Board Projects (board members only) and
 the public "Ask the club" assistant (Firebase AI Logic, `apps/ask/`), all
 reached from the splash page, called the Club Hub. Photo Contest and Scorekeeper are in pilot.
-Planned, shown as "Coming soon" cards: Matchmaker, Grand Slam Guess, then
+Planned, shown as "Coming soon" chips: Matchmaker, Grand Slam Guess, then
 Tickets & Raffle.
 
 ## Layout
 - `apps/`: one Vite project (one `package.json`) that builds every page.
-  - `index.html`: splash page linking to each app; `public/`: icons and logos.
+  - `index.html`: splash page with area tabs (Play & fun, Operations, Board)
+    and a tile per app; it must not call Apps Script on load (see README "Hub
+    layout and counts"); `public/`: icons and logos.
   - `work-log/`, `issues/`, `tasks/`: one folder per app page (`index.html`, `src/`).
   - `shared/`: code used by every app (Firebase setup, sign-in and profile UI in
     `account.js`, file picker in `attachments.js`, backend requests, Toronto
@@ -18,7 +20,7 @@ Tickets & Raffle.
   - `apps-script/`: the single Apps Script backend for all apps. `Shared.gs`
     handles requests and sign-in; each app has its own `.gs` file.
   - Add a new app as `apps/<app>/index.html`, list it in `vite.config.js`, and
-    link it from the splash page.
+    add a tile for it in the right tab of the splash page.
 - Repo root: the legacy club site (`assets/`, `images/`, people pages,
   `index-old.html`, `CNAME`), published as is.
 - `.github/workflows/deploy.yml`: tests and builds `apps/`, then publishes the

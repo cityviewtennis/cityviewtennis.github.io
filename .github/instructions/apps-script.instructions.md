@@ -23,14 +23,16 @@ applyTo: "**/apps-script/**"
 - Verify the Firebase ID token on every request before reading or writing data.
 - Configuration comes from Script properties (`SPREADSHEET_ID`,
   `DRIVE_FOLDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, optional
-  `ISSUES_SPREADSHEET_ID`, `TASKS_SPREADSHEET_ID`, `OWNER_EMAIL` and
-  `ADMIN_EMAILS`), read in `loadConfig_`; never hard-code IDs or keys.
+  `ISSUES_SPREADSHEET_ID`, `TASKS_SPREADSHEET_ID`, `OWNER_EMAIL`,
+  `ADMIN_EMAILS` and `MEMBERSHIP_EMAIL`), read in `loadConfig_`; never hard-code IDs or keys.
 - Admin checks and assignee matching use `verifiedEmail_` (Firebase
   `emailVerified`), never an unverified email.
 - Write user text to the sheet through `textCell_` (or `sheetValues_` for whole
   rows) to prevent formula injection.
 - Wrap reads and writes that must be consistent in `LockService.getScriptLock()`;
   send email (`sendEmail_`) after releasing the lock.
+- Send every email through `sendEmail_` with a plain-text `body`; it adds the
+  club sender name and the branded HTML version (`emailHtml_` in `Email.gs`).
 - Record numbers come from `recordNumber_` and uploads from `saveAttachments_`
   in `Shared.gs`.
 - Work Log status values: blank (or legacy `ACTIVE`) means unpaid; `PAID`, `SPAM`

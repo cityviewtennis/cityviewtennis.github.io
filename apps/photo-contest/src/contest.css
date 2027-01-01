@@ -119,3 +119,11 @@
 	padding: 0.25rem 0;
 	overflow-wrap: anywhere;
 }
+
+.contest-rules ol {
+	display: grid;
+	gap: 0.4rem;
+	margin: 0;
+	padding-left: 1.25rem;
+	font-size: 0.92rem;
+}

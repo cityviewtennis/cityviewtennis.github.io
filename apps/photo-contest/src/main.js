@@ -6,6 +6,7 @@ import { setupAccount } from '../../shared/account.js';
 import { decodeImage, whiteCanvas } from '../../shared/attachments.js';
 import { requestBackend } from '../../shared/backend.js';
 import { element, setMessage } from '../../shared/dom.js';
+import { renderMembershipRequest } from '../../shared/membership-request.js';
 import {
 	DISPLAY_SIZE, MAX_ORIGINAL_BYTES, RETENTION, STATUS, contestMonth, fitWithin, newestFirst, uploadsLeft,
 } from './contest.js';
@@ -20,8 +21,6 @@ import './contest.css';
 const membershipStatus = document.querySelector('#membership-status');
 const uploadButton = document.querySelector('#upload-button');
 const notMember = document.querySelector('#not-member');
-const notMemberEmail = document.querySelector('#not-member-email');
-const groupEmail = document.querySelector('#group-email');
 const uploadForm = document.querySelector('#upload-form');
 const uploadsLeftText = document.querySelector('#uploads-left');
 const fileInputs = [document.querySelector('#photo-camera'), document.querySelector('#photo-file')];
@@ -91,8 +90,16 @@ async function checkMembership(user, id) {
 			uploadButton.hidden = false;
 			return;
 		}
-		notMemberEmail.textContent = user.email || 'this account';
-		groupEmail.textContent = result.groupEmail;
+		renderMembershipRequest(notMember, {
+			user,
+			app: 'photo-contest',
+			reason: 'it can’t upload photos yet. You can still browse and rate photos.',
+			onMember: () => {
+				if (id !== session) return;
+				notMember.hidden = true;
+				uploadButton.hidden = false;
+			},
+		});
 		notMember.hidden = false;
 	} catch (error) {
 		if (id !== session) return;

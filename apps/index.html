@@ -15,8 +15,6 @@
 				--green-tint: #e7f2e8;
 				--amber: #8a5a00;
 				--amber-tint: #fff3d6;
-				--blue: #1d4ed8;
-				--blue-tint: #e8effd;
 				--text: #1f2933;
 				--muted: #5f6b76;
 				--border: #d6dbe0;
@@ -24,6 +22,7 @@
 				--plum-tint: #f3e9f8;
 			}
 			*, *::before, *::after { box-sizing: border-box; }
+			[hidden] { display: none !important; }
 			body {
 				margin: 0;
 				font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -34,276 +33,242 @@
 			}
 			h1, h2, h3, p, ol, ul { margin: 0; }
 			a { color: var(--green); }
-
-			.hero {
-				display: grid;
-				justify-items: center;
-				gap: 0.6rem;
-				padding: 1.5rem 1rem 1.5rem;
-				text-align: center;
-				color: #fff;
-				background: linear-gradient(160deg, #0b5d14 0%, #12771d 100%);
+			.visually-hidden {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip: rect(0 0 0 0);
+				white-space: nowrap;
 			}
-			.logo {
-				width: min(24vw, 128px);
-				height: auto;
-				border-radius: 50%;
-				background: #fff;
-				box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
-			}
-			.club-name { font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
-			.hero h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.15; }
-			.tagline { font-size: clamp(1.1rem, 3.5vw, 1.35rem); font-weight: 600; }
-			.lead { max-width: 36rem; opacity: 0.9; }
-			.hero-text { display: grid; gap: 0.35rem; justify-items: center; }
-			@media (min-width: 760px) {
-				.hero {
-					grid-template-columns: auto 1fr;
-					justify-items: start;
-					align-items: center;
-					column-gap: 1.5rem;
-					padding: 1.25rem max(1.5rem, calc((100% - 72rem) / 2));
-					text-align: left;
-				}
-				.logo { width: 96px; }
-				.hero-text { justify-items: start; gap: 0.15rem; }
-				.hero h1 { font-size: 2rem; }
-				.tagline { font-size: 1.15rem; }
-				.lead { max-width: none; font-size: 0.95rem; }
-			}
-
-			.content { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 1.5rem 0 2.5rem; }
-
-			.flow {
-				display: grid;
-				gap: 0.5rem;
-				padding: 0;
-				list-style: none;
-				counter-reset: flow;
-			}
-			@media (min-width: 720px) { .flow { grid-template-columns: repeat(3, 1fr); } }
-			.flow li { counter-increment: flow; display: flex; min-width: 0; }
-			.flow-item {
-				flex: 1;
-				min-width: 0;
-				display: flex;
-				align-items: center;
-				gap: 0.7rem;
-				min-height: 64px;
-				padding: 0.7rem 0.9rem;
-				color: inherit;
-				background: #fff;
-				border: 1px solid var(--border);
-				border-radius: 12px;
-				font-size: 0.95rem;
-				text-decoration: none;
-			}
-			a.flow-item:hover { border-color: var(--green); background: var(--green-tint); }
-			a.flow-item:focus-visible { outline: 3px solid rgb(11 93 20 / 35%); outline-offset: 2px; }
-			.flow-item::before {
-				content: counter(flow);
-				flex: none;
-				display: grid;
-				place-items: center;
-				width: 2rem;
-				height: 2rem;
-				font-weight: 700;
-				color: #fff;
-				background: var(--green);
-				border-radius: 50%;
-			}
-			.flow-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-			.flow-go {
-				flex: none;
-				display: flex;
-				align-items: center;
-				gap: 0.15rem;
-				padding: 0.35rem 0.5rem;
-				color: var(--green);
-				background: var(--green-tint);
-				border-radius: 10px;
-				font-size: 1.4rem;
-				line-height: 1;
-			}
-			html { scroll-behavior: smooth; }
-			#task-tracker { scroll-margin-top: 1rem; }
 			.icon {
-				width: 1.75rem;
-				height: 1.75rem;
+				width: 1.5rem;
+				height: 1.5rem;
+				flex: none;
 				fill: none;
 				stroke: currentColor;
 				stroke-width: 2;
 				stroke-linecap: round;
 				stroke-linejoin: round;
 			}
-			.app-card h2 { display: flex; align-items: center; gap: 0.5rem; }
-			.app-card-soon h2 .icon { color: var(--blue); }
-			.app-card-helpers h2 .icon { color: var(--amber); }
+			.muted { color: var(--muted); font-size: 0.9rem; }
 
-			.sign-in-panel, .dashboard {
+			/* Sticky header: brand, shortcuts and the area tabs. */
+			.topbar {
+				position: sticky;
+				top: 0;
+				z-index: 10;
+				color: #fff;
+				background: linear-gradient(160deg, #0b5d14 0%, #12771d 100%);
+				box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+			}
+			.topbar-row, .tabs { width: min(100% - 1.5rem, 72rem); margin: 0 auto; }
+			.topbar-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0 0.35rem; }
+			.brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; margin-right: auto; color: inherit; text-decoration: none; }
+			.brand img { width: 40px; height: 40px; border-radius: 50%; background: #fff; }
+			.brand-text { display: grid; min-width: 0; line-height: 1.15; }
+			.club-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+			.brand h1 { font-size: 1.25rem; }
+			.shortcut {
+				position: relative;
+				flex: none;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.4rem;
+				min-width: 44px;
+				min-height: 44px;
+				padding: 0 0.6rem;
+				font: inherit;
+				font-size: 0.9rem;
+				font-weight: 600;
+				color: #fff;
+				background: rgb(255 255 255 / 14%);
+				border: 1px solid rgb(255 255 255 / 35%);
+				border-radius: 999px;
+				text-decoration: none;
+				cursor: pointer;
+			}
+			.shortcut:hover { background: rgb(255 255 255 / 24%); }
+			.shortcut:focus-visible, .tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+			@media (max-width: 479px) { .shortcut-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+
+			.tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+			.tab {
+				flex: 1 0 auto;
+				min-height: 46px;
+				padding: 0 0.9rem;
+				font: inherit;
+				font-weight: 600;
+				color: rgb(255 255 255 / 80%);
+				background: none;
+				border: 0;
+				border-bottom: 4px solid transparent;
+				cursor: pointer;
+			}
+			@media (min-width: 720px) { .tab { flex: none; padding: 0 1.25rem; } }
+			.tab:hover { color: #fff; }
+			.tab[aria-selected="true"] { color: #fff; border-bottom-color: #fff; }
+
+			.content { width: min(100% - 1.5rem, 72rem); margin: 0 auto; padding: 1rem 0 2rem; }
+			.panel { display: grid; gap: 1rem; }
+			.panel-lead { color: var(--muted); }
+
+			/* Sign-in and "what's waiting for you", inside the Operations and Board areas. */
+			.box {
 				display: grid;
-				gap: 0.9rem;
-				margin-top: 1.25rem;
-				padding: 1.2rem 1.25rem;
+				gap: 0.6rem;
+				padding: 0.9rem 1rem;
 				background: #fff;
-				border: 2px solid var(--green);
-				border-radius: 14px;
-				box-shadow: 0 4px 14px rgb(11 93 20 / 10%);
+				border: 1px solid var(--border);
+				border-left: 4px solid var(--green);
+				border-radius: 12px;
 			}
-			.sign-in-panel[hidden] { display: none; }
-			@media (min-width: 760px) {
-				.sign-in-panel { grid-template-columns: 1fr 1.4fr; align-items: center; column-gap: 2rem; }
-				.sign-in-why { grid-column: 1 / -1; }
+			.box h2 { font-size: 1.05rem; }
+			.box-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+			.box-note { font-size: 0.85rem; color: var(--muted); }
+			.box-note:empty { display: none; }
+			.check-button {
+				min-height: 40px;
+				padding: 0 1rem;
+				font: inherit;
+				font-size: 0.9rem;
+				font-weight: 600;
+				color: var(--green);
+				background: var(--green-tint);
+				border: 1px solid var(--green);
+				border-radius: 999px;
+				cursor: pointer;
 			}
-			.sign-in-head h2, .dashboard-head h2 { font-size: 1.35rem; color: var(--green); }
-			.sign-in-head p, .dashboard-head p { margin-top: 0.25rem; }
-			.providers { display: grid; gap: 0.4rem; }
-			.providers-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-			.provider-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.35rem; padding: 0; list-style: none; }
+			.check-button:disabled { opacity: 0.6; cursor: progress; }
+			.providers { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 			.provider {
 				display: flex;
 				align-items: center;
-				gap: 0.55rem;
-				padding: 0.5rem 0.85rem;
-				border: 1px solid var(--border);
-				border-radius: 999px;
-				background: #fff;
-			}
-			button.provider, a.provider { font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
-			button.provider:hover, a.provider:hover { border-color: var(--green); box-shadow: 0 2px 8px rgb(11 93 20 / 0.15); }
-			button.provider:focus-visible, a.provider:focus-visible { outline: 3px solid rgb(11 93 20 / 0.35); outline-offset: 2px; }
-			button.provider:disabled { opacity: 0.6; cursor: progress; }
-			.provider-main { border-color: var(--green); background: var(--green-tint); }
-			.sign-in-message { font-size: 0.9rem; color: #b42318; }
-			.sign-in-message:empty { display: none; }
-			.provider > span { display: grid; line-height: 1.2; }
-			.provider-note { font-size: 0.78rem; color: var(--muted); }
-			.provider-logo { width: 1.4rem; height: 1.4rem; flex: none; }
-			.provider-logo.icon { color: var(--green); }
-
-			.dashboard[hidden], .stat[hidden], .dashboard-empty[hidden], .dashboard-note[hidden], .app-card[hidden] { display: none; }
-			.dashboard-empty { display: grid; gap: 0.5rem; }
-			.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
-			.stat {
-				display: grid;
-				gap: 0.15rem;
-				padding: 0.8rem 1rem;
+				gap: 0.5rem;
+				min-height: 44px;
+				padding: 0.35rem 0.85rem;
+				font: inherit;
 				color: inherit;
 				text-decoration: none;
-				background: var(--green-tint);
-				border: 1px solid var(--green);
-				border-radius: 12px;
-			}
-			.stat:hover, .stat:focus-visible { background: #fff; }
-			.stat-count { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--green); }
-			.stat-label { font-size: 0.9rem; font-weight: 600; }
-			.stat-label small { display: block; font-weight: 400; color: var(--muted); }
-			.dashboard-note { font-size: 0.85rem; color: var(--muted); }
-			@media (max-width: 559px) {
-				.stats { grid-template-columns: 1fr; gap: 0.5rem; }
-				.stat { grid-template-columns: auto 1fr; column-gap: 0.9rem; align-items: center; padding: 0.55rem 0.9rem; }
-				.stat-count { font-size: 1.75rem; min-width: 1.2em; text-align: center; }
-			}
-			.sign-in-why { font-size: 0.9rem; color: var(--muted); }
-			.pitch { font-size: 1.05rem; font-weight: 600; }
-			.quick-list { display: grid; gap: 0.35rem; padding: 0; list-style: none; }
-			.quick-list li { position: relative; padding-left: 1.5rem; }
-			.quick-list li::before {
-				content: '';
-				position: absolute;
-				left: 0.2rem;
-				top: 0.45rem;
-				width: 0.7rem;
-				height: 0.4rem;
-				border-left: 2px solid var(--green);
-				border-bottom: 2px solid var(--green);
-				transform: rotate(-45deg);
-			}
-			.more summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--green); }
-			.more p { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
-
-			.apps { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
-			@media (min-width: 760px) { .apps { grid-template-columns: repeat(2, 1fr); } }
-			@media (min-width: 1100px) { .apps { grid-template-columns: repeat(3, 1fr); } }
-			.app-card {
-				display: flex;
-				flex-direction: column;
-				gap: 0.9rem;
-				padding: 1.4rem 1.25rem;
 				background: #fff;
 				border: 1px solid var(--border);
-				border-top: 5px solid var(--green);
-				border-radius: 14px;
-				box-shadow: 0 4px 14px rgb(31 41 51 / 6%);
-			}
-			.app-card-soon { border-top-color: var(--blue); }
-			.app-card-helpers { border-top-color: var(--amber); }
-			.app-card h2 { font-size: 1.3rem; color: var(--green); }
-			.app-card h3 { font-size: 0.95rem; }
-			.app-card ul, .app-card ol { padding-left: 1.25rem; display: grid; gap: 0.3rem; }
-			.badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-			.badge {
-				padding: 0.15rem 0.7rem;
-				font-size: 0.8rem;
-				font-weight: 700;
 				border-radius: 999px;
-				background: var(--green-tint);
-				color: var(--green-dark);
-			}
-			.badge-soon { background: var(--blue-tint); color: var(--blue); }
-			.badge-helpers { background: var(--amber-tint); color: var(--amber); }
-			.note {
-				padding: 0.7rem 0.85rem;
-				font-size: 0.9rem;
-				border-radius: 10px;
-				background: #fff8e6;
-				border-left: 4px solid var(--amber);
-			}
-			.note h3 { margin-bottom: 0.2rem; }
-			.muted { color: var(--muted); font-size: 0.9rem; }
-
-			.club-life, .operations { margin-top: 2.5rem; }
-			.club-life .apps, .operations .apps { margin-top: 0; }
-			.section-head { display: grid; gap: 0.2rem; margin-bottom: 1rem; }
-			.section-head h2 { font-size: 1.4rem; color: var(--text); }
-			.app-card-plum { border-top-color: var(--plum); }
-			.app-card-plum h2, .app-card-plum h2 .icon { color: var(--plum); }
-			.badge-stage { background: var(--plum-tint); color: var(--plum); }
-			.badge-draft { background: #eef0f2; color: var(--muted); }
-			.drafts { display: grid; gap: 0.75rem; }
-			@media (min-width: 900px) { .drafts { grid-template-columns: 1fr 1fr; align-items: start; } }
-			.draft {
-				border: 1px dashed var(--border);
-				border-radius: 10px;
-				background: #fafbfb;
-			}
-			.draft summary {
-				padding: 0.75rem 0.9rem;
-				font-weight: 700;
 				cursor: pointer;
 			}
-			.draft summary span { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
-			.draft ol { padding: 0 0.9rem 0.9rem 2.2rem; font-size: 0.92rem; }
-			.app-link {
+			.provider:hover { border-color: var(--green); }
+			.provider:focus-visible, .check-button:focus-visible, .tile:focus-visible { outline: 3px solid rgb(11 93 20 / 35%); outline-offset: 2px; }
+			.provider:disabled { opacity: 0.6; cursor: progress; }
+			.provider-main { border-color: var(--green); background: var(--green-tint); }
+			.provider-logo { width: 1.25rem; height: 1.25rem; flex: none; }
+			.provider-logo.icon { color: var(--green); }
+			.sign-in-message { font-size: 0.9rem; color: #b42318; }
+			.sign-in-message:empty { display: none; }
+
+			/* App tiles: icon, name, one line and at most one badge. */
+			.tiles { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+			@media (min-width: 720px) { .tiles { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; } }
+			@media (min-width: 1100px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+			.tile {
 				display: flex;
 				align-items: center;
-				justify-content: center;
-				min-height: 52px;
-				margin-top: auto;
-				padding: 0 1.25rem;
-				font-size: 1.05rem;
-				font-weight: 600;
+				gap: 0.8rem;
+				height: 100%;
+				min-height: 76px;
+				padding: 0.75rem 0.9rem;
+				color: inherit;
+				text-decoration: none;
+				background: #fff;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				box-shadow: 0 2px 8px rgb(31 41 51 / 5%);
+			}
+			.tile:hover { border-color: var(--green); background: #fbfdfb; }
+			.tile-icon {
+				display: grid;
+				place-items: center;
+				flex: none;
+				width: 2.75rem;
+				height: 2.75rem;
+				color: var(--green);
+				background: var(--green-tint);
+				border-radius: 12px;
+			}
+			.tile-plum .tile-icon { color: var(--plum); background: var(--plum-tint); }
+			.tile-amber .tile-icon { color: var(--amber); background: var(--amber-tint); }
+			.tile-body { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+			.tile-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 1.05rem; font-weight: 700; }
+			.tile-pitch { font-size: 0.9rem; color: var(--muted); }
+			.tile-status { font-size: 0.85rem; font-weight: 600; color: var(--green-dark); }
+			.tile-count {
+				flex: none;
+				min-width: 1.9rem;
+				padding: 0.1rem 0.5rem;
+				font-weight: 800;
+				text-align: center;
 				color: #fff;
 				background: var(--green);
-				border: 1px solid var(--green);
-				border-radius: 10px;
-				text-decoration: none;
+				border-radius: 999px;
 			}
-			.app-link:hover { background: var(--green-dark); }
-			.app-link:focus-visible { outline: 3px solid rgb(11 93 20 / 35%); outline-offset: 2px; }
-			.app-link-secondary { color: var(--green); background: #fff; }
-			.app-link-secondary:hover { background: var(--green-tint); }
-			.app-link-disabled { color: var(--muted); background: #eef0f2; border-color: var(--border); cursor: default; }
+			.tile-go { flex: none; font-size: 1.5rem; line-height: 1; color: var(--muted); }
+			.badge {
+				padding: 0.05rem 0.55rem;
+				font-size: 0.72rem;
+				font-weight: 700;
+				border-radius: 999px;
+				color: var(--green-dark);
+				background: var(--green-tint);
+			}
+			.badge-plum { color: var(--plum); background: var(--plum-tint); }
+
+			/* Planned apps: small chips rather than full cards. */
+			.soon { display: grid; gap: 0.4rem; }
+			.soon h2 { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+			.soon-list { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
+			.soon-list li {
+				display: flex;
+				align-items: center;
+				gap: 0.45rem;
+				padding: 0.35rem 0.8rem 0.35rem 0.55rem;
+				font-size: 0.88rem;
+				color: var(--muted);
+				background: #eef0f2;
+				border-radius: 999px;
+			}
+			.soon-list .icon { width: 1.1rem; height: 1.1rem; }
+			.soon-list strong { color: var(--text); }
+
+			/* Ask the club: a bottom sheet on phones, a centred dialog on larger screens. */
+			.ask-dialog {
+				width: min(100%, 40rem);
+				max-height: min(88vh, 44rem);
+				margin: auto auto 0;
+				padding: 0;
+				border: 0;
+				border-radius: 16px 16px 0 0;
+				box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
+			}
+			@media (min-width: 720px) { .ask-dialog { margin: auto; border-radius: 16px; } }
+			.ask-dialog::backdrop { background: rgb(15 23 20 / 45%); }
+			.ask-dialog .ask-card { display: grid; gap: 0.75rem; padding: 1rem 1.1rem 1.25rem; border: 0; border-radius: 0; box-shadow: none; }
+			.ask-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+			.ask-dialog h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 1.2rem; color: var(--green); }
+			.ask-dialog h2 .icon { width: 1.3rem; height: 1.3rem; }
+			.ask-close {
+				display: grid;
+				place-items: center;
+				width: 44px;
+				height: 44px;
+				font: inherit;
+				font-size: 1.6rem;
+				line-height: 1;
+				color: var(--muted);
+				background: none;
+				border: 0;
+				border-radius: 50%;
+				cursor: pointer;
+			}
+			.ask-close:hover { background: #eef0f2; }
 
 			.site-footer {
 				display: grid;
@@ -319,269 +284,187 @@
 		</style>
 	</head>
 	<body>
-		<header class="hero">
-			<img src="/logo-480.png" alt="City View Tennis Club logo" class="logo" width="128" height="128">
-			<div class="hero-text">
-				<p class="club-name">City View Tennis Club</p>
-				<h1>Club Hub</h1>
-				<p class="tagline">Running the club, and enjoying it together</p>
-				<p class="lead">Simple tools to look after our courts and clubhouse, and to play and celebrate together.</p>
+		<header class="topbar">
+			<div class="topbar-row">
+				<a class="brand" href="/">
+					<img src="/logo-96.png" alt="" width="40" height="40">
+					<span class="brand-text">
+						<span class="club-name">City View Tennis Club</span>
+						<h1>Club Hub</h1>
+					</span>
+				</a>
+				<a class="shortcut" href="/issues/" title="Report an issue">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+					<span class="shortcut-label">Report an issue</span>
+				</a>
+				<button type="button" class="shortcut" id="ask-open" aria-haspopup="dialog" aria-controls="ask-dialog" title="Ask the club">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2"/><path d="M12 16.5h.01"/></svg>
+					<span class="shortcut-label">Ask</span>
+				</button>
 			</div>
+			<nav class="tabs" role="tablist" aria-label="Club Hub areas">
+				<button type="button" class="tab" role="tab" id="tab-play" data-tab="play" aria-controls="panel-play" aria-selected="true">Play &amp; fun</button>
+				<button type="button" class="tab" role="tab" id="tab-operations" data-tab="operations" aria-controls="panel-operations" aria-selected="false" tabindex="-1">Operations</button>
+				<button type="button" class="tab" role="tab" id="tab-board" data-tab="board" aria-controls="panel-board" aria-selected="false" tabindex="-1" hidden>Board</button>
+			</nav>
 		</header>
 
 		<main class="content">
-			<section class="ask-card" id="ask-club" aria-labelledby="ask-title">
-				<h2 id="ask-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2"/><path d="M12 16.5h.01"/></svg>Ask the club</h2>
-				<p class="ask-intro">Questions about booking courts, guests, membership or club rules? Ask here, no sign-in needed.</p>
+			<section class="panel" id="panel-play" role="tabpanel" aria-labelledby="tab-play">
+				<p class="panel-lead">Ways to play, celebrate and connect with the people in our club.</p>
+				<ul class="tiles">
+					<li><a class="tile tile-plum" href="/scorekeeper/">
+						<span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><path d="m6.5 10.5 1.5-1.5v6"/><rect x="15" y="9" width="3" height="6" rx="1.5"/></svg></span>
+						<span class="tile-body">
+							<span class="tile-name">Scorekeeper <span class="badge badge-plum">Pilot</span></span>
+							<span class="tile-pitch">Score a match point by point; everyone follows live, even on a TV.</span>
+						</span>
+						<span class="tile-go" aria-hidden="true">&rsaquo;</span>
+					</a></li>
+					<li><a class="tile tile-plum" href="/photo-contest/">
+						<span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span>
+						<span class="tile-body">
+							<span class="tile-name">Photo Contest <span class="badge badge-plum">Pilot</span></span>
+							<span class="tile-pitch">Share and rate photos of club life; monthly winners are featured.</span>
+						</span>
+						<span class="tile-go" aria-hidden="true">&rsaquo;</span>
+					</a></li>
+				</ul>
+				<div class="soon">
+					<h2>Coming soon</h2>
+					<ul class="soon-list">
+						<li title="Find someone to play with, anonymously. Emails are shared only when you match.">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0"/><path d="M10.5 20a5.5 5.5 0 0 1 11 0"/></svg>
+							<span><strong>Matchmaker</strong>: find someone to play with</span>
+						</li>
+						<li title="Predict the Grand Slam results and see how you stack up against other members.">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5a3 3 0 0 0 3 4"/><path d="M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8 20h8"/><path d="M10 17h4v3h-4z"/></svg>
+							<span><strong>Grand Slam Guess</strong>: predict the results</span>
+						</li>
+					</ul>
+				</div>
 			</section>
 
-			<ol class="flow" aria-label="How the tools work together">
-				<li><a class="flow-item" href="/issues/" aria-label="Spot it: report an issue in the Issue Tracker">
-					<span class="flow-text"><strong>Spot it:</strong> any member reports an issue.</span>
-					<span class="flow-go" title="Open the Issue Tracker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg><span aria-hidden="true">&rsaquo;</span></span>
-				</a></li>
-				<li><a class="flow-item" href="/tasks/" aria-label="Fix it: open the Task Tracker">
-					<span class="flow-text"><strong>Fix it:</strong> the club turns it into a task for a volunteer or student helper.</span>
-					<span class="flow-go" title="Open the Task Tracker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg><span aria-hidden="true">&rsaquo;</span></span>
-				</a></li>
-				<li><a class="flow-item" href="/work-log/" aria-label="Log it: record your time in the Work Log">
-					<span class="flow-text"><strong>Log it:</strong> helpers record the time they spent.</span>
-					<span class="flow-go" title="Open the Work Log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span aria-hidden="true">&rsaquo;</span></span>
-				</a></li>
-			</ol>
+			<section class="panel" id="panel-operations" role="tabpanel" aria-labelledby="tab-operations" hidden>
+				<p class="panel-lead">Keeping the courts and clubhouse running: spot it, fix it, log it.</p>
 
-			<section class="sign-in-panel" aria-labelledby="sign-in-title">
-				<div class="sign-in-head">
-					<h2 id="sign-in-title">Signing in takes one tap</h2>
-					<p>Use your Google or Microsoft account: no new password to remember, nothing to fill in. Tap one below to sign in.</p>
-				</div>
-				<div class="providers">
-					<p class="providers-label">Ready now</p>
-					<ul class="provider-list">
+				<div class="box" id="sign-in-box">
+					<h2>Sign in to see what&rsquo;s waiting for you</h2>
+					<ul class="providers">
 						<li><button type="button" class="provider provider-main" data-provider="google" aria-label="Sign in with Google">
-								<svg class="provider-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
-								<span><strong>Google</strong><span class="provider-note">one tap, easiest</span></span>
+							<svg class="provider-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+							<strong>Google</strong>
 						</button></li>
 						<li><button type="button" class="provider provider-main" data-provider="microsoft" aria-label="Sign in with Microsoft">
-								<svg class="provider-logo" viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>
-								<span><strong>Microsoft</strong><span class="provider-note">Outlook, Hotmail, work</span></span>
+							<svg class="provider-logo" viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>
+							<strong>Microsoft</strong>
 						</button></li>
 						<li><a class="provider" href="/issues/#email">
-								<svg class="provider-logo icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-								<span><strong>Email</strong><span class="provider-note">if you use neither</span></span>
+							<svg class="provider-logo icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+							<strong>Email</strong>
 						</a></li>
 					</ul>
 					<p id="sign-in-message" class="sign-in-message" role="status" aria-live="polite"></p>
+					<p class="box-note">No new password to remember. Only club admins see your email.</p>
 				</div>
-				<p class="sign-in-why">Why sign in? So the club can follow up with you and email you updates. Only club admins see your email.</p>
+
+				<div class="box" id="for-you-operations" aria-live="polite" hidden>
+					<div class="box-row">
+						<h2 class="for-you-title">Welcome back</h2>
+						<button type="button" class="check-button">Check what&rsquo;s waiting</button>
+					</div>
+					<p class="for-you-lead">Tap to check your pending issues, tasks and unpaid work logs.</p>
+					<p class="box-note for-you-note"></p>
+				</div>
+
+				<ul class="tiles">
+					<li><a class="tile" id="tile-issues" href="/issues/">
+						<span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg></span>
+						<span class="tile-body">
+							<span class="tile-name">Issue Tracker <span class="badge">Any member</span></span>
+							<span class="tile-pitch">Spot something broken or unsafe? Report it in a minute.</span>
+							<span class="tile-status" hidden></span>
+						</span>
+						<span class="tile-count" hidden></span>
+						<span class="tile-go" aria-hidden="true">&rsaquo;</span>
+					</a></li>
+					<li><a class="tile" id="tile-tasks" href="/tasks/">
+						<span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg></span>
+						<span class="tile-body">
+							<span class="tile-name">Task Tracker</span>
+							<span class="tile-pitch">Reported issues become tasks for volunteers and helpers.</span>
+							<span class="tile-status" hidden></span>
+						</span>
+						<span class="tile-count" hidden></span>
+						<span class="tile-go" aria-hidden="true">&rsaquo;</span>
+					</a></li>
+					<li><a class="tile tile-amber" id="tile-logs" href="/work-log/">
+						<span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+						<span class="tile-body">
+							<span class="tile-name">Work Log</span>
+							<span class="tile-pitch">Helpers and volunteers log the time they spent.</span>
+							<span class="tile-status" hidden></span>
+						</span>
+						<span class="tile-count" hidden></span>
+						<span class="tile-go" aria-hidden="true">&rsaquo;</span>
+					</a></li>
+				</ul>
+				<div class="soon">
+					<h2>Coming soon</h2>
+					<ul class="soon-list">
+						<li title="Food and raffle tickets at club events, recorded by event workers for members and guests.">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Z"/><path d="M15 5v2"/><path d="M15 10v2"/><path d="M15 15v2"/></svg>
+							<span><strong>Tickets &amp; Raffle</strong>: event tickets, for event workers</span>
+						</li>
+					</ul>
+				</div>
 			</section>
 
-			<section class="dashboard" id="dashboard" aria-labelledby="dashboard-title" aria-live="polite" hidden>
-				<div class="dashboard-head">
-					<h2 id="dashboard-title">Welcome back</h2>
-					<p id="dashboard-lead">Checking what&rsquo;s waiting for you&hellip;</p>
+			<section class="panel" id="panel-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+				<p class="panel-lead">For board members: plan and follow the board&rsquo;s projects.</p>
+				<div class="box" id="for-you-board" aria-live="polite">
+					<div class="box-row">
+						<h2 class="for-you-title">Welcome back</h2>
+						<button type="button" class="check-button">Check what&rsquo;s waiting</button>
+					</div>
+					<p class="for-you-lead">Tap to check the open board items you lead.</p>
+					<p class="box-note for-you-note"></p>
 				</div>
-				<div class="stats" id="dashboard-stats">
-					<a class="stat" id="stat-issues" href="/issues/" hidden>
-						<span class="stat-count"></span>
-						<span class="stat-label"></span>
-					</a>
-					<a class="stat" id="stat-tasks" href="/tasks/" hidden>
-						<span class="stat-count"></span>
-						<span class="stat-label"></span>
-					</a>
-					<a class="stat" id="stat-logs" href="/work-log/" hidden>
-						<span class="stat-count"></span>
-						<span class="stat-label"></span>
-					</a>
-					<a class="stat" id="stat-board" href="/board/" hidden>
-						<span class="stat-count"></span>
-						<span class="stat-label"></span>
-					</a>
-				</div>
-				<div class="dashboard-empty" id="dashboard-empty" hidden>
-					<p><strong>You&rsquo;re all caught up.</strong> This dashboard shows what needs your attention:</p>
-					<ul class="quick-list">
-						<li>Pending issues you reported or were asked to fix</li>
-						<li>Tasks assigned to you</li>
-						<li>Work logs waiting to be paid</li>
-					</ul>
-					<p>Spot something at the club? <a href="/issues/">Report an issue</a> and it will show up here.</p>
-				</div>
-				<p class="dashboard-note" id="dashboard-note" hidden></p>
-			</section>
-
-			<section class="operations" aria-labelledby="operations-title">
-				<div class="section-head">
-					<h2 id="operations-title">Operations</h2>
-					<p class="muted">Keeping the club running smoothly: courts, clubhouse, helpers and events.</p>
-				</div>
-			<div class="apps">
-				<section class="app-card" aria-labelledby="issues-title">
-					<div class="badges"><span class="badge">For all members</span></div>
-					<h2 id="issues-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>Issue Tracker</h2>
-					<p class="pitch">See something broken, unsafe or untidy? Tell us in a minute.</p>
-					<ul class="quick-list">
-						<li>Describe it and add a photo</li>
-						<li>Follow it under “My issues”</li>
-						<li>We email you when it’s fixed</li>
-					</ul>
-					<details class="more">
-						<summary>More details</summary>
-						<p><strong>Report things like:</strong> courts, nets, lights, fences, gates and locks, the clubhouse and washrooms; broken or missing equipment; bookings, schedules, cleanliness or safety concerns.</p>
-						<p>Up to 3 photos or files per report, and up to 5 reports a day.</p>
-					</details>
-					<a class="app-link" href="/issues/">Report an issue</a>
-				</section>
-
-				<section id="task-tracker" class="app-card app-card-soon" aria-labelledby="tasks-title">
-					<div class="badges"><span class="badge badge-soon">Volunteers &amp; student helpers</span></div>
-					<h2 id="tasks-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>Task Tracker</h2>
-					<p class="pitch">Where reported issues get fixed.</p>
-					<ul class="quick-list">
-						<li>You get an email when a task is yours</li>
-						<li>Press Start, then Mark complete</li>
-						<li>Most members never need it</li>
-					</ul>
-					<details class="more">
-						<summary>More details</summary>
-						<p>Club admins turn issues and other jobs into tasks, with planned dates and a schedule. Your completion note is passed on to whoever reported the issue.</p>
-						<p>Want to help out? Email <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>.</p>
-					</details>
-					<a class="app-link app-link-secondary" href="/tasks/">Open Task Tracker</a>
-				</section>
-
-				<section class="app-card app-card-helpers" aria-labelledby="work-log-title">
-					<div class="badges"><span class="badge badge-helpers">Student helpers &amp; volunteers</span></div>
-					<h2 id="work-log-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Work Log</h2>
-					<p class="pitch">Log the time you spend helping the club.</p>
-					<ul class="quick-list">
-						<li>Date, times and what you did</li>
-						<li>Within 14 days of the shift</li>
-						<li>See which shifts are paid</li>
-					</ul>
-					<p class="note">Paid helpers: finish your onboarding checklist, including the federal <strong>TD1</strong> form, before your first shift.</p>
-					<details class="more">
-						<summary>More details</summary>
-						<p>Times are in 5-minute steps, and a photo can be added. Volunteers are welcome to log their time too, or to note work done that isn’t an issue. Ask the club coordinator if you’re unsure what onboarding is missing.</p>
-					</details>
-					<a class="app-link app-link-secondary" href="/work-log/">Open Work Log</a>
-				</section>
-
-				<section id="board-card" class="app-card app-card-plum" aria-labelledby="board-title" hidden>
-					<div class="badges"><span class="badge">Board members</span></div>
-					<h2 id="board-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9"/><path d="M8 10h10"/><path d="M6 15h7"/><path d="M11 20h9"/></svg>Board Projects</h2>
-					<p class="pitch">Plan and follow the board’s projects.</p>
-					<ul class="quick-list">
-						<li>Projects and their tasks, each with a lead</li>
-						<li>Progress, notes, links and a schedule</li>
-						<li>Only board members can see it</li>
-					</ul>
-					<a class="app-link app-link-secondary" href="/board/">Open Board Projects</a>
-				</section>
-
-				<section id="event-tickets" class="app-card app-card-helpers" aria-labelledby="event-tickets-title">
-					<div class="badges">
-						<span class="badge badge-draft">Coming soon</span>
-						<span class="badge badge-helpers">Event workers</span>
-					</div>
-					<h2 id="event-tickets-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Z"/><path d="M15 5v2"/><path d="M15 10v2"/><path d="M15 15v2"/></svg>Tickets &amp; Raffle</h2>
-					<p class="pitch">Food and raffle tickets at club events, recorded by event workers for members and guests.</p>
-					<span class="app-link app-link-disabled" aria-disabled="true">Coming soon</span>
-				</section>
-			</div>
-			</section>
-
-			<section class="club-life" aria-labelledby="club-life-title">
-				<div class="section-head">
-					<h2 id="club-life-title">Club life</h2>
-					<p class="muted">Beyond operations: ways to play, celebrate and connect with the people in our club.</p>
-				</div>
-			<div class="apps">
-
-				<section id="photo-contest" class="app-card app-card-plum" aria-labelledby="photo-contest-title">
-					<div class="badges">
-						<span class="badge badge-stage">Pilot</span>
-						<span class="badge">Sign-in required</span>
-						<span class="badge badge-draft">Rules are drafts</span>
-					</div>
-					<h2 id="photo-contest-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Photo Contest</h2>
-					<p class="pitch">Share your best shots of life at City View. Signed-in users rate approved photos, and the club features monthly winners on the Club Hub.</p>
-					<p class="muted">The rules below are drafts and will be finalized before the first contest.</p>
-
-					<div class="drafts">
-						<details class="draft">
-							<summary>Contest rules <span>(draft)</span></summary>
-							<ol>
-								<li><strong>Who can participate:</strong> anyone signed in to the Club Hub with a verified email can browse and rate approved contest photos. Uploads are open to members of the City View Members Google Group, whatever their email subscription setting. If you're a club member but your sign-in email isn't in the group, ask to have it added to the mailing list, or sign in with the email that's already on it.</li>
-								<li><strong>Entries:</strong> up to 30 photos per eligible uploader per calendar month, taken by you at or around City View Tennis Club during the contest season.</li>
-								<li><strong>Editing:</strong> normal adjustments (crop, light, colour) are fine. No composites or AI-generated images.</li>
-								<li><strong>Details:</strong> give each photo a short title (up to 80 characters), choose how long the club may keep it, and confirm that you took it, that it follows these rules, and that everyone recognizable in it is OK with it being shared with club members. The site posts it under your display name.</li>
-								<li><strong>Dates:</strong> the upload date determines the contest month, even if approval comes later. Rate approved photos until noon on the 6th of the following month, Toronto time. For example, rating for December photos closes at noon on January 6.</li>
-								<li><strong>Ratings:</strong> give 1 to 5 stars to up to five different photos per contest month. You can&rsquo;t rate your own photos. You can edit each rating until the deadline; only your latest rating counts. Up to two ratings per month may be left without a comment; the rest need a short, constructive comment.</li>
-								<li><strong>Review privacy:</strong> individual ratings, comments and reviewer identities are private; only the reviewer and the photo admins can see them. The club may share aggregate scores and selected moderated comments after voting closes, without naming reviewers unless they agree.</li>
-								<li><strong>Winners:</strong> up to six rated photos per month, ranked by average stars, then by number of ratings. The photo admins break any remaining ties and publish the winners after rating closes; everyone signed in can then see them with their average stars and number of ratings. Publishing again replaces the earlier winners. There is no five-rating minimum at launch; the club may introduce one for future contests.</li>
-								<li><strong>Your rights:</strong> you keep the copyright. By entering, you allow the club to display your photo on the Club Hub under these rules. Public use on the club website, social media, newsletters or other channels requires separate permission. Declining it does not affect your contest result.</li>
-							</ol>
-						</details>
-						<details class="draft">
-							<summary>Moderation rules <span>(draft)</span></summary>
-							<ol>
-								<li><strong>Review first:</strong> a photo admin (the club account, or a member the club appoints) must approve an entry before it appears in the contest album. Approval is separate from ranking and permission for public use.</li>
-								<li><strong>People in photos:</strong> only include people who are happy to be shown. Identifiable children under 18 need a parent&rsquo;s or guardian&rsquo;s consent, which you confirm when entering.</li>
-								<li><strong>Never allowed:</strong> photos taken in washrooms or change rooms; unsafe, offensive or inappropriate content; private details such as licence plates or personal documents; advertising; and photos taken by someone else.</li>
-								<li><strong>Removal requests:</strong> anyone pictured can ask for a photo to be removed by emailing <a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>. We&rsquo;ll take it down promptly.</li>
-								<li><strong>Moderation:</strong> a photo admin can hide an entry while it is under review and restore it after reconsideration, or reject it. Overturning a rejection takes two different admins: one votes to restore the photo and another approves it; the admin who rejected it can be either one.</li>
-								<li><strong>Withdrawing:</strong> you can withdraw your own entry at any time, unless it has been rejected. Withdrawing deletes the photo.</li>
-								<li><strong>Storage and retention:</strong> originals are kept privately in Google Firebase Storage; the album shows smaller display copies. Choose to keep your photo until the contest ends, until the season ends, in the archive only if it wins, or in the archive until you withdraw it or an admin removes it. You can change your choice under &ldquo;Your photos&rdquo;. A contest ends 30 days after its rating closes, and the season ends November 30; after that the photo is deleted automatically, while its title, name and published scores stay. Rejected photos are deleted after 30 days.</li>
-								<li><strong>Member gallery:</strong> the planned broader gallery is for current club members. Monthly winners can be shown to signed-in Hub users, subject to the uploader&rsquo;s retention choice.</li>
-							</ol>
-						</details>
-					</div>
-					<a class="app-link" href="/photo-contest/">Open Photo Contest</a>
-				</section>
-
-				<section id="scorekeeper" class="app-card app-card-plum" aria-labelledby="scorekeeper-title">
-					<div class="badges">
-						<span class="badge badge-stage">Pilot</span>
-						<span class="badge">Sign-in required</span>
-					</div>
-					<h2 id="scorekeeper-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><path d="m6.5 10.5 1.5-1.5v6"/><rect x="15" y="9" width="3" height="6" rx="1.5"/></svg>Scorekeeper</h2>
-					<p class="pitch">Members claim a court and umpire, scoring point by point on a phone or tablet, while everyone follows the match live, even on a TV.</p>
-					<a class="app-link" href="/scorekeeper/">Open Scorekeeper</a>
-				</section>
-
-				<section id="matchmaker" class="app-card app-card-plum" aria-labelledby="matchmaker-title">
-					<div class="badges">
-						<span class="badge badge-draft">Coming soon</span>
-						<span class="badge">For all members</span>
-					</div>
-					<h2 id="matchmaker-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0"/><path d="M10.5 20a5.5 5.5 0 0 1 11 0"/></svg>Matchmaker</h2>
-					<p class="pitch">Find someone to play with, anonymously. Requests last a week, and emails are shared only when you match.</p>
-					<span class="app-link app-link-disabled" aria-disabled="true">Coming soon</span>
-				</section>
-
-				<section id="grand-slam-guess" class="app-card app-card-plum" aria-labelledby="grand-slam-guess-title">
-					<div class="badges">
-						<span class="badge badge-draft">Coming soon</span>
-						<span class="badge">For all members</span>
-					</div>
-					<h2 id="grand-slam-guess-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5a3 3 0 0 0 3 4"/><path d="M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8 20h8"/><path d="M10 17h4v3h-4z"/></svg>Grand Slam Guess</h2>
-					<p class="pitch">Predict the Grand Slam results and see how you stack up against other members.</p>
-					<span class="app-link app-link-disabled" aria-disabled="true">Coming soon</span>
-				</section>
-			</div>
+				<ul class="tiles">
+					<li><a class="tile tile-plum" id="tile-board" href="/board/">
+						<span class="tile-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9"/><path d="M8 10h10"/><path d="M6 15h7"/><path d="M11 20h9"/></svg></span>
+						<span class="tile-body">
+							<span class="tile-name">Board Projects</span>
+							<span class="tile-pitch">Projects and their tasks, each with a lead, progress and a schedule.</span>
+							<span class="tile-status" hidden></span>
+						</span>
+						<span class="tile-count" hidden></span>
+						<span class="tile-go" aria-hidden="true">&rsaquo;</span>
+					</a></li>
+				</ul>
 			</section>
 		</main>
 
 		<footer class="site-footer">
 			<nav class="club-links" aria-label="Club links">
+				<a href="/issues/">Report an issue</a>
 				<a href="https://www.cityviewtennis.ca">Club website</a>
 				<a href="https://app.courtreserve.com">Book a court (CourtReserve)</a>
 				<a href="mailto:info@cityviewtennis.ca">info@cityviewtennis.ca</a>
 			</nav>
-			<p class="muted">Questions or ideas? Email us any time.</p>
+			<p class="muted">Questions or ideas? Email us any time. Want to help out? Ask about volunteering.</p>
 		</footer>
+
+		<dialog class="ask-dialog" id="ask-dialog" aria-labelledby="ask-title">
+			<section class="ask-card" id="ask-club">
+				<div class="ask-head">
+					<h2 id="ask-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2"/><path d="M12 16.5h.01"/></svg>Ask the club</h2>
+					<button type="button" class="ask-close" id="ask-close" aria-label="Close">&times;</button>
+				</div>
+				<p class="ask-intro">Questions about booking courts, guests, membership or club rules? Ask here, no sign-in needed.</p>
+				<p class="muted" id="ask-loading">Loading&hellip;</p>
+			</section>
+		</dialog>
 		<script type="module" src="/hub/main.js"></script>
 	</body>
 </html>

@@ -179,3 +179,17 @@ test('the dashboard tells only members about the board', () => {
 	const forAdmin = JSON.parse(JSON.stringify(app.c.dashboard_(admin, config)));
 	assert.equal('boardMember' in forAdmin, false);
 });
+
+test('the hub reads one dashboard area at a time', () => {
+	const app = setup();
+	app.addMember('thomask@gmail.com');
+	app.create({ n: 1, ownerEmail: 'thomask@gmail.com' });
+	const dashboard = (actor, area) => JSON.parse(JSON.stringify(app.c.dashboard_(actor, config, area)));
+	const board = dashboard(thomas, 'board');
+	assert.deepEqual([board.boardMember, board.boardItems, 'issues' in board, 'unpaidLogs' in board], [true, 1, false, false]);
+	const operations = dashboard(thomas, 'operations');
+	assert.deepEqual([operations.boardMember, 'boardItems' in operations, 'issues' in operations], [true, false, true]);
+	assert.equal('boardMember' in dashboard(admin, 'board'), false);
+	const { dashboard: action } = app.c.dashboardActions_();
+	assert.throws(() => action({ area: 'play' }, { user: thomas, config }), /Unknown dashboard area/);
+});

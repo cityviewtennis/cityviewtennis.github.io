@@ -10,12 +10,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const APP_URL = 'https://go.cityviewtennis.ca';
 // Used when the OWNER_EMAIL Script property is not set. The owner is always an admin.
 const DEFAULT_OWNER_EMAIL = 'cityviewtennis@gmail.com';
+const DEFAULT_MEMBERSHIP_EMAIL = 'admin@cityviewtennis.ca';
 
 // Each app's .gs file contributes its actions here.
 function actions_() {
 	return {
 		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(), ...dashboardActions_(),
-		...boardActions_(), ...photoContestActions_(), ...scorekeeperActions_(),
+		...boardActions_(), ...photoContestActions_(), ...scorekeeperActions_(), ...membershipActions_(),
 	};
 }
 
@@ -38,6 +39,7 @@ function loadConfig_(properties) {
 	config.boardSpreadsheetId = properties.getProperty('BOARD_SPREADSHEET_ID') || '';
 	config.ownerEmail = emailList_(properties.getProperty('OWNER_EMAIL') || DEFAULT_OWNER_EMAIL)[0];
 	config.fixedAdminEmails = emailList_(properties.getProperty('ADMIN_EMAILS'));
+	config.membershipEmail = emailList_(properties.getProperty('MEMBERSHIP_EMAIL') || DEFAULT_MEMBERSHIP_EMAIL)[0];
 	// Team admins live in the Task Tracker sheet, so read them only when an admin check needs them.
 	let adminEmails;
 	Object.defineProperty(config, 'adminEmails', {
@@ -147,10 +149,11 @@ function validEmail_(value, name) {
 }
 
 // Returns false instead of throwing so a mail problem doesn't undo the sheet change.
+// Every email gets the club sender name and the branded HTML version of its body (Email.gs).
 function sendEmail_(message) {
 	if (!message.to) return false;
 	try {
-		MailApp.sendEmail(message);
+		MailApp.sendEmail({ name: EMAIL_SENDER_NAME, htmlBody: emailHtml_(message.subject, message.body), ...message });
 		return true;
 	} catch (error) {
 		console.error('Could not send email.', error?.stack || String(error));

@@ -39,6 +39,8 @@ set the following Script Properties:
   item's owner its "lead".
 - `ADMIN_EMAILS` (optional, comma-separated extra admins that can't be removed
   in the app)
+- `MEMBERSHIP_EMAIL` (optional, default `admin@cityviewtennis.ca`): where
+  "add me to the mailing list" requests from non-members go
 
 Deploy it as a web app, executing as the owner and allowing access to anyone
 (these settings are in `apps-script/appsscript.json`). The owner must authorize
@@ -187,6 +189,15 @@ reporters aren't emailed). Emails are sent from the script owner's account with
 (it sends nothing). If an email fails, the change is kept and the app says the
 notification could not be sent.
 
+Every email goes through `sendEmail_`, which sends it as "City View Tennis Club"
+with a branded HTML version (logo from `https://go.cityviewtennis.ca/logo-96.png`,
+club-green band, footer) built by `emailHtml_` in `Email.gs` from the plain-text
+body; the plain text stays as the fallback. Blank lines separate paragraphs,
+short `Label: value` lines get a bold label, and URLs and email addresses become
+links. Run `testEmailTemplate` in the editor to email yourself a sample. The
+Firebase email-verification message can't use this template: Firebase lets you
+change only its sender name, reply-to and subject (Authentication > Templates).
+
 ## Photo Contest (pilot in progress)
 
 `/photo-contest/` is the Stage 1 pilot: members upload photos, see their own
@@ -270,11 +281,13 @@ The page shows the upload button only after a lazy
 `checkPhotoMember` call, made after the page loads, returns `member: true`.
 Upload actions skip the membership check: photos stay hidden until approved,
 so this check is a convenience, not a security gate. When `member` is false,
-the page explains that uploads need the email in the City View Members group
-and asks club members to have that email added to the mailing list (or to sign
-in with the email already on it, such as the main family member's). A "no" is
-cached for 10 minutes, so a newly added email shows after a reload within that
-time.
+the page (like Scorekeeper's umpire card) shows the shared form from
+`shared/membership-request.js`: a collapsed "Ask the club to add this email"
+section with optional order number, primary account and "also known as" fields.
+`requestClubMembership` (`Email.gs`) emails `MEMBERSHIP_EMAIL` from the script
+owner's account, with the user's verified email as reply-to and cc, and allows
+one request per account every 6 hours. A "no" is cached for 10 minutes, so a
+newly added email shows after a reload within that time.
 
 ## Scorekeeper (pilot)
 
@@ -397,8 +410,7 @@ task in the list. The date logic is in `tasks/src/gantt.js`.
 
 `/board/` is for board members only. The page itself is public (GitHub Pages
 can't hide it), but the backend returns nothing to anyone else: they see
-"Board members only", and the hub shows the Board Projects card and dashboard
-tile only to members. Admins of the other apps get no access unless they are on
+"Board members only", and the hub shows the Board tab only to members. Admins of the other apps get no access unless they are on
 the board.
 
 - **Members**: the owner (`OWNER_EMAIL`, the club's IT account) can always
@@ -424,8 +436,8 @@ the board.
 ## Ask the club
 
 A public assistant that answers questions about the club from its website:
-a compact box at the top of the splash page (one answer, then "Ask a
-follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
+a dialog opened from the **Ask** button in the splash page header (one
+answer, then "Ask a follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
 
 - **Answers** come from Gemini (`gemini-3.8-flash`) through Firebase AI Logic
   with the Agent Platform Gemini API (formerly Vertex AI) in the `global`
@@ -479,14 +491,35 @@ follow-up question" opens `/ask/`), and the full chat at `/ask/`. No sign-in.
   Firebase console under App Check > Apps > (web app) > Manage debug tokens.
   Keep it private and never set it on GitHub.
 
-## Hub dashboard
+## Hub layout and counts
 
-Signed-in visitors see a dashboard on the splash page in place of the
-"Signing in takes one tap" panel (`hub/main.js`). Signed-out visitors can tap
-**Google** or **Microsoft** in that panel to sign in right there
-(`shared/sign-in.js`, shared with the apps); **Email** opens the Issue
-Tracker's email sign-in form (`/issues/#email`). One `dashboard` backend call
-(`apps-script/Dashboard.gs`) returns three counts:
+The splash page (`index.html`, `hub/main.js`) has a sticky header with
+**Report an issue** and **Ask** shortcuts, then area tabs: **Play & fun**
+(Scorekeeper, Photo Contest), **Operations** (Issue Tracker, Task Tracker,
+Work Log) and **Board** (Board Projects, board members only). Each app is a
+compact tile; planned apps are small "Coming soon" chips. First-time visitors
+start on Play & fun; a `#play`, `#operations` or `#board` link opens that tab,
+and the page remembers the last tab chosen on the device.
+
+Reloading the page never calls Apps Script or loads the Ask widget:
+
+- **Ask the club** opens in a dialog from the header, and its AI code loads
+  only then.
+- **Counts** load when someone taps the Operations or Board tab (or **Check
+  what's waiting**), one `dashboard` call with `area: 'operations'` or
+  `'board'` (`apps-script/Dashboard.gs`; no area returns everything). They are
+  kept for 5 minutes in the browser tab (`sessionStorage`), so switching tabs
+  or reloading reuses them. A tab restored on reload shows saved counts or the
+  **Check what's waiting** button, not a new call.
+- **Board tab**: the page remembers on the device (`localStorage`) that the
+  signed-in user is a board member, learned from an Operations or Board call,
+  or from signing in on the Hub. Signing out forgets it. Board Projects still
+  checks membership on the server.
+
+Signed-out visitors see a sign-in box in the Operations tab: **Google** or
+**Microsoft** sign in right there (`shared/sign-in.js`, shared with the apps);
+**Email** opens the Issue Tracker's email sign-in form (`/issues/#email`).
+The counts appear on the app tiles:
 
 - **Pending issues** (Open or Assigned): club-wide for admins, otherwise the
   ones you reported or that are assigned to you. Always shown.
@@ -494,12 +527,12 @@ Tracker's email sign-in form (`/issues/#email`). One `dashboard` backend call
   the ones assigned to you. Shown only when there are some.
 - **Unpaid work logs**, your own, with total hours. Shown only when there are
   some.
-- **Open board items** you own, for board members only, when there are some.
+- **Open board items** you lead, in the Board tab, when there are some.
 
-When every count loads as zero, a short explanation of the dashboard is shown
-instead. A sheet that can't be read gives no count rather than failing the rest,
-and then the dashboard says some counts couldn't be loaded instead of "all
-caught up" (`hub/dashboard.js`).
+When every count in an area loads as zero, the box says you're all caught up.
+A sheet that can't be read gives no count rather than failing the rest, and
+then the box says some counts couldn't be loaded instead of "all caught up"
+(`hub/dashboard.js`).
 
 ## Checks
 

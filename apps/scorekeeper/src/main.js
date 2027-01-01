@@ -4,6 +4,7 @@ import {
 import { setupAccount } from '../../shared/account.js';
 import { requestBackend } from '../../shared/backend.js';
 import { element, errorMessage, setMessage } from '../../shared/dom.js';
+import { renderMembershipRequest } from '../../shared/membership-request.js';
 import { formatDate, torontoNow } from '../../shared/toronto-time.js';
 import { matchOptions, renderBoard, sideName, statusLabel } from './board.js';
 import { db } from './data.js';
@@ -267,7 +268,6 @@ claimForm.addEventListener('submit', async (event) => {
 });
 
 async function checkRole(user, id) {
-	const email = user.email || 'this account';
 	if (!user.emailVerified) {
 		claimStatus.textContent = 'Verify your email (see below) to umpire a match.';
 		return;
@@ -278,8 +278,18 @@ async function checkRole(user, id) {
 		role = { member: result.member === true, owner: result.owner === true, checked: true };
 		if (!role.member && !role.owner) {
 			claimStatus.hidden = true;
-			$('#not-member-email').textContent = email;
-			$('#group-email').textContent = result.groupEmail;
+			renderMembershipRequest(notMember, {
+				user,
+				app: 'scorekeeper',
+				reason: 'it can’t umpire a match. You can still follow every match.',
+				onMember: () => {
+					if (id !== session) return;
+					role.member = true;
+					notMember.hidden = true;
+					renderClaimForm();
+					if (match) renderMatch();
+				},
+			});
 			notMember.hidden = false;
 		}
 		renderClaimForm();
