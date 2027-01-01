@@ -217,7 +217,7 @@ function renderClaimForm() {
 		claimHours.replaceChildren(...hoursChoices.map((hours) => segment('claim-hours', hours, `${hours} h`, hours === 2)));
 	}
 	claimIntro.textContent = role.owner
-		? `Claim a court on ${formatDate(listDate.value)}. As the owner you can claim up to 4 hours on any day.`
+		? `Claim a court on ${formatDate(listDate.value)}. With the club account you can claim up to 4 hours on any day.`
 		: 'Claim a court for today, up to 2 hours a day. Once claimed, nobody else can claim that court and time.';
 	const court = checkedValue('claim-court');
 	const hours = checkedValue('claim-hours');

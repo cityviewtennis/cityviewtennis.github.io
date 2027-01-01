@@ -475,8 +475,8 @@ function removeHandler(user, member, role) {
 
 function renderTeam(user, team) {
 	teamHint.textContent = team.isOwner
-		? 'You are the owner: you can add or remove admins (up to 8 including you) and frequent helpers.'
-		: 'Admins can add or remove frequent helpers. Only the owner can change admins.';
+		? 'You are signed in with the club account: you can add or remove admins (up to 8 including this account) and frequent helpers.'
+		: 'Admins can add or remove frequent helpers. Only the club account can change admins.';
 	adminRoleOption.hidden = !team.isOwner;
 	adminRoleOption.disabled = !team.isOwner;
 	if (!team.isOwner) teamRole.value = 'HELPER';

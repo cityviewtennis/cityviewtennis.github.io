@@ -83,7 +83,7 @@ test('the owner manages admins, and team admins manage frequent helpers', () => 
 	assert.deepEqual(view.admins.map((member) => member.email), ['pat@example.test']);
 	assert.deepEqual(view.helpers.map((member) => member.name), ['=Sam']);
 
-	assert.throws(() => app.add(pat, { email: 'new@example.test', role: 'ADMIN' }), /Only the owner/);
+	assert.throws(() => app.add(pat, { email: 'new@example.test', role: 'ADMIN' }), /Only the club account/);
 	app.add(pat, { email: 'lee@example.test', role: 'HELPER' });
 	app.add(pat, { email: 'LEE@example.test', role: 'HELPER', name: 'Lee' });
 	assert.deepEqual(app.list(owner).helpers.map((member) => `${member.email}:${member.name}`),

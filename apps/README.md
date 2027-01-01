@@ -33,7 +33,10 @@ set the following Script Properties:
 - `BOARD_SPREADSHEET_ID` (Board Projects and its **Board** tab of members;
   until it is set, nobody is a board member)
 - `OWNER_EMAIL` (optional; defaults to `cityviewtennis@gmail.com`; the owner is
-  always an admin and is the only one who can add or remove admins)
+  always an admin and is the only one who can add or remove admins). The word
+  "owner" stays in code and docs only: the apps call this account "the club
+  account" (or "the club" in messages to others), and Board Projects calls an
+  item's owner its "lead".
 - `ADMIN_EMAILS` (optional, comma-separated extra admins that can't be removed
   in the app)
 
@@ -308,6 +311,10 @@ Members group, checked by `isClubMember_`) claim a court and umpire.
   match points, change of ends, ball changes and break timers (90 seconds at
   changeovers, 2 minutes between sets). Full screen and zoom suit a tablet or a
   TV; the screen stays awake while a match is open.
+- Stage 2 (planned): a point-by-point history viewer; a members-only chat
+  during a match (not replayable); optional player emails, so only those
+  players can view or share photos and videos members attach during the match;
+  and Scorekeeper admins with similar privileges to the club account.
 
 ## Task Tracker
 

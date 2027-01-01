@@ -78,7 +78,7 @@ function listTeam_(user, config) {
 // The owner manages admins; any admin manages frequent helpers.
 function teamRole_(user, config, role) {
 	if (!TEAM_ROLES.includes(role)) throw new UserError('Choose admin or frequent helper.');
-	if (role === 'ADMIN' && !isOwner_(user, config)) throw new UserError('Only the owner can add or remove admins.');
+	if (role === 'ADMIN' && !isOwner_(user, config)) throw new UserError('Only the club account can add or remove admins.');
 	if (!isAdmin_(user, config)) throw new UserError('Only an admin can manage frequent helpers.');
 	return role;
 }
@@ -110,7 +110,7 @@ function requireAdminRoom_(config, rows, email) {
 		if (String(row[1]).trim().toUpperCase() === 'ADMIN') admins.add(emailKey_(row[0]));
 	});
 	if (!admins.has(emailKey_(email)) && admins.size >= MAX_ADMINS) {
-		throw new UserError(`There can be at most ${MAX_ADMINS} admins, including the owner. Remove one first.`);
+		throw new UserError(`There can be at most ${MAX_ADMINS} admins, including the club account. Remove one first.`);
 	}
 }
 

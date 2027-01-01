@@ -273,7 +273,7 @@ test('only the verified owner can see grouped unpaid logs or mark them paid', ()
 	const request = { uid: user.localId, logIds: [id(1), id(2)] };
 	for (const actor of [{ ...other, emailVerified: true }, { ...owner, emailVerified: false }]) {
 		assert.equal(Object.hasOwn(actions.listLogs({}, { user: actor, config }), 'unpaidGroups'), false);
-		assert.throws(() => actions.markLogsPaid(request, { user: actor, config }), /Only the owner/);
+		assert.throws(() => actions.markLogsPaid(request, { user: actor, config }), /Only the club account/);
 	}
 	const ctx = { user: owner, config };
 	const groups = actions.listLogs({}, ctx).unpaidGroups;

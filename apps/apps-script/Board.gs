@@ -140,7 +140,7 @@ function validateBoardItem_(input, config) {
 	let owner = '';
 	if (ownerText) {
 		owner = boardPeople_(config).find((member) => sameEmail_(member.email, ownerText))?.email;
-		if (!owner) throw new UserError('The owner must be a board member.');
+		if (!owner) throw new UserError('The lead must be a board member.');
 	}
 	if (!validDate_(input.startDate)) throw new UserError('Enter a valid start date.');
 	if (!validDate_(input.dueDate)) throw new UserError('Enter a valid due date.');
@@ -337,7 +337,7 @@ function notifyBoardOwner_(values, actorEmail, user) {
 }
 
 function requireBoardOwner_(user, config) {
-	if (!isOwner_(user, config)) throw new UserError('Only the owner can change the board members.');
+	if (!isOwner_(user, config)) throw new UserError('Only the club account can change the board members.');
 }
 
 function withBoardSheet_(config, update) {
@@ -367,7 +367,7 @@ function withBoardSheet_(config, update) {
 function addBoardMember_(user, config, member) {
 	requireBoardOwner_(user, config);
 	const email = validEmail_(member?.email, 'board member');
-	if (sameEmail_(email, config.ownerEmail)) throw new UserError('The owner is always a board member.');
+	if (sameEmail_(email, config.ownerEmail)) throw new UserError('The club account is always a board member.');
 	const name = optionalText_(member.name ?? '', 'Name', 60);
 	withBoardSheet_(config, (sheet, rows) => {
 		const index = rows.findIndex((row, i) => i > 0 && sameEmail_(row[0], email));

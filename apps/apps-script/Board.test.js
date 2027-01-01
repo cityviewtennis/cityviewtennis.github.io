@@ -102,7 +102,7 @@ test('only the owner and Board tab members get in; other admins don’t', () => 
 	assert.deepEqual(team.members.map((member) => `${member.email}|${member.name}`), ['thomask@gmail.com|Thomas Kreiberg']);
 	assert.equal(app.emails.length, 0, 'adding a member sends no email');
 	assert.equal(app.list(thomas).member, true, 'Gmail dots don’t matter');
-	assert.throws(() => app.c.addBoardMember_(thomas, config, { email: 'x@example.test' }), /Only the owner/);
+	assert.throws(() => app.c.addBoardMember_(thomas, config, { email: 'x@example.test' }), /Only the club account/);
 	assert.throws(() => app.addMember('CityViewTennis@gmail.com'), /always a board member/);
 
 	app.c.removeBoardMember_(owner, config, 'thomask@gmail.com');

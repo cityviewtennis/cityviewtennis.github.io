@@ -87,7 +87,7 @@ function personName(email) {
 function renderOwnerOptions(selected = '') {
 	const options = people().map((member) => option(member.email, member.name ? `${member.name} (${member.email})` : member.email));
 	if (selected && !people().some((member) => member.email === selected)) options.push(option(selected, `${selected} (no longer on the board)`));
-	ownerSelect.replaceChildren(option('', 'No owner yet'), ...options);
+	ownerSelect.replaceChildren(option('', 'No lead yet'), ...options);
 	ownerSelect.value = selected;
 }
 
@@ -455,7 +455,7 @@ form.addEventListener('submit', async (event) => {
 		}
 		if (auth.currentUser?.uid !== user.uid) return;
 		if (result.emailSent === true) done += ` ${personName(result.item.ownerEmail)} has been emailed.`;
-		if (result.emailSent === false) done += ' The owner email could not be sent.';
+		if (result.emailSent === false) done += ' The email to the lead could not be sent.';
 		resetForm();
 		showSavedItem(user, result.item);
 		setMessage(formMessage, done, result.emailSent === false ? 'error' : 'success');

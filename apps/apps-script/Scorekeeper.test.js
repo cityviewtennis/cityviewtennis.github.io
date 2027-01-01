@@ -137,7 +137,7 @@ test('the umpire releases a claim before the first point; the owner deletes any 
 
 test('only the owner changes the umpire email or the hours, adding or removing slots', () => {
 	const { c, commits } = setup({ match: matchDocument() });
-	assert.throws(() => c.changeCourtClaim_({ matchId: 'm1', hours: 3 }, { user: user('member@gmail.com'), config }), /Only the club owner/);
+	assert.throws(() => c.changeCourtClaim_({ matchId: 'm1', hours: 3 }, { user: user('member@gmail.com'), config }), /Only the club can change/);
 	c.changeCourtClaim_({ matchId: 'm1', hours: 4, umpireEmail: ' New.Umpire@Gmail.com ' }, { user: user(OWNER), config });
 	const writes = commits[0];
 	assert.deepEqual(writes.slice(0, 2).map((write) => write.update.name.split('/').pop()), ['2099-07-01_3_20', '2099-07-01_3_21']);

@@ -158,8 +158,8 @@ function releaseCourt_(request, { user, config }) {
 	const match = api.getMatch(request.matchId);
 	const owner = isScoreOwner_(user, config);
 	const umpire = verifiedEmail_(user) === match.umpireEmail;
-	if (!owner && !umpire) throw new UserError('Only the umpire or the club owner can release this court.');
-	if (!owner && match.pointCount > 0) throw new UserError('This match has started; ask the club owner to delete it.');
+	if (!owner && !umpire) throw new UserError('Only the umpire or the club can release this court.');
+	if (!owner && match.pointCount > 0) throw new UserError('This match has started; ask the club to delete it.');
 	if (owner) {
 		const points = api.listIds(`scoreMatches/${match.id}/points`);
 		for (let start = 0; start < points.length; start += 400) {
@@ -176,7 +176,7 @@ function releaseCourt_(request, { user, config }) {
 
 // The owner fixes the umpire's email or changes the claimed hours (up to 4).
 function changeCourtClaim_(request, { user, config }) {
-	if (!isScoreOwner_(user, config)) throw new UserError('Only the club owner can change a claim.');
+	if (!isScoreOwner_(user, config)) throw new UserError('Only the club can change a claim.');
 	const api = scoreApi_(config.projectId);
 	const match = api.getMatch(request.matchId);
 	const changes = { updatedAt: new Date() };

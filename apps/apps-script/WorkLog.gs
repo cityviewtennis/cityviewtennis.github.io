@@ -29,7 +29,7 @@ function workLogActions_() {
 			};
 		},
 		markLogsPaid: (request, { user, config }) => {
-			if (!isOwner_(user, config)) throw new UserError('Only the owner can mark work logs paid.');
+			if (!isOwner_(user, config)) throw new UserError('Only the club account can mark work logs paid.');
 			return { marked: markLogsPaid_(SpreadsheetApp.openById(config.spreadsheetId), request.uid, request.logIds) };
 		},
 		createLog: (request, { user, config }) => {
