@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta name="theme-color" content="#f2f2f7">
+		<meta name="robots" content="noindex">
+		<title>Scorekeeper · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body class="sk">
+		<header class="app-header">
+			<a href="/" class="app-home" title="Back to the Club Hub">
+				<img src="/logo-96.png" alt="City View Tennis Club Hub" class="app-logo" width="48" height="48">
+			</a>
+			<div>
+				<h1>Scorekeeper</h1>
+				<p class="app-subtitle">City View Tennis Club</p>
+			</div>
+		</header>
+		<nav class="app-nav" aria-label="Club links">
+			<a href="/">&larr; Club Hub</a>
+			<a href="https://www.cityviewtennis.ca" target="_blank" rel="noopener">Club website</a>
+		</nav>
+
+		<main class="app-main app-main-wide">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">Sign in to follow live scores, or to umpire a match.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section id="home-view" class="sk-home">
+					<section class="card card-wide sk-card">
+						<div class="sk-card-head">
+							<h2>Matches</h2>
+							<input id="list-date" type="date" aria-label="Day">
+						</div>
+						<ul id="match-list" class="sk-match-list"></ul>
+						<p id="list-empty" class="muted" hidden>No matches on this day yet.</p>
+					</section>
+
+					<section id="claim-card" class="card card-wide sk-card">
+						<h2>Umpire a match</h2>
+						<p id="claim-status" class="muted" role="status" aria-live="polite">Checking whether you can umpire…</p>
+						<div id="not-member" hidden>
+							<p>Umpiring is for members on the City View Members mailing list, and <strong id="not-member-email"></strong> isn’t on it. You can still follow every match.</p>
+							<p class="muted small">If you’re a member, ask the club to add this email to <span id="group-email"></span>, or sign in with the email that’s already on it.</p>
+						</div>
+						<form id="claim-form" class="stack" novalidate hidden>
+							<p class="muted small" id="claim-intro"></p>
+							<fieldset class="fieldset-plain">
+								<legend class="label">Court</legend>
+								<div id="claim-courts" class="sk-segmented"></div>
+							</fieldset>
+							<div class="field">
+								<label for="claim-start">Start time</label>
+								<select id="claim-start" required></select>
+							</div>
+							<fieldset class="fieldset-plain">
+								<legend class="label">Length</legend>
+								<div id="claim-hours" class="sk-segmented"></div>
+							</fieldset>
+							<button id="claim-submit" type="submit" class="button button-primary button-block">Claim court</button>
+							<p id="claim-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+					</section>
+
+					<section class="card card-wide sk-card">
+						<h2 id="grid-title">Courts</h2>
+						<div class="sk-grid-wrap">
+							<table id="court-grid" class="sk-grid" aria-labelledby="grid-title"></table>
+						</div>
+					</section>
+				</section>
+
+				<section id="match-view" class="sk-match" hidden>
+					<div class="sk-toolbar">
+						<a id="back-link" href="./" class="sk-pill">&larr; Matches</a>
+						<div class="sk-toolbar-group">
+							<button id="zoom-out" type="button" class="sk-pill sk-icon-button" aria-label="Smaller">&minus;</button>
+							<button id="zoom-in" type="button" class="sk-pill sk-icon-button" aria-label="Larger">+</button>
+							<button id="fullscreen-button" type="button" class="sk-pill">Full screen</button>
+						</div>
+					</div>
+
+					<div id="stage" class="sk-stage">
+						<div id="board" class="sk-board"></div>
+						<div id="umpire-pad" class="sk-pad" hidden>
+							<div class="sk-pad-points">
+								<button id="point-a" type="button" class="sk-point"></button>
+								<button id="point-b" type="button" class="sk-point"></button>
+							</div>
+							<div class="sk-pad-tools">
+								<button id="undo-button" type="button" class="sk-pill">Undo last point</button>
+								<button type="button" class="sk-pill" data-timer="Warm-up" data-seconds="300">Warm-up 5:00</button>
+								<button type="button" class="sk-pill" data-timer="Break" data-seconds="90">Break 1:30</button>
+								<button type="button" class="sk-pill" data-timer="Set break" data-seconds="120">Break 2:00</button>
+								<button id="timer-clear" type="button" class="sk-pill" hidden>Stop timer</button>
+								<button id="end-button" type="button" class="sk-pill sk-pill-danger">End match</button>
+							</div>
+							<p id="pad-message" class="sk-pad-message" role="status" aria-live="polite"></p>
+						</div>
+					</div>
+
+					<section id="setup-card" class="card sk-card" hidden>
+						<h2>Match setup</h2>
+						<form id="setup-form" class="stack" novalidate>
+							<div class="field">
+								<label for="side-a">Player or team 1</label>
+								<input id="side-a" type="text" maxlength="40" placeholder="e.g. Alex Chen" required>
+							</div>
+							<div class="field">
+								<label for="side-b">Player or team 2</label>
+								<input id="side-b" type="text" maxlength="40" placeholder="e.g. Sam Patel" required>
+								<p class="hint">For doubles, enter both names, such as “Chen / Wong”.</p>
+							</div>
+							<div class="field">
+								<label for="match-format">Format</label>
+								<select id="match-format"></select>
+							</div>
+							<label class="checkbox"><input id="match-no-ad" type="checkbox"> No-ad scoring (deciding point at deuce)</label>
+							<div class="field">
+								<label for="match-balls">New balls</label>
+								<select id="match-balls"></select>
+							</div>
+							<fieldset class="fieldset-plain">
+								<legend class="label">Serves first</legend>
+								<div class="sk-segmented">
+									<label><input type="radio" name="first-server" value="A" checked><span id="first-a">Player 1</span></label>
+									<label><input type="radio" name="first-server" value="B"><span id="first-b">Player 2</span></label>
+								</div>
+							</fieldset>
+							<div class="time-row">
+								<button id="start-button" type="submit" class="button button-primary">Start match</button>
+								<button id="save-setup-button" type="button" class="button button-secondary">Save</button>
+							</div>
+							<button id="release-button" type="button" class="button button-ghost">Give back this court</button>
+							<p id="setup-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+					</section>
+
+					<section id="names-card" class="card sk-card" hidden>
+						<details>
+							<summary>Fix player names</summary>
+							<form id="names-form" class="stack">
+								<div class="field">
+									<label for="rename-a">Player or team 1</label>
+									<input id="rename-a" type="text" maxlength="40" required>
+								</div>
+								<div class="field">
+									<label for="rename-b">Player or team 2</label>
+									<input id="rename-b" type="text" maxlength="40" required>
+								</div>
+								<button type="submit" class="button button-secondary">Save names</button>
+							</form>
+						</details>
+					</section>
+
+					<section id="owner-card" class="card sk-card" hidden>
+						<h2>Owner</h2>
+						<form id="owner-form" class="stack" novalidate>
+							<div class="field">
+								<label for="owner-umpire">Umpire’s email</label>
+								<input id="owner-umpire" type="email" maxlength="120" autocomplete="off">
+								<p class="hint">Use the exact email the umpire signs in with.</p>
+							</div>
+							<div class="field">
+								<label for="owner-hours">Claimed time</label>
+								<select id="owner-hours">
+									<option value="1">1 hour</option>
+									<option value="2">2 hours</option>
+									<option value="3">3 hours</option>
+									<option value="4">4 hours</option>
+								</select>
+							</div>
+							<button type="submit" class="button button-secondary">Save changes</button>
+							<button id="owner-delete" type="button" class="button button-danger">Delete match</button>
+							<p id="owner-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+					</section>
+				</section>
+
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Shown as the umpire on matches you claim.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

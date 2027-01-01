@@ -211,5 +211,78 @@ service cloud.firestore {
         && request.resource.data.count == resource.data.count + 1
         && request.resource.data.count <= 30;
     }
+
+    // Scorekeeper. The Apps Script backend creates, releases and changes claims (it checks club
+    // membership); the umpire sets the match up and scores it one point at a time until 3 hours
+    // after the claim ends. Anyone signed in with a verified email can follow the score.
+    function matchPath(matchId) {
+      return /databases/$(database)/documents/scoreMatches/$(matchId);
+    }
+
+    function pointPath(matchId, count) {
+      return /databases/$(database)/documents/scoreMatches/$(matchId)/points/$(string(count));
+    }
+
+    function isUmpire(game) {
+      return signedIn() && game.umpireEmail == myEmail()
+        && request.time <= game.endsAt + duration.value(3, 'h');
+    }
+
+    function validMatchSetup(data) {
+      return data.sideA is string && data.sideA.size() <= 40
+        && data.sideB is string && data.sideB.size() <= 40
+        && data.format in ['bo3', 'bo3mtb', 'one', 'pro8']
+        && data.noAd is bool
+        && data.balls in ['none', '7-9', '9-11']
+        && data.firstServer in ['A', 'B']
+        && data.status in ['scheduled', 'live', 'finished']
+        && data.points is string && data.points.size() <= 800
+        && data.pointCount == data.points.size()
+        && data.updatedAt == request.time
+        && (data.get('timer', null) == null || (data.timer.keys().hasOnly(['label', 'endsAt'])
+          && data.timer.label is string && data.timer.label.size() <= 30 && data.timer.endsAt is timestamp));
+    }
+
+    // Points change by exactly one, with the matching point record written or deleted in the same batch.
+    function validPointChange(matchId, before, after) {
+      return (after.points == before.points && after.lastPointAt == before.lastPointAt)
+        || (request.time >= before.startsAt - duration.value(1, 'h')
+          && after.pointCount == before.pointCount + 1
+          && (after.points == before.points + 'A' || after.points == before.points + 'B')
+          && after.lastPointAt == request.time
+          && existsAfter(pointPath(matchId, after.pointCount)))
+        || (before.pointCount > 0
+          && after.pointCount == before.pointCount - 1
+          && (before.points == after.points + 'A' || before.points == after.points + 'B')
+          && !existsAfter(pointPath(matchId, before.pointCount)));
+    }
+
+    match /scoreMatches/{matchId} {
+      allow read: if signedIn();
+      allow update: if isUmpire(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'sideA', 'sideB', 'format', 'noAd', 'balls', 'firstServer', 'status', 'points', 'pointCount',
+          'startedAt', 'lastPointAt', 'finishedAt', 'timer', 'updatedAt'])
+        && validMatchSetup(request.resource.data)
+        && (request.resource.data.status == resource.data.status
+          || request.time >= resource.data.startsAt - duration.value(1, 'h'))
+        && (resource.data.pointCount == 0
+          || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['format', 'noAd', 'balls', 'firstServer']))
+        && validPointChange(matchId, resource.data, request.resource.data);
+
+      match /points/{pointId} {
+        allow read: if signedIn();
+        allow create: if isUmpire(get(matchPath(matchId)).data)
+          && pointId == string(getAfter(matchPath(matchId)).data.pointCount)
+          && request.resource.data.keys().hasOnly(['n', 'winner', 'at', 'by'])
+          && request.resource.data.n == getAfter(matchPath(matchId)).data.pointCount
+          && getAfter(matchPath(matchId)).data.points == get(matchPath(matchId)).data.points + request.resource.data.winner
+          && request.resource.data.at == request.time
+          && request.resource.data.by == myEmail();
+        allow delete: if isUmpire(get(matchPath(matchId)).data)
+          && pointId == string(get(matchPath(matchId)).data.pointCount)
+          && getAfter(matchPath(matchId)).data.pointCount == get(matchPath(matchId)).data.pointCount - 1;
+      }
+    }
   }
 }

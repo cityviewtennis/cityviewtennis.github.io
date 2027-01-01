@@ -247,8 +247,8 @@ rules in `firestore.rules` and `storage.rules` enforce access:
 Rules commands (run from `apps/`; they need the Firebase CLI, `npm install -g
 firebase-tools`, signed in with `firebase login`):
 
-- `npm run test:rules`: rules tests in `photo-contest/rules.test.js` against
-  the Firestore and Storage emulators (needs Java 25 or later).
+- `npm run test:rules`: rules tests in `photo-contest/rules.test.js` and
+  `scorekeeper/rules.test.js` against the Firestore and Storage emulators (needs Java 25 or later).
 - `npm run deploy:rules`: deploys both rules files. GitHub Actions doesn't.
 
 The bucket allows browser downloads (CORS `GET`) only from the live site and
@@ -256,8 +256,8 @@ The bucket allows browser downloads (CORS `GET`) only from the live site and
 `firebaserules.firestoreServiceAgent` role so Storage rules can read Firestore.
 
 Uploads are limited to members of the `cityviewmembers@googlegroups.com`
-Google Group, whatever their email subscription setting. `isPhotoMember_` in
-`PhotoContest.gs` checks the signed-in user's verified email with `GroupsApp`
+Google Group, whatever their email subscription setting. `isClubMember_` in
+`Shared.gs` (also used by Scorekeeper) checks the signed-in user's verified email with `GroupsApp`
 `hasUser` and caches the answer per account (6 hours for members, 10 minutes
 for others), because Groups reads are rate-limited. Avoid listing the whole
 group with `getUsers`. The script owner must be in the group; run
@@ -272,6 +272,39 @@ and asks club members to have that email added to the mailing list (or to sign
 in with the email already on it, such as the main family member's). A "no" is
 cached for 10 minutes, so a newly added email shows after a reload within that
 time.
+
+## Scorekeeper (pilot)
+
+`/scorekeeper/` is a live scoreboard. Anyone signed in with a verified email
+sees the day's matches and follows a score live; members (the City View
+Members group, checked by `isClubMember_`) claim a court and umpire.
+
+- Claims: courts 1 to 5, starting on the hour from 7am to 10pm, for 1 or 2
+  hours, today only. The owner can claim any day up to 60 days ahead, for up to
+  4 hours, and on a match can change the umpire's email or the hours, or delete
+  it. The umpire can give the court back until the first point.
+- Claims go through Apps Script (`Scorekeeper.gs`: `checkScoreUmpire`,
+  `claimCourt`, `releaseCourt`, `changeCourtClaim`), which writes Firestore with
+  the owner's Google access. Each claimed hour is a `scoreSlots/{date}_{court}_{HH}`
+  document created with an "exists: false" precondition in the same commit as
+  the match, so two claims can't overlap. Clients can't read or write slots.
+- Firestore `scoreMatches/{id}`: the claim (`date`, `court`, `startHour`,
+  `hours`, `startsAt`, `endsAt`, `umpireEmail`, `umpireName`), the setup
+  (`sideA`, `sideB`, `format` of `bo3`, `bo3mtb`, `one` or `pro8`, `noAd`,
+  `balls` of `none`, `7-9` or `9-11`, `firstServer`), `status`
+  (`scheduled`, `live`, `finished`), `points` (a string of `A`/`B`, one letter
+  per point) with `pointCount`, an optional break `timer`, and timestamps.
+  Viewers need one listener; the score is worked out in the browser
+  (`scorekeeper/src/score.js`).
+- Each point is also recorded as `scoreMatches/{id}/points/{n}` (`winner`,
+  `at`, `by`) in the same batch; undo deletes the last one. The rules allow only
+  the umpire (exact sign-in email, lower case) to change a match, from an hour
+  before the claim until 3 hours after it ends, one point at a time, and lock
+  the format once play starts.
+- The board shows sets, games and points, the server, game, break, set and
+  match points, change of ends, ball changes and break timers (90 seconds at
+  changeovers, 2 minutes between sets). Full screen and zoom suit a tablet or a
+  TV; the screen stays awake while a match is open.
 
 ## Task Tracker
 

@@ -30,17 +30,17 @@ const user = (email, emailVerified = true) => ({ email, emailVerified });
 
 test('photo uploads require a verified email in the members group, cached per Google account', () => {
 	const { c, lookups } = setup(['past.member@gmail.com']);
-	assert.equal(c.isPhotoMember_(user('Past.Member@gmail.com')), true);
-	assert.equal(c.isPhotoMember_(user('pastmember+club@gmail.com')), true);
+	assert.equal(c.isClubMember_(user('Past.Member@gmail.com')), true);
+	assert.equal(c.isClubMember_(user('pastmember+club@gmail.com')), true);
 	assert.deepEqual(lookups, ['past.member@gmail.com']);
-	assert.equal(c.isPhotoMember_(user('past.member@gmail.com', false)), false);
-	assert.equal(c.isPhotoMember_(user('stranger@gmail.com')), false);
-	assert.equal(c.isPhotoMember_(user('no-account@example.test')), false);
+	assert.equal(c.isClubMember_(user('past.member@gmail.com', false)), false);
+	assert.equal(c.isClubMember_(user('stranger@gmail.com')), false);
+	assert.equal(c.isClubMember_(user('no-account@example.test')), false);
 	assert.deepEqual(
 		{ ...c.photoContestActions_().checkPhotoMember({}, { user: user('stranger@gmail.com') }) },
 		{ member: false, groupEmail: 'cityviewmembers@googlegroups.com' },
 	);
-	assert.throws(() => c.isPhotoMember_(user('down@gmail.com')), /too many times/);
+	assert.throws(() => c.isClubMember_(user('down@gmail.com')), /too many times/);
 });
 
 test('photo files are removed when the uploader’s retention choice says so', () => {

@@ -15,7 +15,7 @@ const DEFAULT_OWNER_EMAIL = 'cityviewtennis@gmail.com';
 function actions_() {
 	return {
 		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(), ...dashboardActions_(),
-		...boardActions_(), ...photoContestActions_(),
+		...boardActions_(), ...photoContestActions_(), ...scorekeeperActions_(),
 	};
 }
 
@@ -449,4 +449,36 @@ function trashFiles_(files) {
 function jsonResponse_(body) {
 	return ContentService.createTextOutput(JSON.stringify(body))
 		.setMimeType(ContentService.MimeType.JSON);
+}
+
+// Club members are the members of the club's Google Group, whatever their subscription setting.
+const CLUB_MEMBERS_GROUP = 'cityviewmembers@googlegroups.com';
+const CLUB_MEMBER_CACHE_SECONDS = 21600;
+const CLUB_NON_MEMBER_CACHE_SECONDS = 600;
+
+// Groups reads are rate-limited, so each answer is cached; a member who just joined waits up to 10 minutes.
+function isClubMember_(user) {
+	const email = verifiedEmail_(user);
+	if (!email) return false;
+	const key = `club-member:${emailKey_(email)}`;
+	const cached = readCache_(key);
+	if (cached) return cached === 'yes';
+	let member;
+	try {
+		member = GroupsApp.getGroupByEmail(CLUB_MEMBERS_GROUP).hasUser(email);
+	} catch (error) {
+		// Addresses without a Google account throw instead of returning false.
+		if (!/invalid email/i.test(error?.message || '')) throw error;
+		member = false;
+	}
+	writeCache_(key, member ? 'yes' : 'no', member ? CLUB_MEMBER_CACHE_SECONDS : CLUB_NON_MEMBER_CACHE_SECONDS);
+	return member;
+}
+
+// Run from the editor once to grant the Groups permission and check the script can read the group.
+function testMembersGroup() {
+	const group = GroupsApp.getGroupByEmail(CLUB_MEMBERS_GROUP);
+	const owner = Session.getEffectiveUser().getEmail();
+	console.log(`Opened ${group.getEmail()}; the script owner's role is ${group.getRole(owner)}.`);
+	console.log(`${owner} is a member: ${group.hasUser(owner)}`);
 }

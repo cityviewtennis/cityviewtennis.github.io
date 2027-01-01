@@ -17,6 +17,7 @@ export default defineConfig({
 				board: resolve(root, 'board/index.html'),
 				ask: resolve(root, 'ask/index.html'),
 				photoContest: resolve(root, 'photo-contest/index.html'),
+				scorekeeper: resolve(root, 'scorekeeper/index.html'),
 			},
 		},
 	},
