@@ -1,4 +1,4 @@
-// Counts for the Operations Hub. Each count is null when its sheet can't be read, so one problem doesn't hide the rest.
+// Counts for the Club Hub. Each count is null when its sheet can't be read, so one problem doesn't hide the rest.
 function dashboardActions_() {
 	return { dashboard: (request, { user, config }) => dashboard_(user, config) };
 }

@@ -1,6 +1,6 @@
 # City View Tennis Club apps
 
-One Vite project for the club's web apps: the splash page (`index.html`), Work
+One Vite project for the club's web apps: the splash page, called the Club Hub (`index.html`), Work
 Log (`work-log/`) and Issue Tracker (`issues/`), with shared code in `shared/`
 and the Apps Script backend in `apps-script/`.
 
