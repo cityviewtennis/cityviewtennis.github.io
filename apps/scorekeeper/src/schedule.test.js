@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeTimer, clock, courtGrid, hourLabel, reminders, startOptions, timeRange } from './schedule.js';
+import { activeTimer, clock, courtGrid, hourLabel, privateStubs, reminders, startOptions, timeRange } from './schedule.js';
 import { scoreMatch } from './score.js';
+
+test('claimed hours of matches the viewer can’t read become private placeholders', () => {
+	const slots = [
+		{ id: '2027-07-01_2_19', matchId: 'p1', court: 2 },
+		{ id: '2027-07-01_2_18', matchId: 'p1', court: 2 },
+		{ id: '2027-07-01_4_09', matchId: 'm1', court: 4 },
+	];
+	assert.deepEqual(privateStubs(slots, [{ id: 'm1' }]), [{ id: 'p1', court: 2, startHour: 18, hours: 2, private: true, stub: true }]);
+	assert.deepEqual(startOptions({ matches: privateStubs(slots, []), court: 2, hours: 1 }).slice(10, 13), [17, 20, 21]);
+});
 
 test('hour labels and ranges', () => {
 	assert.equal(hourLabel(7), '7 am');

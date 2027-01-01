@@ -127,6 +127,23 @@
 								<p class="hint">For doubles, enter both names, such as “Chen / Wong”.</p>
 							</div>
 							<div class="field">
+								<label for="side-a-emails"><span data-side-name="A">Player 1</span> email (optional)</label>
+								<input id="side-a-emails" type="text" inputmode="email" autocomplete="off" placeholder="e.g. alex@gmail.com">
+							</div>
+							<div class="field">
+								<label for="side-b-emails"><span data-side-name="B">Player 2</span> email (optional)</label>
+								<input id="side-b-emails" type="text" inputmode="email" autocomplete="off" placeholder="e.g. sam@gmail.com">
+								<p class="hint">Up to 2 per side, separated by spaces, commas or slashes. Only you, the players and the club see them.</p>
+							</div>
+							<fieldset class="fieldset-plain">
+								<legend class="label">Email the final result to</legend>
+								<label class="checkbox"><input type="checkbox" name="email-to" value="umpire"> Me (the umpire)</label>
+								<label class="checkbox"><input type="checkbox" name="email-to" value="A"> <span data-side-name="A">Player 1</span></label>
+								<label class="checkbox"><input type="checkbox" name="email-to" value="B"> <span data-side-name="B">Player 2</span></label>
+								<p class="hint">Sent about 10 minutes after the match ends, so a mis-tapped last point can still be undone.</p>
+							</fieldset>
+							<label class="checkbox"><input id="match-private" type="checkbox"> Private match: only you, the players and the club can see the score</label>
+							<div class="field">
 								<label for="match-format">Format</label>
 								<select id="match-format"></select>
 							</div>
@@ -153,8 +170,8 @@
 
 					<section id="names-card" class="card sk-card" hidden>
 						<details>
-							<summary>Fix player names</summary>
-							<form id="names-form" class="stack">
+							<summary>Match settings</summary>
+							<form id="names-form" class="stack" novalidate>
 								<div class="field">
 									<label for="rename-a">Player or team 1</label>
 									<input id="rename-a" type="text" maxlength="40" required>
@@ -163,7 +180,32 @@
 									<label for="rename-b">Player or team 2</label>
 									<input id="rename-b" type="text" maxlength="40" required>
 								</div>
-								<button type="submit" class="button button-secondary">Save names</button>
+								<div class="field">
+									<label for="settings-a-emails"><span data-side-name="A">Player 1</span> email (optional)</label>
+									<input id="settings-a-emails" type="text" inputmode="email" autocomplete="off">
+								</div>
+								<div class="field">
+									<label for="settings-b-emails"><span data-side-name="B">Player 2</span> email (optional)</label>
+									<input id="settings-b-emails" type="text" inputmode="email" autocomplete="off">
+									<p class="hint">Up to 2 per side, separated by spaces, commas or slashes.</p>
+								</div>
+								<fieldset id="settings-server" class="fieldset-plain">
+									<legend class="label">Serves first</legend>
+									<div class="sk-segmented">
+										<label><input type="radio" name="settings-first-server" value="A"><span data-side-name="A">Player 1</span></label>
+										<label><input type="radio" name="settings-first-server" value="B"><span data-side-name="B">Player 2</span></label>
+									</div>
+									<p class="hint">You can change this until the first point.</p>
+								</fieldset>
+								<fieldset class="fieldset-plain">
+									<legend class="label">Email the final result to</legend>
+									<label class="checkbox"><input type="checkbox" name="settings-email-to" value="umpire"> Me (the umpire)</label>
+									<label class="checkbox"><input type="checkbox" name="settings-email-to" value="A"> <span data-side-name="A">Player 1</span></label>
+									<label class="checkbox"><input type="checkbox" name="settings-email-to" value="B"> <span data-side-name="B">Player 2</span></label>
+								</fieldset>
+								<label class="checkbox"><input id="settings-private" type="checkbox"> Private match: only you, the players and the club can see the score</label>
+								<button type="submit" class="button button-secondary">Save settings</button>
+								<p id="settings-message" class="message" role="status" aria-live="polite"></p>
 							</form>
 						</details>
 					</section>

@@ -22,7 +22,8 @@ function emailLine_(line) {
 	return `<strong style="color:#1f2a1f;">${escapeHtml_(field[1])}:</strong> ${linkify_(escapeHtml_(field[2]))}`;
 }
 
-function emailHtml_(subject, text) {
+// card: optional ready-made HTML (such as a scoreboard) shown under the heading.
+function emailHtml_(subject, text, card = '') {
 	const paragraphs = String(text ?? '').trim().split(/\n\s*\n/).map((block) => (
 		`<p style="margin:0 0 16px;">${block.split('\n').map(emailLine_).join('<br>')}</p>`
 	));
@@ -37,7 +38,7 @@ function emailHtml_(subject, text) {
 <tr><td style="height:4px;background:${EMAIL_GREEN};font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="padding:20px 24px 4px;">
 <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:${EMAIL_GREEN};">${escapeHtml_(subject)}</h1>
-${paragraphs.join('\n')}
+${card}${paragraphs.join('\n')}
 </td></tr>
 <tr><td style="padding:16px 24px 20px;border-top:1px solid #e3e8e3;font-size:12px;color:#6b756b;">
 ${EMAIL_SENDER_NAME} &middot; <a href="${APP_URL}/" style="color:#6b756b;">Club Hub</a> &middot; <a href="mailto:info@cityviewtennis.ca" style="color:#6b756b;">info@cityviewtennis.ca</a>

@@ -292,8 +292,9 @@ newly added email shows after a reload within that time.
 ## Scorekeeper (pilot)
 
 `/scorekeeper/` is a live scoreboard. Anyone signed in with a verified email
-sees the day's matches and follows a score live; members (the City View
-Members group, checked by `isClubMember_`) claim a court and umpire.
+sees the day's matches and follows a score live, unless the umpire makes the
+match private; members (the City View Members group, checked by
+`isClubMember_`) claim a court and umpire.
 
 - Claims: courts 1 to 5, starting on the hour from 7am to 10pm, for 1 or 2
   hours, today only, and at most 2 hours a day per member (checked and committed
@@ -306,15 +307,40 @@ Members group, checked by `isClubMember_`) claim a court and umpire.
   `claimCourt`, `releaseCourt`, `changeCourtClaim`), which writes Firestore with
   the owner's Google access. Each claimed hour is a `scoreSlots/{date}_{court}_{HH}`
   document created with an "exists: false" precondition in the same commit as
-  the match, so two claims can't overlap. Clients can't read or write slots.
+  the match, so two claims can't overlap. Signed-in users can read slots (court
+  and match ID only), so private matches still show as taken; nobody writes them
+  directly.
 - Firestore `scoreMatches/{id}`: the claim (`date`, `court`, `startHour`,
   `hours`, `startsAt`, `endsAt`, `umpireEmail`, `umpireName`), the setup
   (`sideA`, `sideB`, `format` of `bo3`, `bo3mtb`, `one` or `pro8`, `noAd`,
-  `balls` of `none`, `7-9` or `9-11`, `firstServer`), `status`
-  (`scheduled`, `live`, `finished`), `points` (a string of `A`/`B`, one letter
-  per point) with `pointCount`, an optional break `timer`, and timestamps.
-  Viewers need one listener; the score is worked out in the browser
-  (`scorekeeper/src/score.js`).
+  `balls` of `none`, `7-9` or `9-11`, `firstServer`), `private`, `emailTo`
+  (any of `umpire`, `A`, `B`), `resultEmail` (`queued` or `sent`, set only by
+  the backend), `status` (`scheduled`, `live`, `finished`), `points` (a string
+  of `A`/`B`, one letter per point) with `pointCount`, an optional break
+  `timer`, and timestamps. Viewers need one listener; the score is worked out
+  in the browser (`scorekeeper/src/score.js`).
+- Player emails (optional, up to 2 a side, separated by spaces, commas,
+  semicolons, colons or slashes) are in `scoreMatches/{id}/people/contacts`
+  (`emailsA`, `emailsB`). Only the umpire writes them; only the umpire, those
+  players and the club account read them.
+- Private matches: only the umpire, the players (by their emails) and the club
+  account can read the match and its points. The day's list queries
+  `private == false` plus the umpire's own matches, and shows other private
+  matches as "Private match" from their slots. The rules check
+  `private == false` rather than `get('private', false)`, which lets list
+  queries through for every document.
+- The umpire's Match settings (collapsed, below the score pad so they aren't
+  tapped by mistake) fix names and player emails, change who serves first until
+  the first point, switch privacy and pick who gets the result email.
+- Result email: when a match ends, the umpire's page calls `queueMatchResult`.
+  `sendScoreResults` runs every 5 minutes and, about 10 minutes after the
+  match ended (time to undo a mis-tapped last point), emails each picked person
+  once (the umpire may also be a player) a scoreboard-style result. If play has
+  resumed, nothing is sent; a match's result is emailed only once, even if it's
+  finished again after an undo. The backend scores matches with `ScoreRules.gs`, a
+  copy of `scorekeeper/src/score.js` made by `npm run sync-score` (a test checks
+  they match). Run `installScoreResultTrigger` once from the Apps Script editor
+  to schedule it; it also marks matches from before the private switch as public.
 - Each point is also recorded as `scoreMatches/{id}/points/{n}` (`winner`,
   `at`, `by`) in the same batch; undo deletes the last one. The rules allow only
   the umpire (exact sign-in email, lower case) to change a match, from an hour
@@ -324,10 +350,10 @@ Members group, checked by `isClubMember_`) claim a court and umpire.
   match points, change of ends, ball changes and break timers (90 seconds at
   changeovers, 2 minutes between sets). Full screen and zoom suit a tablet or a
   TV; the screen stays awake while a match is open.
-- Stage 2 (planned): a point-by-point history viewer; a members-only chat
-  during a match (not replayable); optional player emails, so only those
-  players can view or share photos and videos members attach during the match;
-  and Scorekeeper admins with similar privileges to the club account.
+- Stage 2 (planned, in this order): a point-by-point history viewer;
+  Scorekeeper admins with similar privileges to the club account; a
+  members-only chat during a match (not replayable); and photos and videos
+  members attach during a match, which only its players can view or share.
 
 ## Task Tracker
 

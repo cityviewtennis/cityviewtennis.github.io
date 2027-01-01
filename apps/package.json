@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test apps-script/Code.test.js apps-script/WorkLog.test.js apps-script/Issues.test.js apps-script/Team.test.js apps-script/Tasks.test.js apps-script/Board.test.js apps-script/Ask.test.js apps-script/Email.test.js apps-script/PhotoContest.test.js apps-script/Scorekeeper.test.js work-log/src/work-time.test.js issues/src/issue-time.test.js tasks/src/task-list.test.js tasks/src/gantt.test.js board/src/board-items.test.js photo-contest/src/contest.test.js scorekeeper/src/score.test.js scorekeeper/src/schedule.test.js ask/src/prompt.test.js hub/dashboard.test.js",
+    "test": "node --test apps-script/Code.test.js apps-script/WorkLog.test.js apps-script/Issues.test.js apps-script/Team.test.js apps-script/Tasks.test.js apps-script/Board.test.js apps-script/Ask.test.js apps-script/Email.test.js apps-script/PhotoContest.test.js apps-script/Scorekeeper.test.js work-log/src/work-time.test.js issues/src/issue-time.test.js tasks/src/task-list.test.js tasks/src/gantt.test.js board/src/board-items.test.js photo-contest/src/contest.test.js scorekeeper/src/score.test.js scorekeeper/src/schedule.test.js scorekeeper/src/people.test.js ask/src/prompt.test.js hub/dashboard.test.js",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-cvtc 'node --test --test-concurrency=1 photo-contest/rules.test.js scorekeeper/rules.test.js'",
     "deploy:rules": "firebase deploy --only firestore:rules,storage",
     "preview": "vite preview",
-    "update-pages": "node ask/update-club-pages.js"
+    "update-pages": "node ask/update-club-pages.js",
+    "sync-score": "node scorekeeper/sync-score-gs.js"
   },
   "dependencies": {
     "firebase": "^13.5.1"

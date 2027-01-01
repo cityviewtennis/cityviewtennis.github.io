@@ -47,6 +47,7 @@ export function renderBoard(node, match, now = Date.now()) {
 		element('span', 'sk-when', timeRange(match.startHour, match.hours)),
 		element('span', `sk-status sk-status-${match.status}`, statusLabel(match, score)),
 	);
+	if (match.private) head.append(element('span', 'sk-status sk-status-private', 'Private'));
 	const format = element('p', 'sk-format', `${FORMATS[match.format]?.label ?? ''}${match.noAd ? ' · No-ad' : ''} · Umpire ${match.umpireName || match.umpireEmail}`);
 
 	const columns = setColumns(score);

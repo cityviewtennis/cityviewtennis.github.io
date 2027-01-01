@@ -5,19 +5,23 @@ import { loadAppsScript } from './load-apps-script.js';
 
 const OWNER = 'cityviewtennis@gmail.com';
 
-function setup({ members = ['member@gmail.com'], conflict = false, match = null, claimed = [] } = {}) {
+function setup({ members = ['member@gmail.com'], conflict = false, match = null, claimed = [], contacts = null, queued = [] } = {}) {
 	const commits = [];
 	const queries = [];
 	const events = [];
+	const emails = [];
 	const context = createContext({
 		console: { error() {}, log() {} },
 		LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
 		CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) },
 		GroupsApp: { getGroupByEmail: () => ({ hasUser: (email) => members.includes(email) }) },
+		MailApp: { sendEmail: (message) => emails.push(message) },
 		ScriptApp: { getOAuthToken: () => 'token' },
 		Utilities: {
 			getUuid: () => 'abcdef12-3456-7890-abcd-ef1234567890',
-			formatDate: (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(date),
+			formatDate: (date, zone, pattern) => (pattern === 'EEEE, MMMM d, yyyy'
+				? new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(date)
+				: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(date)),
 		},
 		UrlFetchApp: {
 			fetch: (url, options = {}) => {
@@ -30,8 +34,18 @@ function setup({ members = ['member@gmail.com'], conflict = false, match = null,
 				}
 				if (url.endsWith(':runQuery')) {
 					events.push('query');
-					queries.push(JSON.parse(options.payload).structuredQuery);
+					const structuredQuery = JSON.parse(options.payload).structuredQuery;
+					queries.push(structuredQuery);
+					if (structuredQuery.where.fieldFilter?.field.fieldPath === 'resultEmail') {
+						return { getResponseCode: () => 200, getContentText: () => JSON.stringify(queued.map((document) => ({ document }))) };
+					}
 					return { getResponseCode: () => 200, getContentText: () => JSON.stringify(claimed.map((hours) => ({ document: { fields: { hours: { integerValue: String(hours) } } } }))) };
+				}
+				if (url.endsWith('/people/contacts')) {
+					if (contacts === 'error') return { getResponseCode: () => 503, getContentText: () => 'unavailable' };
+					return contacts
+						? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ fields: contacts }) }
+						: { getResponseCode: () => 404, getContentText: () => '{}' };
 				}
 				if (url.includes('/points?')) {
 					return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ documents: [{ name: 'x/points/1' }, { name: 'x/points/2' }] }) };
@@ -41,7 +55,7 @@ function setup({ members = ['member@gmail.com'], conflict = false, match = null,
 		},
 	});
 	loadAppsScript(context);
-	return { c: context, commits, queries, events };
+	return { c: context, commits, queries, events, emails };
 }
 
 const user = (email) => ({ email, emailVerified: true, displayName: 'Pat Lee' });
@@ -95,6 +109,9 @@ test('a claim creates the match and one slot per hour in one commit, and fails i
 	assert.equal(fields.umpireName.stringValue, 'Pat Lee');
 	assert.equal(fields.pointCount.integerValue, '0');
 	assert.deepEqual(fields.startedAt, { nullValue: null });
+	assert.deepEqual(JSON.parse(JSON.stringify([fields.private, fields.emailTo, fields.resultEmail])), [
+		{ booleanValue: false }, { arrayValue: { values: [] } }, { nullValue: null },
+	]);
 
 	assert.throws(() => c.claimCourt_({ court: 3, startHour: 21, hours: 1 }, { user: user('stranger@gmail.com'), config }), /Only club members/);
 	const busy = setup({ claimed: [1] });
@@ -123,16 +140,16 @@ test('the umpire releases a claim before the first point; the owner deletes any 
 	const { c, commits } = setup({ match: matchDocument() });
 	c.releaseCourt_({ matchId: 'm1' }, { user: user('member@gmail.com'), config });
 	assert.deepEqual(commits[0].map((write) => write.delete.split('/').slice(-2).join('/')), [
-		'scoreSlots/2099-07-01_3_18', 'scoreSlots/2099-07-01_3_19', 'scoreMatches/m1',
+		'scoreSlots/2099-07-01_3_18', 'scoreSlots/2099-07-01_3_19', 'people/contacts', 'scoreMatches/m1',
 	]);
-	assert.equal(commits[0][2].currentDocument.updateTime, '2027-07-01T12:00:00Z');
+	assert.equal(commits[0][3].currentDocument.updateTime, '2027-07-01T12:00:00Z');
 	assert.throws(() => c.releaseCourt_({ matchId: 'm1' }, { user: user('other@gmail.com'), config }), /Only the umpire/);
 
 	const started = setup({ match: matchDocument({ pointCount: { integerValue: '12' } }) });
 	assert.throws(() => started.c.releaseCourt_({ matchId: 'm1' }, { user: user('member@gmail.com'), config }), /has started/);
 	started.c.releaseCourt_({ matchId: 'm1' }, { user: user(OWNER), config });
 	assert.equal(started.commits[0].length, 2);
-	assert.equal(started.commits[1].length, 3);
+	assert.equal(started.commits[1].length, 4);
 });
 
 test('only the owner changes the umpire email or the hours, adding or removing slots', () => {
@@ -151,4 +168,93 @@ test('only the owner changes the umpire email or the hours, adding or removing s
 	shorter.c.changeCourtClaim_({ matchId: 'm1', hours: 1 }, { user: user(OWNER), config });
 	assert.equal(shorter.commits[0][0].delete.split('/').pop(), '2099-07-01_3_19');
 	assert.throws(() => shorter.c.changeCourtClaim_({ matchId: 'm1', hours: 5 }, { user: user(OWNER), config }), /1 to 4/);
+});
+
+const emailTo = (...values) => ({ arrayValue: { values: values.map((value) => ({ stringValue: value })) } });
+const finishedMatch = (fields = {}) => matchDocument({
+	status: { stringValue: 'finished' },
+	sideA: { stringValue: 'Alex <Chen>' },
+	sideB: { stringValue: 'Sam' },
+	format: { stringValue: 'one' },
+	points: { stringValue: 'AAAA'.repeat(5) + 'BBBB' + 'AAAA' },
+	umpireName: { stringValue: 'Pat Lee' },
+	emailTo: emailTo('umpire', 'A', 'B'),
+	startedAt: { timestampValue: '2099-07-01T22:00:00Z' },
+	finishedAt: { timestampValue: '2099-07-01T23:05:00Z' },
+	...fields,
+});
+const contactFields = {
+	emailsA: emailTo('member@gmail.com'),
+	emailsB: emailTo('sam@gmail.com', 'kim@gmail.com'),
+};
+
+test('the umpire queues the result email of a finished match; the owner can too', () => {
+	const { c, commits } = setup({ match: finishedMatch() });
+	assert.equal(c.queueMatchResult_({ matchId: 'm1' }, { user: user('member@gmail.com'), config }).queued, true);
+	assert.equal(commits[0][0].update.fields.resultEmail.stringValue, 'queued');
+	assert.deepEqual([...commits[0][0].updateMask.fieldPaths], ['resultEmail']);
+	assert.throws(() => c.queueMatchResult_({ matchId: 'm1' }, { user: user('viewer@gmail.com'), config }), /Only the umpire/);
+	c.queueMatchResult_({ matchId: 'm1' }, { user: user(OWNER), config });
+
+	const live = setup({ match: finishedMatch({ status: { stringValue: 'live' } }) });
+	assert.equal(live.c.queueMatchResult_({ matchId: 'm1' }, { user: user('member@gmail.com'), config }).queued, false);
+	const nobody = setup({ match: finishedMatch({ emailTo: emailTo() }) });
+	assert.equal(nobody.c.queueMatchResult_({ matchId: 'm1' }, { user: user('member@gmail.com'), config }).queued, false);
+	const already = setup({ match: finishedMatch({ resultEmail: { stringValue: 'queued' } }) });
+	already.c.queueMatchResult_({ matchId: 'm1' }, { user: user('member@gmail.com'), config });
+	// Finishing again after an undo doesn't email everyone a second time.
+	const sent = setup({ match: finishedMatch({ resultEmail: { stringValue: 'sent' } }) });
+	assert.equal(sent.c.queueMatchResult_({ matchId: 'm1' }, { user: user('member@gmail.com'), config }).queued, false);
+	assert.equal(already.commits.length + sent.commits.length + live.commits.length, 0);
+});
+
+test('result emails wait 10 minutes, go once to each picked person, and are dropped if play resumed', () => {
+	const { c, commits, emails } = setup({ contacts: contactFields });
+	const api = c.scoreApi_('cvtc-apps');
+	const match = c.scoreMatchFromDocument_(finishedMatch());
+	assert.equal(c.sendScoreResult_(api, match, new Date('2099-07-01T23:12:00Z')), 0);
+	assert.equal(commits.length, 0);
+
+	assert.equal(c.sendScoreResult_(api, match, new Date('2099-07-01T23:16:00Z')), 3);
+	assert.equal(commits[0][0].update.fields.resultEmail.stringValue, 'sent');
+	assert.equal(commits[0][0].currentDocument.updateTime, '2027-07-01T12:00:00Z');
+	// The umpire also played on side A, so they get one email; each person gets their own.
+	assert.deepEqual(emails.map((email) => email.to), ['member@gmail.com', 'sam@gmail.com', 'kim@gmail.com']);
+	const [email] = emails;
+	assert.equal(email.subject, 'Match result: Alex <Chen> def. Sam 6-1');
+	assert.match(email.body, /^Alex <Chen> def\. Sam: 6-1\n\nCourt: 3\nDate: Wednesday, July 1, 2099\nTime: 6 pm – 8 pm\nFormat: One set to 6\nUmpire: Pat Lee\nMatch time: 1 h 5 min/);
+	assert.match(email.body, /https:\/\/go\.cityviewtennis\.ca\/scorekeeper\/\?match=m1/);
+	assert.match(email.htmlBody, /background:#1c1c1e/);
+	assert.match(email.htmlBody, /Alex &lt;Chen&gt; ✓/);
+	assert.match(email.htmlBody, /Alex &lt;Chen&gt; wins/);
+	assert.doesNotMatch(email.htmlBody, /<Chen>/);
+
+	const picky = setup({ contacts: contactFields });
+	picky.c.sendScoreResult_(picky.c.scoreApi_('cvtc-apps'), picky.c.scoreMatchFromDocument_(finishedMatch({ emailTo: emailTo('B') })), new Date('2099-07-02T00:00:00Z'));
+	assert.deepEqual(picky.emails.map((email) => email.to), ['sam@gmail.com', 'kim@gmail.com']);
+
+	const resumed = setup();
+	resumed.c.sendScoreResult_(resumed.c.scoreApi_('cvtc-apps'), resumed.c.scoreMatchFromDocument_(finishedMatch({ status: { stringValue: 'live' } })), new Date('2099-07-02T00:00:00Z'));
+	assert.deepEqual(resumed.commits[0][0].update.fields.resultEmail, { nullValue: null });
+	assert.equal(resumed.emails.length, 0);
+
+	// Another run already claimed it: the precondition fails and nothing is sent twice.
+	const raced = setup({ conflict: true, contacts: contactFields });
+	raced.c.sendScoreResult_(raced.c.scoreApi_('cvtc-apps'), raced.c.scoreMatchFromDocument_(finishedMatch()), new Date('2099-07-02T00:00:00Z'));
+	assert.equal(raced.emails.length, 0);
+
+	// A failed lookup leaves it queued for the next run.
+	const flaky = setup({ contacts: 'error' });
+	assert.throws(() => flaky.c.sendScoreResult_(flaky.c.scoreApi_('cvtc-apps'), flaky.c.scoreMatchFromDocument_(finishedMatch()), new Date('2099-07-02T00:00:00Z')), /503/);
+	assert.equal(flaky.commits.length, 0);
+});
+
+test('a match ended early says so, and the backend scoring rules match the Scorekeeper page', async () => {
+	const { c } = setup();
+	const message = c.scoreResultEmail_(c.scoreMatchFromDocument_(finishedMatch({ points: { stringValue: 'AAAABBBB' } })));
+	assert.equal(message.subject, 'Match result: Alex <Chen> vs Sam, ended early 1-1');
+	assert.match(message.htmlBody, />Ended</);
+	const { readScoreRules } = await import('../scorekeeper/sync-score-gs.js');
+	const { generated, current } = readScoreRules();
+	assert.equal(current, generated, 'Run `npm run sync-score` after changing scorekeeper/src/score.js.');
 });

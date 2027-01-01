@@ -39,6 +39,22 @@ export function startOptions({ matches, court, hours, currentHour = null }) {
 	return options;
 }
 
+// Private matches the viewer can't read still hold their court: each claimed hour is a scoreSlots
+// document ({date}_{court}_{HH}, with its matchId). Matches not already listed become placeholders.
+export function privateStubs(slots, matches) {
+	const listed = new Set(matches.map((match) => match.id));
+	const byMatch = new Map();
+	for (const slot of slots) {
+		if (!slot.matchId || listed.has(slot.matchId)) continue;
+		const hour = Number(slot.id.split('_').pop());
+		const stub = byMatch.get(slot.matchId) ?? { id: slot.matchId, court: slot.court, startHour: hour, hours: 0, private: true, stub: true };
+		stub.startHour = Math.min(stub.startHour, hour);
+		stub.hours += 1;
+		byMatch.set(slot.matchId, stub);
+	}
+	return [...byMatch.values()];
+}
+
 // One row per hour, one cell per court: the match that claimed it, or null.
 export function courtGrid(matches) {
 	const rows = [];

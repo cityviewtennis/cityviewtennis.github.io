@@ -214,7 +214,8 @@ service cloud.firestore {
 
     // Scorekeeper. The Apps Script backend creates, releases and changes claims (it checks club
     // membership); the umpire sets the match up and scores it one point at a time until 3 hours
-    // after the claim ends. Anyone signed in with a verified email can follow the score.
+    // after the claim ends. Anyone signed in with a verified email can follow the score, unless the umpire
+    // makes the match private.
     function matchPath(matchId) {
       return /databases/$(database)/documents/scoreMatches/$(matchId);
     }
@@ -228,6 +229,34 @@ service cloud.firestore {
         && request.time <= game.endsAt + duration.value(3, 'h');
     }
 
+    // Players' emails live in scoreMatches/{id}/people/contacts, so only those allowed can read them.
+    function contactsPath(matchId) {
+      return /databases/$(database)/documents/scoreMatches/$(matchId)/people/contacts;
+    }
+
+    function isPlayer(matchId) {
+      return exists(contactsPath(matchId))
+        && (myEmail() in get(contactsPath(matchId)).data.emailsA || myEmail() in get(contactsPath(matchId)).data.emailsB);
+    }
+
+    // A private match is seen only by its umpire, its players and the club account.
+    // Not game.get('private', false): in a list query that default lets every document through.
+    // Matches from before the switch get private: false from installScoreResultTrigger (Scorekeeper.gs).
+    function canView(matchId, game) {
+      return signedIn() && (game.private == false || isOwner()
+        || game.umpireEmail == myEmail() || isPlayer(matchId));
+    }
+
+    function validEmailAt(list, index) {
+      return list.size() <= index || (list[index] is string && list[index].size() <= 120
+        && list[index] == list[index].lower() && list[index].matches('[^@ ]+@[^@ ]+[.][^@ ]+'));
+    }
+
+    // Up to two players a side (doubles).
+    function validEmails(list) {
+      return list is list && list.size() <= 2 && validEmailAt(list, 0) && validEmailAt(list, 1);
+    }
+
     function validMatchSetup(data) {
       return data.sideA is string && data.sideA.size() <= 40
         && data.sideB is string && data.sideB.size() <= 40
@@ -238,6 +267,9 @@ service cloud.firestore {
         && data.status in ['scheduled', 'live', 'finished']
         && data.points is string && data.points.size() <= 800
         && data.pointCount == data.points.size()
+        && data.get('private', false) is bool
+        && data.get('emailTo', []) is list && data.get('emailTo', []).size() <= 3
+        && data.get('emailTo', []).hasOnly(['umpire', 'A', 'B'])
         && data.updatedAt == request.time
         && (data.get('timer', null) == null || (data.timer.keys().hasOnly(['label', 'endsAt'])
           && data.timer.label is string && data.timer.label.size() <= 30 && data.timer.endsAt is timestamp));
@@ -258,11 +290,11 @@ service cloud.firestore {
     }
 
     match /scoreMatches/{matchId} {
-      allow read: if signedIn();
+      allow read: if canView(matchId, resource.data);
       allow update: if isUmpire(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'sideA', 'sideB', 'format', 'noAd', 'balls', 'firstServer', 'status', 'points', 'pointCount',
-          'startedAt', 'lastPointAt', 'finishedAt', 'timer', 'updatedAt'])
+          'startedAt', 'lastPointAt', 'finishedAt', 'timer', 'private', 'emailTo', 'updatedAt'])
         && validMatchSetup(request.resource.data)
         && (request.resource.data.status == resource.data.status
           || request.time >= resource.data.startsAt - duration.value(1, 'h'))
@@ -271,7 +303,7 @@ service cloud.firestore {
         && validPointChange(matchId, resource.data, request.resource.data);
 
       match /points/{pointId} {
-        allow read: if signedIn();
+        allow read: if canView(matchId, get(matchPath(matchId)).data);
         allow create: if isUmpire(get(matchPath(matchId)).data)
           && pointId == string(getAfter(matchPath(matchId)).data.pointCount)
           && request.resource.data.keys().hasOnly(['n', 'winner', 'at', 'by'])
@@ -283,6 +315,22 @@ service cloud.firestore {
           && pointId == string(get(matchPath(matchId)).data.pointCount)
           && getAfter(matchPath(matchId)).data.pointCount == get(matchPath(matchId)).data.pointCount - 1;
       }
+
+      match /people/{docId} {
+        allow get: if docId == 'contacts' && signedIn() && (isOwner()
+          || get(matchPath(matchId)).data.umpireEmail == myEmail()
+          || myEmail() in resource.data.emailsA || myEmail() in resource.data.emailsB);
+        allow create, update: if docId == 'contacts' && isUmpire(get(matchPath(matchId)).data)
+          && request.resource.data.keys().hasOnly(['emailsA', 'emailsB', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['emailsA', 'emailsB', 'updatedAt'])
+          && validEmails(request.resource.data.emailsA) && validEmails(request.resource.data.emailsB)
+          && request.resource.data.updatedAt == request.time;
+      }
+    }
+
+    // Claimed hours (court and match ID only), so the day's grid shows private matches as taken.
+    match /scoreSlots/{slotId} {
+      allow read: if signedIn();
     }
   }
 }

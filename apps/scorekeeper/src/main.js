@@ -8,8 +8,9 @@ import { renderMembershipRequest } from '../../shared/membership-request.js';
 import { formatDate, torontoNow } from '../../shared/toronto-time.js';
 import { matchOptions, renderBoard, sideName, statusLabel } from './board.js';
 import { db } from './data.js';
+import { emailProblem, parseEmails } from './people.js';
 import {
-	COURTS, MEMBER_HOURS, OWNER_HOURS, courtGrid, hourLabel, startOptions, timeRange,
+	COURTS, MEMBER_HOURS, OWNER_HOURS, courtGrid, hourLabel, privateStubs, startOptions, timeRange,
 } from './schedule.js';
 import { BALLS, FORMATS, scoreLine, scoreMatch } from './score.js';
 import '../../shared/styles.css';
@@ -45,6 +46,7 @@ const setupForm = $('#setup-form');
 const setupMessage = $('#setup-message');
 const namesCard = $('#names-card');
 const namesForm = $('#names-form');
+const settingsMessage = $('#settings-message');
 const ownerCard = $('#owner-card');
 const ownerForm = $('#owner-form');
 const ownerMessage = $('#owner-message');
@@ -59,6 +61,8 @@ let matches = [];
 let match = null;
 let stopList = null;
 let stopMatch = null;
+let stopContacts = null;
+let contacts = null;
 let ticker = null;
 let wakeLock = null;
 let busy = false;
@@ -106,6 +110,7 @@ function fromSnapshot(snapshot) {
 		id: snapshot.id,
 		...data,
 		points: data.points || '',
+		emailTo: Array.isArray(data.emailTo) ? data.emailTo : [],
 		startsAt: date(data.startsAt),
 		endsAt: date(data.endsAt),
 		lastPointAt: date(data.lastPointAt),
@@ -133,6 +138,9 @@ function route() {
 	const matchId = matchIdFromUrl();
 	stopMatch?.();
 	stopMatch = null;
+	stopContacts?.();
+	stopContacts = null;
+	contacts = null;
 	match = null;
 	clearInterval(ticker);
 	homeView.hidden = Boolean(matchId);
@@ -142,35 +150,54 @@ function route() {
 	window.scrollTo(0, 0);
 }
 
-// Match list and court grid for one day, kept live.
+// Match list and court grid for one day, kept live. Everyone reads the public matches and the claimed
+// hours; umpires also read their own (possibly private) matches. Other private matches show as placeholders.
 function watchDay(date) {
 	stopList?.();
 	const id = session;
-	stopList = onSnapshot(query(collection(db, 'scoreMatches'), where('date', '==', date)), (snapshot) => {
-		if (id !== session) return;
-		matches = snapshot.docs.map(fromSnapshot).sort((a, b) => a.startHour - b.startHour || a.court - b.court);
+	const parts = { public: null, slots: null, mine: [] };
+	const update = () => {
+		if (id !== session || !parts.public || !parts.slots) return;
+		const listed = [...new Map([...parts.public, ...parts.mine].map((item) => [item.id, item])).values()];
+		matches = [...listed, ...privateStubs(parts.slots, listed)].sort((a, b) => a.startHour - b.startHour || a.court - b.court);
 		renderList();
 		renderGrid();
 		renderClaimForm();
+	};
+	const listen = (name, source, map) => onSnapshot(source, (snapshot) => {
+		parts[name] = snapshot.docs.map(map);
+		update();
 	}, (error) => showError(message, error, 'Couldn’t load matches. Reload the page to try again.'));
+	const matchesRef = collection(db, 'scoreMatches');
+	const stops = [
+		listen('public', query(matchesRef, where('date', '==', date), where('private', '==', false)), fromSnapshot),
+		listen('slots', query(collection(db, 'scoreSlots'), where('date', '==', date)), (snapshot) => ({ id: snapshot.id, ...snapshot.data() })),
+	];
+	if (myEmail()) stops.push(listen('mine', query(matchesRef, where('date', '==', date), where('umpireEmail', '==', myEmail())), fromSnapshot));
+	stopList = () => stops.forEach((stop) => stop());
 }
 
 function renderList() {
 	matchList.replaceChildren(...matches.map((item) => {
-		const score = scoreMatch(matchOptions(item), item.points);
 		const link = element('a', 'sk-match-link');
 		link.href = `?match=${item.id}`;
 		link.addEventListener('click', (event) => {
 			event.preventDefault();
 			go(item.id);
 		});
-		const names = item.sideA || item.sideB ? `${sideName(item, 'A')} vs ${sideName(item, 'B')}` : `Umpire ${item.umpireName || item.umpireEmail}`;
 		const top = element('span', 'sk-match-top');
-		top.append(element('span', 'sk-match-where', `Court ${item.court} · ${timeRange(item.startHour, item.hours)}`),
-			element('span', `sk-status sk-status-${item.status}`, statusLabel(item, score)));
-		link.append(top, element('span', 'sk-match-names', names));
-		const line = scoreLine(score);
-		if (item.pointCount > 0 && line) link.append(element('span', 'sk-match-score', line));
+		const where = element('span', 'sk-match-where', `Court ${item.court} · ${timeRange(item.startHour, item.hours)}`);
+		if (item.stub) {
+			top.append(where, element('span', 'sk-status sk-status-private', 'Private'));
+			link.append(top, element('span', 'sk-match-names', 'Private match'));
+		} else {
+			const score = scoreMatch(matchOptions(item), item.points);
+			const names = item.sideA || item.sideB ? `${sideName(item, 'A')} vs ${sideName(item, 'B')}` : `Umpire ${item.umpireName || item.umpireEmail}`;
+			top.append(where, element('span', `sk-status sk-status-${item.status}`, statusLabel(item, score)));
+			link.append(top, element('span', 'sk-match-names', item.private ? `${names} · Private` : names));
+			const line = scoreLine(score);
+			if (item.pointCount > 0 && line) link.append(element('span', 'sk-match-score', line));
+		}
 		const li = element('li', '');
 		li.append(link);
 		return li;
@@ -185,8 +212,12 @@ function renderGrid() {
 		const tr = element('tr', '');
 		tr.append(element('th', '', hourLabel(hour)));
 		for (const cell of cells) {
-			const td = element('td', cell ? `sk-cell-taken sk-cell-${cell.status}` : 'sk-cell-free');
-			if (cell) {
+			const status = cell?.stub ? 'private' : cell?.status;
+			const td = element('td', cell ? `sk-cell-taken sk-cell-${status}` : 'sk-cell-free');
+			if (cell?.stub) {
+				td.textContent = 'Private';
+				td.title = 'Private match';
+			} else if (cell) {
 				td.textContent = cell.sideA ? `${sideName(cell, 'A')} v ${sideName(cell, 'B')}` : cell.umpireName || 'Claimed';
 				td.title = `Umpire ${cell.umpireName || cell.umpireEmail}`;
 			}
@@ -314,12 +345,22 @@ function openMatch(matchId) {
 			return;
 		}
 		match = fromSnapshot(snapshot);
+		if (!stopContacts && myEmail() && myEmail() === match.umpireEmail) watchContacts(matchId, id);
 		if (!filledSetup || match.status === 'scheduled' && !setupForm.contains(document.activeElement)) {
 			fillSetup();
 			filledSetup = true;
 		}
 		renderMatch();
-	}, (error) => showError(message, error, 'Couldn’t load this match. Reload the page to try again.'));
+	}, (error) => {
+		if (id !== session) return;
+		if (error.code === 'permission-denied') {
+			match = null;
+			board.replaceChildren(element('p', 'sk-loading', 'This match is private. Only its umpire, its players and the club can see it.'));
+			for (const node of [pad, setupCard, namesCard, ownerCard]) node.hidden = true;
+			return;
+		}
+		showError(message, error, 'Couldn’t load this match. Reload the page to try again.');
+	});
 	clearInterval(ticker);
 	// Timers and reminders count down between points.
 	ticker = setInterval(() => {
@@ -331,6 +372,72 @@ function openMatch(matchId) {
 function isUmpire() {
 	return Boolean(match && myEmail() && myEmail() === match.umpireEmail
 		&& Date.now() <= match.endsAt.getTime() + 3 * 3600000);
+}
+
+// The players' emails, which only the umpire edits.
+function contactsRef(matchId) {
+	return doc(db, 'scoreMatches', matchId, 'people', 'contacts');
+}
+
+function watchContacts(matchId, id) {
+	stopContacts = onSnapshot(contactsRef(matchId), (snapshot) => {
+		if (id !== session) return;
+		contacts = snapshot.exists() ? snapshot.data() : { emailsA: [], emailsB: [] };
+		for (const [side, setupField, settingsField] of [['A', '#side-a-emails', '#settings-a-emails'], ['B', '#side-b-emails', '#settings-b-emails']]) {
+			const text = (contacts[`emails${side}`] || []).join(', ');
+			for (const field of [$(setupField), $(settingsField)]) if (document.activeElement !== field) field.value = text;
+		}
+	}, (error) => console.info('Player emails unavailable', error));
+}
+
+function checkedValues(name) {
+	return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+}
+
+function setChecked(name, values) {
+	for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = values.includes(input.value);
+}
+
+// Show the players' names wherever a form says "Player 1" or "Player 2".
+function labelSides(form, nameA, nameB) {
+	for (const span of form.querySelectorAll('[data-side-name]')) {
+		span.textContent = (span.dataset.sideName === 'A' ? nameA : nameB) || (span.dataset.sideName === 'A' ? 'Player 1' : 'Player 2');
+	}
+}
+
+// Reads and checks the people part of a form: player emails, who gets the result and privacy.
+function peopleValues({ emailsA, emailsB, emailTo, isPrivate, nameA, nameB }) {
+	const a = parseEmails($(emailsA).value);
+	const b = parseEmails($(emailsB).value);
+	const problem = emailProblem(a, nameA || 'Player 1') || emailProblem(b, nameB || 'Player 2');
+	const picked = checkedValues(emailTo);
+	const missing = picked.includes('A') && !a.emails.length ? nameA || 'Player 1' : picked.includes('B') && !b.emails.length ? nameB || 'Player 2' : '';
+	return {
+		problem: problem || (missing ? `Add ${missing}’s email to send them the result, or untick them.` : ''),
+		contacts: { emailsA: a.emails, emailsB: b.emails },
+		emailTo: picked,
+		private: $(isPrivate).checked,
+	};
+}
+
+// Saves match changes and the players' emails together.
+async function saveMatchAndContacts(changes, people) {
+	const batch = writeBatch(db);
+	batch.update(doc(db, 'scoreMatches', match.id), { ...changes, private: people.private, emailTo: people.emailTo, updatedAt: serverTimestamp() });
+	const before = contacts || { emailsA: [], emailsB: [] };
+	const changed = ['emailsA', 'emailsB'].some((key) => (before[key] || []).join() !== people.contacts[key].join());
+	if (changed) batch.set(contactsRef(match.id), { ...people.contacts, updatedAt: serverTimestamp() });
+	await batch.commit();
+}
+
+// Asks the backend to email the result (about 10 minutes later) to whoever the umpire picked.
+async function queueResult(target) {
+	if (!target?.emailTo?.length) return;
+	try {
+		await requestBackend(currentUser, 'queueMatchResult', { matchId: target.id });
+	} catch (error) {
+		showBackendError(padMessage, error, 'Couldn’t schedule the result email. Open Match settings and save to try again.');
+	}
 }
 
 function renderMatch() {
@@ -355,7 +462,12 @@ function renderMatch() {
 		if (!namesForm.contains(document.activeElement)) {
 			$('#rename-a').value = match.sideA;
 			$('#rename-b').value = match.sideB;
+			$('#settings-private').checked = match.private === true;
+			setChecked('settings-email-to', match.emailTo);
+			setChecked('settings-first-server', [match.firstServer]);
+			labelSides(namesForm, match.sideA, match.sideB);
 		}
+		$('#settings-server').hidden = match.pointCount > 0;
 	}
 	if (role.owner && !ownerForm.contains(document.activeElement)) {
 		$('#owner-umpire').value = match.umpireEmail;
@@ -370,16 +482,21 @@ function fillSetup() {
 	$('#match-no-ad').checked = match.noAd;
 	$('#match-balls').value = match.balls;
 	document.querySelector(`input[name="first-server"][value="${match.firstServer}"]`).checked = true;
+	$('#match-private').checked = match.private === true;
+	setChecked('email-to', match.emailTo);
 	labelServers();
 }
 
 function labelServers() {
+	labelSides(setupForm, $('#side-a').value.trim(), $('#side-b').value.trim());
 	$('#first-a').textContent = $('#side-a').value.trim() || 'Player 1';
 	$('#first-b').textContent = $('#side-b').value.trim() || 'Player 2';
 }
 
 $('#side-a').addEventListener('input', labelServers);
 $('#side-b').addEventListener('input', labelServers);
+$('#rename-a').addEventListener('input', () => labelSides(namesForm, $('#rename-a').value.trim(), $('#rename-b').value.trim()));
+$('#rename-b').addEventListener('input', () => labelSides(namesForm, $('#rename-a').value.trim(), $('#rename-b').value.trim()));
 
 function setupValues() {
 	return {
@@ -389,7 +506,6 @@ function setupValues() {
 		noAd: $('#match-no-ad').checked,
 		balls: $('#match-balls').value,
 		firstServer: document.querySelector('input[name="first-server"]:checked').value,
-		updatedAt: serverTimestamp(),
 	};
 }
 
@@ -397,6 +513,13 @@ async function saveSetup(start) {
 	const values = setupValues();
 	if (start && (!values.sideA || !values.sideB)) {
 		setMessage(setupMessage, 'Enter both players or teams first.', 'error');
+		return;
+	}
+	const people = peopleValues({
+		emailsA: '#side-a-emails', emailsB: '#side-b-emails', emailTo: 'email-to', isPrivate: '#match-private', nameA: values.sideA, nameB: values.sideB,
+	});
+	if (people.problem) {
+		setMessage(setupMessage, people.problem, 'error');
 		return;
 	}
 	const opensAt = match.startsAt.getTime() - 3600000;
@@ -407,7 +530,7 @@ async function saveSetup(start) {
 	if (start) Object.assign(values, { status: 'live', startedAt: serverTimestamp() });
 	setMessage(setupMessage, start ? 'Starting…' : 'Saving…');
 	try {
-		await updateDoc(doc(db, 'scoreMatches', match.id), values);
+		await saveMatchAndContacts(values, people);
 		setMessage(setupMessage, start ? '' : 'Saved.', start ? '' : 'success');
 	} catch (error) {
 		showError(setupMessage, error, 'Couldn’t save the match. Please try again.');
@@ -433,19 +556,35 @@ $('#release-button').addEventListener('click', async () => {
 
 namesForm.addEventListener('submit', async (event) => {
 	event.preventDefault();
+	const sideA = $('#rename-a').value.trim().slice(0, 40);
+	const sideB = $('#rename-b').value.trim().slice(0, 40);
+	if (!sideA || !sideB) {
+		setMessage(settingsMessage, 'Enter both players or teams.', 'error');
+		return;
+	}
+	const people = peopleValues({
+		emailsA: '#settings-a-emails', emailsB: '#settings-b-emails', emailTo: 'settings-email-to', isPrivate: '#settings-private', nameA: sideA, nameB: sideB,
+	});
+	if (people.problem) {
+		setMessage(settingsMessage, people.problem, 'error');
+		return;
+	}
+	const changes = { sideA, sideB };
+	const server = checkedValues('settings-first-server')[0];
+	if (match.pointCount === 0 && server) changes.firstServer = server;
+	setMessage(settingsMessage, 'Saving…');
 	try {
-		await updateDoc(doc(db, 'scoreMatches', match.id), {
-			sideA: $('#rename-a').value.trim().slice(0, 40),
-			sideB: $('#rename-b').value.trim().slice(0, 40),
-			updatedAt: serverTimestamp(),
-		});
-		namesForm.closest('details').open = false;
+		await saveMatchAndContacts(changes, people);
+		setMessage(settingsMessage, 'Saved.', 'success');
+		// Picked recipients after the match ended: send the result now (about 10 minutes from now).
+		if (match.status === 'finished' && people.emailTo.length && !match.resultEmail) queueResult({ id: match.id, emailTo: people.emailTo });
 	} catch (error) {
-		showError(padMessage, error, 'Couldn’t save the names. Please try again.');
+		showError(settingsMessage, error, 'Couldn’t save the settings. Please try again.');
 	}
 });
 
 // Each point updates the match and adds a point record in one batch; the rules check they agree.
+// Resolves true once saved.
 function commitPoint(changes, local, pointWrite) {
 	const before = match;
 	const batch = writeBatch(db);
@@ -455,8 +594,9 @@ function commitPoint(changes, local, pointWrite) {
 	match = { ...before, ...local, points: changes.points, pointCount: changes.pointCount, status: changes.status };
 	renderMatch();
 	setMessage(padMessage, '');
-	batch.commit().catch((error) => {
+	return batch.commit().then(() => true, (error) => {
 		showError(padMessage, error, 'That point wasn’t saved. Check your connection, then try again.');
+		return false;
 	});
 }
 
@@ -473,10 +613,13 @@ function addPoint(side) {
 	};
 	if (score.winner) changes.finishedAt = serverTimestamp();
 	if (navigator.vibrate) navigator.vibrate(15);
+	const target = match;
 	commitPoint(changes, { lastPointAt: new Date() }, (batch) => {
 		batch.set(doc(db, 'scoreMatches', match.id, 'points', String(points.length)), {
 			n: points.length, winner: side, at: serverTimestamp(), by: myEmail(),
 		});
+	}).then((saved) => {
+		if (saved && score.winner) queueResult(target);
 	});
 }
 
@@ -520,6 +663,7 @@ endButton.addEventListener('click', async () => {
 			finishedAt: resume ? null : serverTimestamp(),
 			updatedAt: serverTimestamp(),
 		});
+		if (!resume) queueResult(match);
 	} catch (error) {
 		showError(padMessage, error, 'Couldn’t update the match. Please try again.');
 	}
@@ -626,6 +770,9 @@ function resetView() {
 	stopMatch?.();
 	stopList = null;
 	stopMatch = null;
+	stopContacts?.();
+	stopContacts = null;
+	contacts = null;
 	clearInterval(ticker);
 	match = null;
 	matches = [];
