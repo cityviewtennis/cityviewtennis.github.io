@@ -8,8 +8,10 @@ const OWNER = 'cityviewtennis@gmail.com';
 function setup({ members = ['member@gmail.com'], conflict = false, match = null, claimed = [] } = {}) {
 	const commits = [];
 	const queries = [];
+	const events = [];
 	const context = createContext({
 		console: { error() {}, log() {} },
+		LockService: { getScriptLock: () => ({ waitLock: () => events.push('lock'), releaseLock: () => events.push('unlock') }) },
 		CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) },
 		GroupsApp: { getGroupByEmail: () => ({ hasUser: (email) => members.includes(email) }) },
 		ScriptApp: { getOAuthToken: () => 'token' },
@@ -20,12 +22,14 @@ function setup({ members = ['member@gmail.com'], conflict = false, match = null,
 		UrlFetchApp: {
 			fetch: (url, options = {}) => {
 				if (url.endsWith(':commit')) {
+					events.push('commit');
 					commits.push(JSON.parse(options.payload).writes);
 					return conflict
 						? { getResponseCode: () => 409, getContentText: () => '{"error":{"status":"ALREADY_EXISTS"}}' }
 						: { getResponseCode: () => 200, getContentText: () => '{}' };
 				}
 				if (url.endsWith(':runQuery')) {
+					events.push('query');
 					queries.push(JSON.parse(options.payload).structuredQuery);
 					return { getResponseCode: () => 200, getContentText: () => JSON.stringify(claimed.map((hours) => ({ document: { fields: { hours: { integerValue: String(hours) } } } }))) };
 				}
@@ -37,7 +41,7 @@ function setup({ members = ['member@gmail.com'], conflict = false, match = null,
 		},
 	});
 	loadAppsScript(context);
-	return { c: context, commits, queries };
+	return { c: context, commits, queries, events };
 }
 
 const user = (email) => ({ email, emailVerified: true, displayName: 'Pat Lee' });
@@ -103,6 +107,16 @@ test('a claim creates the match and one slot per hour in one commit, and fails i
 
 	const taken = setup({ conflict: true });
 	assert.throws(() => taken.c.claimCourt_({ court: 3, startHour: 21, hours: 1 }, { user: user('member@gmail.com'), config }), /already claimed/);
+});
+
+test('the daily-hours check and the claim commit run under one script lock', () => {
+	const { c, events } = setup({ claimed: [1] });
+	c.claimCourt_({ court: 1, startHour: 21, hours: 1 }, { user: user('member@gmail.com'), config });
+	assert.deepEqual(events, ['lock', 'query', 'commit', 'unlock']);
+
+	const full = setup({ claimed: [2] });
+	assert.throws(() => full.c.claimCourt_({ court: 1, startHour: 21, hours: 1 }, { user: user('member@gmail.com'), config }), /up to 2 hours a day/);
+	assert.deepEqual(full.events, ['lock', 'query', 'unlock']);
 });
 
 test('the umpire releases a claim before the first point; the owner deletes any claim with its points', () => {

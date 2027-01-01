@@ -280,9 +280,12 @@ sees the day's matches and follows a score live; members (the City View
 Members group, checked by `isClubMember_`) claim a court and umpire.
 
 - Claims: courts 1 to 5, starting on the hour from 7am to 10pm, for 1 or 2
-  hours, today only. The owner can claim any day up to 60 days ahead, for up to
-  4 hours, and on a match can change the umpire's email or the hours, or delete
-  it. The umpire can give the court back until the first point.
+  hours, today only, and at most 2 hours a day per member (checked and committed
+  under the script lock, so claims made at the same moment can't exceed it;
+  only the backend sets a match's umpire and hours). The owner can claim any
+  day up to 60 days ahead, for up to 4 hours, and on a match can change the
+  umpire's email or the hours, or delete it. The umpire can give the court back
+  until the first point.
 - Claims go through Apps Script (`Scorekeeper.gs`: `checkScoreUmpire`,
   `claimCourt`, `releaseCourt`, `changeCourtClaim`), which writes Firestore with
   the owner's Google access. Each claimed hour is a `scoreSlots/{date}_{court}_{HH}`

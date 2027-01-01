@@ -105,9 +105,6 @@ function claimCourt_(request, { user, config }) {
 	if (!owner && !isClubMember_(user)) throw new UserError('Only club members can umpire a match.');
 	const claim = scoreClaimInput_(request, { owner, now: new Date() });
 	const api = scoreApi_(config.projectId);
-	if (!owner && api.claimedHours(claim.date, email) + claim.hours > SCORE_MEMBER_DAILY_HOURS) {
-		throw new UserError(`Members can umpire up to ${SCORE_MEMBER_DAILY_HOURS} hours a day. Give back a claim you don't need first.`);
-	}
 	const id = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
 	const now = new Date();
 	const match = {
@@ -140,7 +137,18 @@ function claimCourt_(request, { user, config }) {
 			.map((slot) => api.create(`scoreSlots/${slot}`, { matchId: id, date: claim.date, court: claim.court })),
 		api.create(`scoreMatches/${id}`, match),
 	];
-	if (!api.commit(writes)) throw new UserError(SCORE_TAKEN);
+	// Only this backend sets a match's umpire, date and hours, so holding the script lock from the
+	// daily-hours check to the commit stops two claims at once from going over the cap.
+	const lock = LockService.getScriptLock();
+	lock.waitLock(30000);
+	try {
+		if (!owner && api.claimedHours(claim.date, email) + claim.hours > SCORE_MEMBER_DAILY_HOURS) {
+			throw new UserError(`Members can umpire up to ${SCORE_MEMBER_DAILY_HOURS} hours a day. Give back a claim you don't need first.`);
+		}
+		if (!api.commit(writes)) throw new UserError(SCORE_TAKEN);
+	} finally {
+		lock.releaseLock();
+	}
 	return { matchId: id };
 }
 
