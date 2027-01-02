@@ -332,5 +332,75 @@ service cloud.firestore {
     match /scoreSlots/{slotId} {
       allow read: if signedIn();
     }
+
+    // Matchmaker. The Apps Script backend checks the members group and writes everything except chat
+    // messages. Nothing another member can read holds a name, email or user ID until both sides release;
+    // those live in mmOwners, mmPeople and mmSuspended, which no client can read.
+    function isMatchMember() {
+      return signedIn()
+        && get(/databases/$(database)/documents/mmMembers/$(request.auth.uid)).data.verifiedUntil > request.time;
+    }
+
+    function accessPath(threadId) {
+      return /databases/$(database)/documents/mmAccess/$(request.auth.uid + '_' + threadId);
+    }
+
+    function isParticipant(threadId) {
+      return isMatchMember() && exists(accessPath(threadId));
+    }
+
+    function threadPath(threadId) {
+      return /databases/$(database)/documents/mmThreads/$(threadId);
+    }
+
+    // Emails, web links and phone numbers (same pattern as Matchmaker.gs), allowed once names are revealed.
+    function hasContact(text) {
+      return text.matches('(?is).*(@|https?://|www[.]|[.](com|ca|net|org)([^a-z]|$)|[0-9][0-9 ().-]{7,}[0-9]).*');
+    }
+
+    match /mmMembers/{uid} {
+      allow get: if signedIn() && uid == request.auth.uid;
+    }
+
+    match /mmOffers/{offerId} {
+      allow read: if isMatchMember();
+    }
+
+    match /mmMyOffers/{id} {
+      allow read: if isMatchMember() && resource.data.uid == request.auth.uid;
+    }
+
+    // One per person per chat: their role (A posted the offer) and when they last sent a message.
+    match /mmAccess/{id} {
+      allow read: if isMatchMember() && resource.data.uid == request.auth.uid;
+      allow update: if isMatchMember() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSentAt'])
+        && request.resource.data.lastSentAt == request.time
+        && request.time > resource.data.lastSentAt + duration.value(3, 's');
+    }
+
+    match /mmThreads/{threadId} {
+      allow read: if isParticipant(threadId);
+      allow update: if isParticipant(threadId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt', 'lastFrom'])
+        && request.resource.data.lastMessageAt == request.time
+        && request.resource.data.lastFrom == get(accessPath(threadId)).data.role;
+
+      // Each message comes with an mmAccess update in the same batch, which keeps them 3 seconds apart.
+      match /messages/{messageId} {
+        allow read: if isParticipant(threadId);
+        allow create: if isParticipant(threadId)
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
+          && request.resource.data.keys().hasAll(['from', 'text', 'at'])
+          && request.resource.data.from == get(accessPath(threadId)).data.role
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+          && request.resource.data.at == request.time
+          && getAfter(accessPath(threadId)).data.lastSentAt == request.time
+          && get(threadPath(threadId)).data.status == 'open'
+          && request.time < get(threadPath(threadId)).data.endsAt
+          && (get(threadPath(threadId)).data.revealed != null || !hasContact(request.resource.data.text));
+      }
+    }
   }
 }

@@ -16,7 +16,7 @@ const DEFAULT_MEMBERSHIP_EMAIL = 'admin@cityviewtennis.ca';
 function actions_() {
 	return {
 		checkConnection: checkConnection_, ...workLogActions_(), ...issueActions_(), ...teamActions_(), ...taskActions_(), ...dashboardActions_(),
-		...boardActions_(), ...photoContestActions_(), ...scorekeeperActions_(), ...membershipActions_(),
+		...boardActions_(), ...photoContestActions_(), ...scorekeeperActions_(), ...matchmakerActions_(), ...membershipActions_(),
 	};
 }
 

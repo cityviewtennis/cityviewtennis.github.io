@@ -71,16 +71,21 @@ function scoreSlotIds_(date, court, startHour, hours) {
 	return Array.from({ length: hours }, (_, index) => `${date}_${court}_${String(startHour + index).padStart(2, '0')}`);
 }
 
+// Firestore REST values. Dates are recognised by type tag, so Dates made in other contexts (tests) work too.
+function firestoreValueOf_(value) {
+	if (value === null || value === undefined) return { nullValue: null };
+	if (Object.prototype.toString.call(value) === '[object Date]') return { timestampValue: value.toISOString() };
+	if (typeof value === 'boolean') return { booleanValue: value };
+	if (Number.isInteger(value)) return { integerValue: String(value) };
+	if (typeof value === 'number') return { doubleValue: value };
+	if (Array.isArray(value)) return { arrayValue: { values: value.map(firestoreValueOf_) } };
+	if (typeof value === 'object') return { mapValue: { fields: firestoreFields_(value) } };
+	return { stringValue: String(value) };
+}
+
 function firestoreFields_(values) {
 	const fields = {};
-	for (const [name, value] of Object.entries(values)) {
-		if (value === null) fields[name] = { nullValue: null };
-		else if (value instanceof Date) fields[name] = { timestampValue: value.toISOString() };
-		else if (typeof value === 'boolean') fields[name] = { booleanValue: value };
-		else if (Number.isInteger(value)) fields[name] = { integerValue: String(value) };
-		else if (Array.isArray(value)) fields[name] = { arrayValue: { values: value.map((item) => ({ stringValue: String(item) })) } };
-		else fields[name] = { stringValue: String(value) };
-	}
+	for (const [name, value] of Object.entries(values)) fields[name] = firestoreValueOf_(value);
 	return fields;
 }
 
@@ -88,10 +93,16 @@ function firestoreValue_(value) {
 	if (!value) return null;
 	if ('stringValue' in value) return value.stringValue;
 	if ('integerValue' in value) return Number(value.integerValue);
+	if ('doubleValue' in value) return Number(value.doubleValue);
 	if ('booleanValue' in value) return value.booleanValue;
 	if ('timestampValue' in value) return new Date(value.timestampValue);
 	if ('arrayValue' in value) return (value.arrayValue.values || []).map(firestoreValue_);
+	if ('mapValue' in value) return firestoreData_(value.mapValue.fields);
 	return null;
+}
+
+function firestoreData_(fields = {}) {
+	return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, firestoreValue_(value)]));
 }
 
 function scoreMatchFromDocument_(document) {

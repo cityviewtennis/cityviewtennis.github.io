@@ -355,6 +355,45 @@ match private; members (the City View Members group, checked by
   members-only chat during a match (not replayable); and photos and videos
   members attach during a match, which only its players can view or share.
 
+## Matchmaker (pilot)
+
+`/matchmaker/` is a blind box for finding someone new to play with. Unlike the
+ladder, offers and chats are anonymous until both sides press **Release**.
+
+- Members only (`isClubMember_`, or the club account). On first use the page
+  shows the steps, the rules and a warning that abuse can lead to suspension of
+  membership; the member ticks "I agree" (remembered on the device).
+  `joinMatchmaker` then writes `mmMembers/{uid}` (`verifiedUntil` a day ahead),
+  which the rules check, on every visit.
+- Offers (`mmCreateOffer`): 1 to 5 start times on the hour, 7am to 10pm
+  Toronto time, within 73 hours; own level and wanted range (1.0 to 4.0 in
+  halves); singles, doubles or either; looking for anyone, female or male (then
+  the offer shows the poster's gender and responders must confirm they match);
+  a note up to 200 characters. Each offer gets a random nickname such as
+  "Blue Lob 27". At most 2 open offers each. An offer leaves the list after its
+  last time, or when its owner marks it matched or closes it (`mmCloseOffer`).
+- Chats (`mmStartChat`, up to 20 new a day): messages go straight to Firestore
+  in one batch (the message, `mmAccess.lastSentAt` and the thread's
+  `lastMessageAt`/`lastFrom`), which the rules keep to 500 characters, 3
+  seconds apart, until the offer's last time. Emails, links and phone numbers
+  are blocked (the same pattern in `Matchmaker.gs`, `firestore.rules` and
+  `matchmaker/src/offers.js`; a test checks they match) until both release.
+- Release (`mmRelease`) needs a display name. When both sides have released,
+  the thread's `revealed` holds both names and emails and both get an email
+  with a CourtReserve link. Either side can close a chat (`mmCloseChat`) or
+  report it (`mmReport`, emailed to `config.membershipEmail` with both emails
+  and the messages, 5 a day). The club account suspends or restores members in
+  Club controls (`mmSuspend`), which also closes their open offers.
+- Privacy: names, emails and even Firebase user IDs (the Photo Contest shows
+  them beside names) are only in backend-only collections: `mmOwners/{offerId}`,
+  `mmPeople/{threadId}` and `mmSuspended/{id}`. Members read `mmOffers`, their
+  own `mmMyOffers` and `mmAccess` (role `A` posted the offer, `B` responded),
+  and the `mmThreads` (with `messages`) they take part in.
+- `matchmakerTick` runs every 5 minutes: it emails about unanswered messages
+  (once the chat has been quiet for 5 minutes, at most hourly per chat and
+  side) and deletes offers and chats 7 days after their last time. Run
+  `installMatchmakerTrigger` once from the Apps Script editor.
+
 ## Task Tracker
 
 `/tasks/` is being built in steps. Step 1 is the **Team** screen:
@@ -521,7 +560,7 @@ answer, then "Ask a follow-up question" opens `/ask/`), and the full chat at `/a
 
 The splash page (`index.html`, `hub/main.js`) has a sticky header with
 **Report an issue** and **Ask** shortcuts, then area tabs: **Play & fun**
-(Scorekeeper, Photo Contest), **Operations** (Issue Tracker, Task Tracker,
+(Scorekeeper, Photo Contest, Matchmaker), **Operations** (Issue Tracker, Task Tracker,
 Work Log) and **Board** (Board Projects, board members only). Each app is a
 compact tile; planned apps are small "Coming soon" chips. First-time visitors
 start on Play & fun; a `#play`, `#operations` or `#board` link opens that tab,

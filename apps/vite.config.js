@@ -18,6 +18,7 @@ export default defineConfig({
 				ask: resolve(root, 'ask/index.html'),
 				photoContest: resolve(root, 'photo-contest/index.html'),
 				scorekeeper: resolve(root, 'scorekeeper/index.html'),
+				matchmaker: resolve(root, 'matchmaker/index.html'),
 			},
 		},
 	},

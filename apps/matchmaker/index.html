@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<meta name="robots" content="noindex">
+		<title>Matchmaker · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<a href="/" class="app-home" title="Back to the Club Hub">
+				<img src="/logo-96.png" alt="City View Tennis Club Hub" class="app-logo" width="48" height="48">
+			</a>
+			<div>
+				<h1>Matchmaker</h1>
+				<p class="app-subtitle">City View Tennis Club · blind box</p>
+			</div>
+		</header>
+		<nav class="app-nav" aria-label="Club links">
+			<a href="/">&larr; Club Hub</a>
+			<a href="https://app.courtreserve.com" target="_blank" rel="noopener">Book a court</a>
+			<a href="https://cityviewtennis.ca/code-of-conduct/" target="_blank" rel="noopener">Code of conduct</a>
+		</nav>
+
+		<main class="app-main app-main-wide">
+			<section id="signed-out-view" class="card">
+				<h2>Sign in</h2>
+				<p class="muted">Sign in with the email on the City View Members mailing list to find someone to play with.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section id="gate-card" class="card card-wide mm-card">
+					<h2>How the Matchmaker works</h2>
+					<p class="muted">Find someone new to play with. Unlike the ladder, it’s a blind box: nobody knows who is behind an offer until you both agree.</p>
+					<ol class="mm-steps">
+						<li><strong>Post an offer.</strong> Pick up to 5 start times in the next 73 hours, your level, the levels you’d like to play, and singles or doubles. You appear under a random nickname such as “Blue Lob 27”.</li>
+						<li><strong>Or browse the offers</strong> and start a chat with any that suit you. Chat with as many people as you like.</li>
+						<li><strong>Chat anonymously</strong> to ask questions and agree on a time. Emails, phone numbers and links are blocked until you both release.</li>
+						<li><strong>Press Release</strong> when you’d like to play. Once you have both released, the chat shows each other’s name (your display name) and email.</li>
+						<li><strong>Book the court</strong> on <a href="https://app.courtreserve.com" target="_blank" rel="noopener">CourtReserve</a> as usual.</li>
+					</ol>
+					<p class="muted small">An offer disappears after its last time. Chats are deleted 7 days later. You can have 2 open offers and start up to 20 chats a day.</p>
+					<div class="warning-note mm-warning">
+						<strong>Play fair.</strong> Be respectful and honest about your level. Harassment, spam, misleading offers, or using the Matchmaker to contact people who didn’t agree is abuse of the system and <strong>will lead to suspension of your club membership</strong>. Any chat can be reported to the club, which can see who took part.
+					</div>
+					<div id="not-member" hidden></div>
+					<form id="gate-form" class="stack" novalidate>
+						<label class="checkbox"><input id="gate-agree" type="checkbox"> I’ve read how it works, and I’ll follow these rules and the club’s code of conduct.</label>
+						<button id="gate-submit" type="submit" class="button button-primary">Enter the Matchmaker</button>
+						<p id="gate-message" class="message" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+
+				<section id="app-view" class="stack-lg" hidden>
+					<div id="home-view" class="stack-lg">
+						<div class="mm-tabs" role="tablist" aria-label="Matchmaker">
+							<button type="button" role="tab" class="mm-tab" data-view="offers" aria-selected="true">Offers</button>
+							<button type="button" role="tab" class="mm-tab" data-view="post" aria-selected="false">Post an offer</button>
+							<button type="button" role="tab" class="mm-tab" data-view="mine" aria-selected="false">My offers &amp; chats <span id="unread-badge" class="mm-unread" hidden></span></button>
+						</div>
+
+						<section id="offers-view" class="card card-wide mm-card">
+							<div class="mm-card-head">
+								<h2>Open offers</h2>
+								<div class="mm-filters">
+									<label class="visually-hidden" for="filter-level">My level</label>
+									<select id="filter-level"><option value="">Any level</option></select>
+									<label class="visually-hidden" for="filter-type">Match type</label>
+									<select id="filter-type">
+										<option value="">Singles or doubles</option>
+										<option value="singles">Singles</option>
+										<option value="doubles">Doubles</option>
+									</select>
+								</div>
+							</div>
+							<ul id="offer-list" class="mm-list"></ul>
+							<p id="offers-empty" class="muted" hidden>No open offers match right now. Post your own, or check back later.</p>
+						</section>
+
+						<section id="post-view" class="card card-wide mm-card" hidden>
+							<h2>Post an offer</h2>
+							<form id="offer-form" class="stack" novalidate>
+								<fieldset class="fieldset-plain">
+									<legend class="label">When you can start (up to 5 times, on the hour)</legend>
+									<div id="slot-rows" class="stack"></div>
+									<button id="add-slot" type="button" class="button button-ghost">Add another time</button>
+								</fieldset>
+								<div class="mm-row">
+									<div class="field">
+										<label for="offer-level">Your level</label>
+										<select id="offer-level"></select>
+									</div>
+									<div class="field">
+										<label for="offer-min">Opponent from</label>
+										<select id="offer-min"></select>
+									</div>
+									<div class="field">
+										<label for="offer-max">to</label>
+										<select id="offer-max"></select>
+									</div>
+								</div>
+								<p class="hint">Levels from 1.0 (new to tennis) to 4.0, as you’d rate yourself.</p>
+								<fieldset class="fieldset-plain">
+									<legend class="label">Match</legend>
+									<div class="mm-segmented">
+										<label><input type="radio" name="match-type" value="singles" checked><span>Singles</span></label>
+										<label><input type="radio" name="match-type" value="doubles"><span>Doubles</span></label>
+										<label><input type="radio" name="match-type" value="either"><span>Either</span></label>
+									</div>
+								</fieldset>
+								<fieldset class="fieldset-plain">
+									<legend class="label">Looking for</legend>
+									<div class="mm-segmented">
+										<label><input type="radio" name="looking-for" value="any" checked><span>Anyone</span></label>
+										<label><input type="radio" name="looking-for" value="female"><span>Female</span></label>
+										<label><input type="radio" name="looking-for" value="male"><span>Male</span></label>
+									</div>
+								</fieldset>
+								<fieldset id="own-gender" class="fieldset-plain" hidden>
+									<legend class="label">Your gender (shown on the offer)</legend>
+									<div class="mm-segmented">
+										<label><input type="radio" name="own-gender" value="female"><span>Female</span></label>
+										<label><input type="radio" name="own-gender" value="male"><span>Male</span></label>
+									</div>
+								</fieldset>
+								<div class="field">
+									<label for="offer-note">Note (optional)</label>
+									<textarea id="offer-note" maxlength="200" rows="2" placeholder="e.g. Looking for a friendly rally and a set."></textarea>
+									<p class="hint">Up to 200 characters. No emails, phone numbers or links.</p>
+								</div>
+								<button id="offer-submit" type="submit" class="button button-primary">Post anonymously</button>
+								<p id="offer-message" class="message" role="status" aria-live="polite"></p>
+							</form>
+						</section>
+
+						<section id="mine-view" class="stack-lg" hidden>
+							<section class="card card-wide mm-card">
+								<h2>Your offers</h2>
+								<ul id="my-offers" class="mm-list"></ul>
+								<p id="my-offers-empty" class="muted">You have no offers. Post one to let others find you.</p>
+							</section>
+							<section class="card card-wide mm-card">
+								<h2>Chats you started</h2>
+								<ul id="my-chats" class="mm-list"></ul>
+								<p id="my-chats-empty" class="muted">None yet. Start a chat from any open offer.</p>
+							</section>
+						</section>
+
+						<section class="card card-wide mm-card mm-tip">
+							<p><strong>No match this time?</strong> Join the club’s social events, coaching programs and round robins. They’re the best way to meet players at your level, and you’ll soon have people to call. See <a href="https://cityviewtennis.ca/what-to-do/" target="_blank" rel="noopener">what’s on at the club</a>.</p>
+						</section>
+					</div>
+
+					<section id="chat-view" class="card card-wide mm-card mm-chat" hidden>
+						<a id="chat-back" href="./" class="button button-ghost mm-back">&larr; Back</a>
+						<div class="mm-chat-head">
+							<h2 id="chat-title">Chat</h2>
+							<p id="chat-offer" class="muted small"></p>
+						</div>
+						<div id="chat-reveal" class="mm-reveal"></div>
+						<ol id="chat-messages" class="mm-messages" aria-live="polite"></ol>
+						<form id="chat-form" class="mm-compose" novalidate>
+							<label class="visually-hidden" for="chat-input">Message</label>
+							<textarea id="chat-input" rows="2" maxlength="500" placeholder="Write a message…"></textarea>
+							<button id="chat-send" type="submit" class="button button-primary">Send</button>
+						</form>
+						<p id="chat-message" class="message" role="status" aria-live="polite"></p>
+						<div class="mm-chat-actions">
+							<button id="release-button" type="button" class="button button-secondary">Release: share names and emails</button>
+							<button id="close-chat-button" type="button" class="button button-ghost">Close chat</button>
+						</div>
+						<details class="mm-report">
+							<summary>Report this chat</summary>
+							<form id="report-form" class="stack" novalidate>
+								<p class="muted small">The club sees who took part and the messages, and may suspend someone who abuses the Matchmaker.</p>
+								<div class="field">
+									<label for="report-reason">What happened?</label>
+									<textarea id="report-reason" rows="3" maxlength="500" required></textarea>
+								</div>
+								<button type="submit" class="button button-danger">Send report</button>
+								<p id="report-message" class="message" role="status" aria-live="polite"></p>
+							</form>
+						</details>
+					</section>
+
+					<section id="club-card" class="card card-wide mm-card" hidden>
+						<h2>Club controls</h2>
+						<form id="suspend-form" class="stack" novalidate>
+							<div class="field">
+								<label for="suspend-email">Member’s email</label>
+								<input id="suspend-email" type="email" maxlength="254" autocomplete="off">
+								<p class="hint">Suspending ends their Matchmaker access and closes their open offers. Report emails show who was in a chat.</p>
+							</div>
+							<button type="submit" class="button button-danger">Suspend from the Matchmaker</button>
+							<p id="suspend-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+						<ul id="suspended-list" class="mm-list"></ul>
+					</section>
+				</section>
+
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Shown to the other player only when you have both released. Use the name people know you by.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

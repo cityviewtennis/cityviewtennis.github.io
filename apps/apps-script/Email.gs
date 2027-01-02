@@ -70,7 +70,7 @@ function testEmailTemplate() {
 
 // Members-only features (Photo Contest uploads, umpiring) check the members group. Someone who isn't in it
 // can ask the club to add them; the request goes to the club's admin inbox with replies going to them.
-const MEMBERSHIP_REQUEST_APPS = { 'photo-contest': 'Photo Contest', scorekeeper: 'Scorekeeper' };
+const MEMBERSHIP_REQUEST_APPS = { 'photo-contest': 'Photo Contest', scorekeeper: 'Scorekeeper', matchmaker: 'Matchmaker' };
 const MEMBERSHIP_REQUEST_SECONDS = 21600;
 
 function membershipActions_() {
