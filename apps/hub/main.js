@@ -3,6 +3,7 @@ import { auth } from '../shared/firebase.js';
 import { requestBackend } from '../shared/backend.js';
 import { authErrorMessage, signInWith } from '../shared/sign-in.js';
 import { TABS, cachedCounts, dashboardView, pickTab } from './dashboard.js';
+import { formatWhen } from '../grand-slam/src/slams.js';
 
 // Reloading the page never calls the backend: counts load only when someone opens or taps an area,
 // and the Board tab is shown from what this device learned last time.
@@ -236,3 +237,27 @@ askDialog.addEventListener('click', (event) => {
 askDialog.addEventListener('keydown', (event) => {
 	if (event.key === 'Escape') askDialog.close();
 });
+
+// Grand Slam Guess: a public status document says when a round is on. A plain REST read keeps the
+// Firestore SDK off the Hub.
+async function showGrandSlam() {
+	const url = `https://firestore.googleapis.com/v1/projects/${import.meta.env.VITE_FIREBASE_PROJECT_ID}`
+		+ `/databases/(default)/documents/gsStatus/current?key=${import.meta.env.VITE_FIREBASE_API_KEY}`;
+	try {
+		const response = await fetch(url);
+		if (!response.ok) return;
+		const fields = (await response.json()).fields ?? {};
+		const name = fields.name?.stringValue;
+		const lockAtMs = Number(fields.lockAtMs?.integerValue ?? 0);
+		if (!name) return;
+		const badge = document.querySelector('#grand-slam-badge');
+		badge.textContent = 'Ongoing';
+		badge.className = 'badge badge-live';
+		document.querySelector('#grand-slam-pitch').textContent = lockAtMs > Date.now()
+			? `${name} is on! Guess the finals by ${formatWhen(new Date(lockAtMs))}. Members, join in.`
+			: `${name}: guesses are closed; results after the finals.`;
+	} catch (error) {
+		console.warn('Grand Slam status unavailable', error);
+	}
+}
+showGrandSlam();

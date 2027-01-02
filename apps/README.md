@@ -397,6 +397,34 @@ ladder, offers and chats are anonymous until both sides press **Release**.
   members to get involved in the club's social events, coaching programs and
   round robins (linked to the website's What to Do page).
 
+## Grand Slam Guess (pilot)
+
+`/grand-slam/` lets members predict the women's and men's singles finals of
+each Grand Slam. Members only (`joinGrandSlam` checks the members group and
+writes `gsMembers/{uid}`, `verifiedUntil` a day ahead, which the rules check).
+
+- The club account runs it from **Club controls**: off-season, save the four
+  Slams' final dates (`gsSlams/{year}-{ao|rg|wim|uso}`); when the top 16 or top
+  8 are known, add the players (one per line, 8 to 16 per draw), a prize and
+  the closing time (Toronto), then **Release the round**. Releasing can email
+  the members list once (`gsAnnounce`, from `cityviewtennis@gmail.com`; the
+  Google Group must accept posts from it).
+- While a round is open, the page and the Club Hub show an orange **Ongoing**
+  sign. Members pick both finalists, the champion and the score (women 2:0 or
+  2:1, men 3:0, 3:1 or 3:2) for one or both draws, and can change them until
+  the closing time, which the rules enforce. Guesses
+  (`gsGuesses/{slamId}_{uid}`) are private: each member reads only their own,
+  and only the club account lists them.
+- After the finals the club account enters the results and publishes: the page
+  scores every guess (`grand-slam/src/slams.js`) and writes the leaderboard into
+  the Slam. Per draw: 1 point for each right finalist, 1 for the champion, and
+  for the exact score 1 point if both finalists are right, ? if one is. Up to 8
+  points a Slam; a prize tie goes to the earliest final entry. The season table
+  adds up the year's Slams. Leaderboard rows carry a hash of the user ID
+  (`pid`), never the ID itself.
+- The club account's page keeps `gsStatus/current` (public) in step with the
+  round on now, for the Hub badge.
+
 ## Task Tracker
 
 `/tasks/` is being built in steps. Step 1 is the **Team** screen:
@@ -563,9 +591,11 @@ answer, then "Ask a follow-up question" opens `/ask/`), and the full chat at `/a
 
 The splash page (`index.html`, `hub/main.js`) has a sticky header with
 **Report an issue** and **Ask** shortcuts, then area tabs: **Play & fun**
-(Scorekeeper, Photo Contest, Matchmaker), **Operations** (Issue Tracker, Task Tracker,
+(Scorekeeper, Photo Contest, Matchmaker, Grand Slam Guess), **Operations** (Issue Tracker, Task Tracker,
 Work Log) and **Board** (Board Projects, board members only). Each app is a
-compact tile; planned apps are small "Coming soon" chips. First-time visitors
+compact tile. The Grand Slam Guess tile shows an **Ongoing** badge while a round
+is on, from the public `gsStatus/current` document (a plain Firestore REST read,
+not Apps Script). First-time visitors
 start on Play & fun; a `#play`, `#operations` or `#board` link opens that tab,
 and the page remembers the last tab chosen on the device.
 

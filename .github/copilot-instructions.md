@@ -5,8 +5,9 @@ members, served by GitHub Pages at `https://go.cityviewtennis.ca`. Live apps:
 Work Log, Issue Tracker, Task Tracker, Board Projects (board members only) and
 the public "Ask the club" assistant (Firebase AI Logic, `apps/ask/`), all
 reached from the splash page, called the Club Hub. Photo Contest, Scorekeeper
-and Matchmaker are in pilot. Planned, shown as "Coming soon" chips: Grand Slam
-Guess, then Tickets & Raffle.
+Matchmaker and Grand Slam Guess are in pilot. Planned: Tickets & Raffle,
+Expense Claims (`/expenses`, reached by URL only, no Hub tile) and Campers
+(`/campers`, camp T-shirt sizes).
 
 ## Layout
 - `apps/`: one Vite project (one `package.json`) that builds every page.

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0b5d14">
+		<meta name="robots" content="noindex">
+		<title>Grand Slam Guess · City View Tennis Club</title>
+		<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+		<link rel="apple-touch-icon" href="/icon-180.png">
+	</head>
+	<body>
+		<header class="app-header">
+			<a href="/" class="app-home" title="Back to the Club Hub">
+				<img src="/logo-96.png" alt="City View Tennis Club Hub" class="app-logo" width="48" height="48">
+			</a>
+			<div>
+				<h1>Grand Slam Guess</h1>
+				<p class="app-subtitle">City View Tennis Club · members only</p>
+			</div>
+		</header>
+		<nav class="app-nav" aria-label="Club links">
+			<a href="/">&larr; Club Hub</a>
+			<a href="https://www.cityviewtennis.ca" target="_blank" rel="noopener">Club website</a>
+		</nav>
+
+		<main class="app-main app-main-wide">
+			<section id="signed-out-view" class="card gs-card">
+				<h2>Sign in</h2>
+				<p class="muted">Predict the Grand Slam finals and see how you stack up against other members. Sign in with the email on the City View Members mailing list.</p>
+				<button id="google-sign-in-button" type="button" class="button button-primary button-block">Continue with Google</button>
+				<p class="divider"><span>or sign in with email</span></p>
+				<form id="sign-in-form" class="stack">
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="username" required>
+					</div>
+					<div class="field">
+						<label for="password">Password</label>
+						<input id="password" name="password" type="password" autocomplete="current-password" required>
+					</div>
+					<button type="submit" class="button button-secondary button-block">Sign in</button>
+				</form>
+			</section>
+
+			<div id="signed-in-view" class="stack-lg" hidden>
+				<section id="gate-card" class="card gs-card">
+					<p id="gate-message" class="message" role="status" aria-live="polite">Checking your membership…</p>
+					<div id="not-member" hidden></div>
+				</section>
+
+				<div id="app-view" class="stack-lg" hidden>
+					<div id="ongoing" class="gs-ongoing" role="status" hidden></div>
+
+					<section id="guess-card" class="card card-wide gs-card" hidden>
+						<div class="gs-card-head">
+							<h2 id="guess-title">Your guesses</h2>
+							<p id="guess-prize" class="gs-prize" hidden></p>
+						</div>
+						<p id="guess-intro" class="muted"></p>
+						<form id="guess-form" class="stack" novalidate>
+							<div id="guess-draws" class="gs-draws"></div>
+							<button id="guess-submit" type="submit" class="button button-primary">Save my guesses</button>
+							<p id="guess-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+					</section>
+
+					<section class="card card-wide gs-card">
+						<div class="gs-card-head">
+							<h2>Leaderboard</h2>
+							<select id="board-pick" aria-label="Leaderboard"></select>
+						</div>
+						<p id="board-note" class="muted small"></p>
+						<div class="gs-table-wrap">
+							<table id="board-table" class="gs-table"></table>
+						</div>
+						<p id="board-empty" class="muted" hidden>No results yet. Leaderboards appear after each final.</p>
+					</section>
+
+					<section class="card card-wide gs-card">
+						<div class="gs-card-head">
+							<h2>The Slams</h2>
+							<select id="year-pick" aria-label="Year"></select>
+						</div>
+						<ul id="slam-list" class="gs-slams"></ul>
+					</section>
+
+					<section class="card card-wide gs-card">
+						<h2>How it works</h2>
+						<ol class="gs-steps">
+							<li><strong>Watch for “Ongoing”.</strong> When the club releases a Slam, usually once the top 16 or top 8 are known, the Club Hub and this page show it.</li>
+							<li><strong>Make your guesses</strong> for the women’s and men’s singles finals: both finalists, the champion and the score. You can change them until guesses close.</li>
+							<li><strong>After the finals</strong>, the club enters the results and the leaderboard appears. Points add up over the season.</li>
+						</ol>
+						<h3>Scoring, for each final</h3>
+						<ul class="gs-rules">
+							<li>1 point for each right finalist, in either order.</li>
+							<li>1 point for the right champion.</li>
+							<li>The exact score (such as 3:1, the champion’s sets first): 1 point if both your finalists are right, ½ if one is, nothing if neither is.</li>
+						</ul>
+						<p class="muted small">Up to 8 points a Slam. If members tie for a Slam’s prize, the one who made their final change first wins. Your guesses stay private: other members see only the leaderboard, with your display name.</p>
+					</section>
+
+					<section id="club-card" class="card card-wide gs-card" hidden>
+						<h2>Club controls</h2>
+						<form id="setup-form" class="stack" novalidate>
+							<div class="gs-row">
+								<div class="field">
+									<label for="setup-year">Year</label>
+									<input id="setup-year" type="number" min="2026" max="2100" step="1">
+								</div>
+								<div class="field">
+									<label for="setup-slam">Slam</label>
+									<select id="setup-slam"></select>
+								</div>
+								<p id="setup-status" class="gs-setup-status"></p>
+							</div>
+							<div class="gs-row">
+								<div class="field">
+									<label for="final-women">Women’s final</label>
+									<input id="final-women" type="date">
+								</div>
+								<div class="field">
+									<label for="final-men">Men’s final</label>
+									<input id="final-men" type="date">
+								</div>
+							</div>
+							<div class="gs-row">
+								<div class="field">
+									<label for="players-women">Women’s top 8 or 16</label>
+									<textarea id="players-women" rows="8" placeholder="One player per line"></textarea>
+								</div>
+								<div class="field">
+									<label for="players-men">Men’s top 8 or 16</label>
+									<textarea id="players-men" rows="8" placeholder="One player per line"></textarea>
+								</div>
+							</div>
+							<div class="field">
+								<label for="setup-prize">Prize</label>
+								<input id="setup-prize" type="text" maxlength="200" placeholder="e.g. A can of balls and bragging rights">
+							</div>
+							<div class="gs-row">
+								<div class="field">
+									<label for="lock-date">Guesses close (date)</label>
+									<input id="lock-date" type="date">
+								</div>
+								<div class="field">
+									<label for="lock-time">Time (Toronto)</label>
+									<input id="lock-time" type="time" step="900">
+								</div>
+							</div>
+							<p class="hint">Off-season, save just the final dates. Add the players, prize and closing time when the top 16 or top 8 are known, then release the round.</p>
+							<div class="time-row">
+								<button type="submit" class="button button-secondary">Save</button>
+								<button id="release-button" type="button" class="button button-primary">Release the round</button>
+							</div>
+							<label class="checkbox"><input id="announce" type="checkbox" checked> When releasing, email the City View Members mailing list</label>
+							<p id="setup-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+
+						<form id="result-form" class="stack gs-results" novalidate hidden>
+							<h3>Results</h3>
+							<p class="muted small">After the finals, enter what happened and publish. You can publish again to correct a mistake.</p>
+							<div id="result-draws" class="gs-draws"></div>
+							<button type="submit" class="button button-primary">Publish results and leaderboard</button>
+							<p id="result-message" class="message" role="status" aria-live="polite"></p>
+						</form>
+					</section>
+				</div>
+
+				<section class="card profile-card">
+					<div class="profile-row">
+						<div>
+							<p class="muted small">Signed in as</p>
+							<p class="profile-name" id="signed-in-display-name">Choose a display name</p>
+						</div>
+						<button id="sign-out-button" type="button" class="button button-ghost">Sign out</button>
+					</div>
+					<details class="profile-edit">
+						<summary>Change display name</summary>
+						<form id="display-name-form" class="stack">
+							<div class="field">
+								<label for="display-name">Display name</label>
+								<input id="display-name" name="displayName" type="text" autocomplete="nickname" maxlength="40" required>
+								<p class="hint">Shown on the leaderboard. Save your guesses again to update it there.</p>
+							</div>
+							<button type="submit" class="button button-secondary">Save display name</button>
+						</form>
+					</details>
+				</section>
+			</div>
+
+			<p id="message" class="message" role="status" aria-live="polite"></p>
+		</main>
+		<script type="module" src="./src/main.js"></script>
+	</body>
+</html>

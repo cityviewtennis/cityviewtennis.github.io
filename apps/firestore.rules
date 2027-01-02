@@ -402,5 +402,72 @@ service cloud.firestore {
           && (get(threadPath(threadId)).data.revealed != null || !hasContact(request.resource.data.text));
       }
     }
+
+    // Grand Slam Guess. Members (the backend checks the members group and writes gsMembers for a day)
+    // guess both singles finals of a Slam until its lock time. Only the club account sets Slams up and
+    // publishes results and leaderboards. Guesses stay private: each member reads only their own.
+    function isGsMember() {
+      return signedIn()
+        && get(/databases/$(database)/documents/gsMembers/$(request.auth.uid)).data.verifiedUntil > request.time;
+    }
+
+    function gsSlam(slamId) {
+      return get(/databases/$(database)/documents/gsSlams/$(slamId)).data;
+    }
+
+    function gsOpen(slam) {
+      return slam.status == 'open' && request.time < slam.lockAt;
+    }
+
+    function validGsPick(pick, players, scores) {
+      return pick is map && pick.keys().hasOnly(['finalists', 'champion', 'score'])
+        && pick.keys().hasAll(['finalists', 'champion', 'score'])
+        && pick.finalists is list && pick.finalists.size() == 2 && pick.finalists[0] != pick.finalists[1]
+        && pick.finalists[0] in players && pick.finalists[1] in players
+        && pick.champion in pick.finalists && pick.score in scores;
+    }
+
+    function validGsGuess(guessId, data) {
+      let slam = gsSlam(data.slamId);
+      return data.keys().hasOnly(['uid', 'slamId', 'name', 'picks', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['uid', 'slamId', 'name', 'picks', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid && guessId == data.slamId + '_' + request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.picks is map && data.picks.keys().hasOnly(['women', 'men']) && data.picks.size() >= 1
+        && (!('women' in data.picks) || validGsPick(data.picks.women, slam.players.women, ['2:0', '2:1']))
+        && (!('men' in data.picks) || validGsPick(data.picks.men, slam.players.men, ['3:0', '3:1', '3:2']))
+        && data.updatedAt == request.time
+        && gsOpen(slam);
+    }
+
+    match /gsSlams/{slamId} {
+      allow read: if isGsMember() || isOwner();
+      allow create, update: if isOwner() && slamId.matches('[0-9]{4}-(ao|rg|wim|uso)')
+        && request.resource.data.keys().hasOnly([
+          'year', 'key', 'name', 'finals', 'status', 'players', 'prize', 'lockAt', 'result', 'leaderboard',
+          'announcedAt', 'updatedAt'])
+        && request.resource.data.status in ['planned', 'open', 'done']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    // Each guess is gsGuesses/{slamId}_{uid}. The club account lists them to publish the results.
+    match /gsGuesses/{guessId} {
+      allow get: if signedIn() && (guessId.split('_')[1] == request.auth.uid || isOwner());
+      allow list: if isOwner();
+      allow create: if isGsMember() && validGsGuess(guessId, request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isGsMember() && resource.data.uid == request.auth.uid
+        && validGsGuess(guessId, request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.slamId == resource.data.slamId;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid && gsOpen(gsSlam(resource.data.slamId));
+    }
+
+    // What the Club Hub shows about the current round, readable without signing in.
+    match /gsStatus/{docId} {
+      allow read: if true;
+      allow write: if isOwner() && docId == 'current';
+    }
   }
 }

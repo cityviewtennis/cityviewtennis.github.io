@@ -19,6 +19,7 @@ export default defineConfig({
 				photoContest: resolve(root, 'photo-contest/index.html'),
 				scorekeeper: resolve(root, 'scorekeeper/index.html'),
 				matchmaker: resolve(root, 'matchmaker/index.html'),
+				grandSlam: resolve(root, 'grand-slam/index.html'),
 			},
 		},
 	},
