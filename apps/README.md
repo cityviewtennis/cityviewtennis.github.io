@@ -393,6 +393,9 @@ ladder, offers and chats are anonymous until both sides press **Release**.
   (once the chat has been quiet for 5 minutes, at most hourly per chat and
   side) and deletes offers and chats 7 days after their last time. Run
   `installMatchmakerTrigger` once from the Apps Script editor.
+- No match: the steps, the empty offer list and a card below the tabs tell
+  members to get involved in the club's social events, coaching programs and
+  round robins (linked to the website's What to Do page).
 
 ## Task Tracker
 
